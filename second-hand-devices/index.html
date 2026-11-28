@@ -564,6 +564,42 @@
       if (!p) { p = (prompt('Buyback Phone - PIN daalo') || '').trim(); if (p) sessionStorage.setItem('bb_pin', p); }
       return p;
     }
+    async function bbPost(body) {
+      const res = await fetch(scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+      return res.json();
+    }
+    async function pinMenu() {
+      const c = (prompt('1 = PIN badlo\n2 = Security sawal set karo\n3 = PIN bhool gaye (reset)\n\nNumber daalo:') || '').trim();
+      if (c === '1') changePin();
+      else if (c === '2') setSecQ();
+      else if (c === '3') resetPin();
+    }
+    async function setSecQ() {
+      const p = (prompt('Abhi wala PIN daalo') || '').trim(); if (!p) return;
+      const q1 = (prompt('Security sawal 1 likho (jaise: Pehle school ka naam?)') || '').trim(); if (!q1) return;
+      const a1 = (prompt('Sawal 1 ka jawab') || '').trim(); if (!a1) return;
+      const q2 = (prompt('Security sawal 2 likho') || '').trim(); if (!q2) return;
+      const a2 = (prompt('Sawal 2 ka jawab') || '').trim(); if (!a2) return;
+      try {
+        const d = await bbPost({ pin: p, action: 'setsecq', q1, a1, q2, a2 });
+        if (d && d.ok) alert('Security sawal save ho gaye ✔ Jawab yaad rakhna.');
+        else alert((d && d.error) || 'Save nahi hua');
+      } catch (err) { alert('Net problem, dobara try karo'); }
+    }
+    async function resetPin() {
+      try {
+        const d = await bbPost({ action: 'secq' });
+        if (!d || !d.ok || !d.q) { alert('Security sawal set nahi hain. Pehle PIN se "2" chun kar set karo.'); return; }
+        const a1 = (prompt(d.q[0]) || '').trim(); if (!a1) return;
+        const a2 = (prompt(d.q[1]) || '').trim(); if (!a2) return;
+        const np = (prompt('Naya 4 digit PIN') || '').trim();
+        if (!/^\d{4}$/.test(np)) { alert('PIN 4 digit ka hona chahiye'); return; }
+        if ((prompt('Naya PIN dobara') || '').trim() !== np) { alert('Dono PIN match nahi hue'); return; }
+        const r = await bbPost({ action: 'resetpin', a1, a2, newPin: np });
+        if (r && r.ok) { sessionStorage.setItem('bb_pin', np); alert('PIN reset ho gaya ✔'); location.reload(); }
+        else alert((r && r.error) || 'Reset nahi hua');
+      } catch (err) { alert('Net problem, dobara try karo'); }
+    }
     async function changePin() {
       const oldP = (prompt('Purana PIN daalo') || '').trim();
       if (!oldP) return;
@@ -581,6 +617,7 @@
     function pinFail(data) {
       sessionStorage.removeItem('bb_pin');
       alert(data.error || 'Galat PIN');
+      if (confirm('PIN bhool gaye? Security sawal se naya PIN banao?')) { resetPin(); return; }
       if (data.pinError === 'bad') location.reload();
     }
 
@@ -1230,7 +1267,7 @@
     });
 
     // Sync modal listeners
-    document.getElementById('changePinBtn').addEventListener('click', changePin);
+    document.getElementById('changePinBtn').addEventListener('click', pinMenu);
     document.getElementById('openSyncModalBtn').addEventListener('click', () => {
       showToast('Sheet se data la rahe hain...');
       syncFromSheet();
