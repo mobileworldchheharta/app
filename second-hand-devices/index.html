@@ -386,6 +386,15 @@
     </div>
   </div>
 
+  <div id="pinMenuModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xs p-5 space-y-3">
+      <h2 class="text-base font-bold text-slate-900 text-center">🔑 PIN Settings</h2>
+      <button id="pmChange" type="button" class="w-full px-4 py-3 text-sm font-semibold text-white bg-indigo-600 rounded-lg">PIN Badlo</button>
+      <button id="pmSecq" type="button" class="w-full px-4 py-3 text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg">Security Sawal Set Karo</button>
+      <button id="pmReset" type="button" class="w-full px-4 py-3 text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">PIN Bhool Gaye? Reset Karo</button>
+      <button id="pmClose" type="button" class="w-full px-4 py-2 text-sm font-medium text-slate-600">Band Karo</button>
+    </div>
+  </div>
   <!-- Delete Confirmation Modal -->
   <div id="deleteModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 space-y-4">
@@ -568,12 +577,8 @@
       const res = await fetch(scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
       return res.json();
     }
-    async function pinMenu() {
-      const c = (prompt('1 = PIN badlo\n2 = Security sawal set karo\n3 = PIN bhool gaye (reset)\n\nNumber daalo:') || '').trim();
-      if (c === '1') changePin();
-      else if (c === '2') setSecQ();
-      else if (c === '3') resetPin();
-    }
+    function pinMenu() { document.getElementById('pinMenuModal').classList.remove('hidden'); }
+    function pinMenuPick(fn) { document.getElementById('pinMenuModal').classList.add('hidden'); fn(); }
     async function setSecQ() {
       const p = (prompt('Abhi wala PIN daalo') || '').trim(); if (!p) return;
       const q1 = (prompt('Security sawal 1 likho (jaise: Pehle school ka naam?)') || '').trim(); if (!q1) return;
@@ -1268,6 +1273,10 @@
 
     // Sync modal listeners
     document.getElementById('changePinBtn').addEventListener('click', pinMenu);
+    document.getElementById('pmChange').addEventListener('click', () => pinMenuPick(changePin));
+    document.getElementById('pmSecq').addEventListener('click', () => pinMenuPick(setSecQ));
+    document.getElementById('pmReset').addEventListener('click', () => pinMenuPick(resetPin));
+    document.getElementById('pmClose').addEventListener('click', () => document.getElementById('pinMenuModal').classList.add('hidden'));
     document.getElementById('openSyncModalBtn').addEventListener('click', () => {
       showToast('Sheet se data la rahe hain...');
       syncFromSheet();
