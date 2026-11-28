@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Mobile World App</title>
+
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#e8590c" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#201104" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mobile World" />
+    <meta name="application-name" content="Mobile World" />
+    <meta name="description" content="Mobile World, Chheharta Amritsar — naye offers seedha notification me pao." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- OneSignal — photo wali offer notifications ke liye (v16 SDK) -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function (OneSignal) {
+        await OneSignal.init({
+          appId: "ff18a257-ac90-4aa7-bb10-d2272062bce6",
+          serviceWorkerPath: "OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/app/" }
+        });
+      });
+    </script>
+
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #fff7ec;
+        --bg-band: #ffeeda;
+        --card: #ffffff;
+        --card-soft: #fff3e2;
+        --ink: #2b1602;
+        --ink-soft: #6d4c22;
+        --line: #f0d9b8;
+        --orange: #e8590c;
+        --orange-deep: #c2410c;
+        --gold: #d97706;
+        --gold-soft: #fbbf24;
+        --green: #128c4b;
+        --green-deep: #0b6e39;
+        --wa: #1faa55;
+        --pink: #c2255c;
+        --shadow: 0 6px 22px rgba(146, 84, 10, .13);
+        --head-grad: linear-gradient(135deg, #f76707 0%, #e8590c 55%, #d9480f 100%);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #170b02;
+          --bg-band: #241305;
+          --card: #2b1807;
+          --card-soft: #33200b;
+          --ink: #fdf3e3;
+          --ink-soft: #d9b98c;
+          --line: #4d3010;
+          --orange: #ff922b;
+          --orange-deep: #f76707;
+          --gold: #fab005;
+          --gold-soft: #ffd43b;
+          --green: #2fbf71;
+          --green-deep: #25a55f;
+          --wa: #25b45e;
+          --pink: #f06595;
+          --shadow: 0 6px 22px rgba(0, 0, 0, .45);
+          --head-grad: linear-gradient(135deg, #3a1c05 0%, #572a08 60%, #6e360a 100%);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hind", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      .wrap { max-width: 600px; margin: 0 auto; padding: 0 14px 40px; }
+      h1, h2, h3, .btn, .brand { font-family: "Baloo 2", "Hind", system-ui, sans-serif; }
+      a { color: var(--orange-deep); }
+      @media (prefers-color-scheme: dark) { a { color: var(--gold-soft); } }
+
+      /* ---------- Header ---------- */
+      header {
+        background: var(--head-grad);
+        color: #fff;
+        margin: 0 -14px;
+        padding: calc(20px + env(safe-area-inset-top)) 18px 20px;
+        border-bottom: 4px solid var(--gold-soft);
+        text-align: center;
+      }
+      .brand {
+        font-size: 40px; font-weight: 800; letter-spacing: .5px; line-height: 1.05;
+        margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,.25);
+      }
+      .brand .gold { color: var(--gold-soft); }
+      .tagline { margin: 6px 0 2px; font-size: 16.5px; font-weight: 500; color: #ffe8cc; }
+      .shop-meta { margin: 0; font-size: 14.5px; color: #ffd8a8; }
+      .head-actions { display: flex; gap: 10px; margin-top: 16px; }
+      .head-actions .btn { flex: 1; }
+
+      /* ---------- Buttons ---------- */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 52px; padding: 12px 18px;
+        border: none; border-radius: 14px; cursor: pointer;
+        font-size: 18px; font-weight: 700; text-decoration: none; text-align: center;
+        transition: transform .08s ease, filter .15s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn:active { transform: scale(.98); }
+      .btn:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .btn-call { background: #fff; color: #b23c02; box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+      .btn-wa { background: var(--wa); color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+      .btn-orange { background: linear-gradient(135deg, #f76707, #e8590c); color: #fff; box-shadow: 0 4px 14px rgba(232, 89, 12, .35); width: 100%; }
+      .btn-green { background: linear-gradient(135deg, #20b358, #128c4b); color: #fff; width: 100%; }
+      .btn-gold { background: linear-gradient(135deg, #f5b921, #e8890c); color: #3d2703; width: 100%; box-shadow: 0 4px 14px rgba(217, 119, 6, .35); }
+      .btn-pink { background: var(--pink); color: #fff; width: 100%; }
+      .btn-ghost {
+        background: var(--card); color: var(--ink); border: 2px solid var(--line); width: 100%;
+      }
+      .btn[disabled] { opacity: .65; cursor: wait; }
+      .btn svg { flex: none; }
+
+      /* ---------- Cards ---------- */
+      .card {
+        background: var(--card); border: 1.5px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 18px; margin-top: 16px;
+      }
+      .card h2 { font-size: 23px; font-weight: 800; margin: 0 0 6px; line-height: 1.25; }
+      .card .sub { margin: 0 0 14px; color: var(--ink-soft); font-size: 15.5px; }
+      .card .btn + .btn { margin-top: 10px; }
+
+      .install-card { background: linear-gradient(160deg, var(--card-soft), var(--card)); border-color: var(--gold-soft); }
+      .install-steps {
+        display: none; margin-top: 14px; background: var(--card); border: 1.5px dashed var(--gold);
+        border-radius: 14px; padding: 14px 16px; font-size: 16px;
+      }
+      .install-steps.open { display: block; }
+      .install-steps h3 { margin: 10px 0 4px; font-size: 18px; }
+      .install-steps h3:first-child { margin-top: 0; }
+      .install-steps ol { margin: 4px 0 6px; padding-left: 22px; }
+      .install-steps li { margin: 3px 0; }
+      .installed-note { display: none; margin-top: 12px; font-weight: 600; color: var(--green-deep); }
+      @media (prefers-color-scheme: dark) { .installed-note { color: var(--green); } }
+
+      /* ---------- Offers (hero) ---------- */
+      .offers-card { border: 2px solid var(--gold); padding: 22px 18px; }
+      .offers-card h2 { font-size: 30px; text-align: center; }
+      .offer-empty {
+        background: var(--card-soft); border: 1.5px dashed var(--gold);
+        border-radius: 14px; padding: 22px 18px; text-align: center;
+        font-size: 18px; font-weight: 600; line-height: 1.55; margin: 4px 0 18px;
+      }
+      .offer-empty .bell { display: block; font-size: 40px; margin-bottom: 6px; }
+      .offers-note { text-align: center; color: var(--ink-soft); font-size: 15px; margin: 12px 0 0; }
+      .offers-loading { text-align: center; color: var(--ink-soft); font-size: 16px; font-weight: 600; margin: 6px 0 18px; }
+      .offer-item {
+        background: var(--card-soft); border: 1.5px solid var(--line); border-radius: 14px;
+        padding: 14px; margin: 0 0 14px; text-align: left;
+      }
+      .offer-item img {
+        display: block; width: 100%; height: auto; border-radius: 10px; margin-bottom: 10px;
+      }
+      .offer-item h3 { font-size: 20px; font-weight: 800; margin: 0 0 4px; line-height: 1.3; }
+      .offer-item p { margin: 0; font-size: 16px; white-space: pre-wrap; }
+
+      /* ---------- Owner panel (chhupa hua) ---------- */
+      .brand { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      .owner-overlay {
+        display: none; position: fixed; inset: 0; z-index: 60;
+        background: rgba(20, 8, 0, .62); padding: 18px 14px;
+        overflow-y: auto; align-items: flex-start; justify-content: center;
+      }
+      .owner-overlay.open { display: flex; }
+      .owner-box {
+        background: var(--card); color: var(--ink); border: 2px solid var(--gold);
+        border-radius: 18px; box-shadow: var(--shadow);
+        width: 100%; max-width: 520px; padding: 20px 18px; margin: auto 0;
+        position: relative;
+      }
+      .owner-box h2 { font-size: 23px; font-weight: 800; margin: 0 34px 6px 0; line-height: 1.25; }
+      .owner-box .sub { margin: 0 0 14px; color: var(--ink-soft); font-size: 15.5px; }
+      .owner-close {
+        position: absolute; top: 10px; right: 10px; width: 40px; height: 40px;
+        border: none; border-radius: 50%; background: var(--card-soft); color: var(--ink);
+        font-size: 19px; font-weight: 700; cursor: pointer; line-height: 1;
+      }
+      .owner-close:active { transform: scale(.95); }
+      .owner-box label { display: block; font-weight: 700; font-size: 16px; margin: 14px 0 6px; }
+      .owner-box label:first-of-type { margin-top: 4px; }
+      .owner-input, .owner-textarea {
+        width: 100%; min-height: 52px; padding: 12px 14px;
+        border: 2px solid var(--line); border-radius: 12px;
+        background: var(--card); color: var(--ink);
+        font-family: "Hind", system-ui, sans-serif; font-size: 17px;
+      }
+      .owner-textarea { min-height: 96px; resize: vertical; }
+      .owner-input:focus, .owner-textarea:focus { outline: 3px solid var(--gold); outline-offset: 1px; border-color: var(--gold); }
+      .owner-photo-name { margin: 8px 0 0; font-size: 14.5px; color: var(--ink-soft); }
+      .owner-photo-preview { display: none; width: 100%; height: auto; border-radius: 10px; margin-top: 10px; border: 1.5px solid var(--line); }
+      .owner-note { margin: 12px 0 0; font-size: 14.5px; color: var(--ink-soft); text-align: center; }
+      .owner-status { margin: 12px 0 0; font-size: 16px; font-weight: 600; text-align: center; min-height: 24px; }
+      .owner-setup-note {
+        background: var(--card-soft); border: 1.5px dashed var(--gold); border-radius: 14px;
+        padding: 20px 16px; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.55;
+      }
+
+      /* ---------- Footer ---------- */
+      footer { margin-top: 22px; text-align: center; }
+      footer .card { text-align: left; }
+      .foot-info { margin-top: 18px; color: var(--ink-soft); font-size: 15.5px; line-height: 1.7; }
+      .foot-info b { color: var(--ink); }
+      .credit { margin-top: 6px; font-size: 13.5px; color: var(--ink-soft); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ===== 1. Header ===== -->
+      <header>
+        <h1 class="brand">MOBILE <span class="gold">WORLD</span></h1>
+        <p class="tagline">Aapki apni mobile dukaan — har phone, best price, easy EMI</p>
+        <p class="shop-meta">📍 Pratap Bazaar, Chheharta, Amritsar · 🕚 Roz 11 AM – 9 PM</p>
+        <div class="head-actions">
+          <a class="btn btn-call" href="tel:+919592717735">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+            Call Karo
+          </a>
+          <a class="btn btn-wa" href="https://wa.me/919592717735" target="_blank" rel="noopener">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.14-2.9-7.01A9.83 9.83 0 0 0 12.04 2zm0 18.03h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.16c-.25-.13-1.47-.72-1.69-.81-.22-.08-.39-.12-.55.13-.16.24-.62.8-.76.97-.14.16-.28.18-.53.06-.25-.13-1.05-.39-2-1.23-.73-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.28.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.55-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.58 1.81-1.13.35-.56.35-1.03.24-1.13-.1-.1-.23-.16-.48-.28z"/></svg>
+            WhatsApp
+          </a>
+        </div>
+      </header>
+
+      <!-- ===== 2. Install card ===== -->
+      <section class="card install-card" id="install-card">
+        <h2>📲 Mobile World App — Phone me lagao</h2>
+        <p class="sub">App install kar lo — har naya offer seedha tumhare phone par notification me milega. Bina Play Store, bilkul free.</p>
+        <button class="btn btn-orange" id="install-btn" type="button">📲 App Install Karo</button>
+        <div class="install-steps" id="install-steps">
+          <h3>🍎 iPhone par</h3>
+          <ol>
+            <li>Neeche wala <b>Share</b> button dabao (⬆️ wala nishan)</li>
+            <li>List me <b>“Add to Home Screen”</b> chuno</li>
+            <li>Upar <b>Add</b> dabao — ho gaya! 🎉</li>
+          </ol>
+          <h3>🤖 Android (Chrome) par</h3>
+          <ol>
+            <li>Upar kone me <b>teen-dot (⋮) menu</b> dabao</li>
+            <li><b>“Install app”</b> ya <b>“Add to Home Screen”</b> chuno</li>
+            <li><b>Install</b> dabao — ho gaya! 🎉</li>
+          </ol>
+        </div>
+        <p class="installed-note" id="installed-note">✅ App install ho gaya! Home screen par Mobile World ka icon dekh lo.</p>
+      </section>
+
+      <!-- ===== 3. Offers (page ka hero) ===== -->
+      <section class="card offers-card">
+        <h2>🎉 Aaj Ke Offers</h2>
+        <p class="offers-loading" id="offers-loading" hidden>Offers load ho rahe hain...</p>
+        <div id="offers-list"></div>
+        <div class="offer-empty" id="offer-empty">
+          <span class="bell" aria-hidden="true">🔔</span>
+          Naye offers yahan dikhenge — aur har naya offer tumhe notification me bhi milega 🔔
+        </div>
+        <a class="btn btn-wa" href="https://chat.whatsapp.com/JFOWpwxGsHuLM4SogmP4ab" target="_blank" rel="noopener" style="width:100%">💬 WhatsApp Community Join Karo</a>
+        <a class="btn btn-pink" href="https://www.instagram.com/mobileworldchheharta/" target="_blank" rel="noopener">📸 Instagram Par Follow Karo</a>
+        <p class="offers-note">Offers wahan bhi milte hain</p>
+      </section>
+
+      <!-- ===== 4. Notification card (sirf ONESIGNAL_APP_ID bharne par dikhega) ===== -->
+      <section class="card" id="notify-card" hidden>
+        <h2>🔔 Offers ki khabar sabse pehle pao</h2>
+        <p class="sub">Notification allow kar do — naya offer ya deal aate hi photo ke saath seedha tumhare phone par khabar milegi.</p>
+        <button class="btn btn-gold" id="notify-btn" type="button">🔔 Notification Allow Karo</button>
+        <p class="sub" id="notify-status" style="margin:10px 0 0"></p>
+      </section>
+
+      <!-- ===== 5. Footer — shop ki jaankari ===== -->
+      <footer>
+        <div class="card">
+          <a class="btn btn-ghost" href="https://maps.app.goo.gl/EuW7bQib6asVea2P6" target="_blank" rel="noopener">📍 Shop Location — Rasta Dekho</a>
+        </div>
+        <div class="foot-info">
+          <b>Mobile World</b> · Owner: Rohit Saini<br />
+          Pratap Bazaar, Chheharta, Amritsar 143105<br />
+          🕚 Timing: Roz 11 AM – 9 PM<br />
+          📞 <a href="tel:+919592717735">95927 17735</a>
+        </div>
+        <p class="credit">Mobile World, Chheharta — aapki apni dukaan ❤️</p>
+      </footer>
+
+    </div>
+
+    <!-- ===== Owner panel (chhupa hua — header ke naam par 5 baar tap karne se khulta hai) ===== -->
+    <div class="owner-overlay" id="owner-overlay" role="dialog" aria-modal="true" aria-label="Owner panel">
+      <div class="owner-box">
+        <button class="owner-close" id="owner-close" type="button" aria-label="Band karo">✕</button>
+
+        <!-- Code wala darwaza -->
+        <div id="owner-gate">
+          <h2>🔐 Owner Code dalo</h2>
+          <p class="sub">Ye hissa sirf dukaan ke malik ke liye hai.</p>
+          <label for="owner-code-input">Owner Code</label>
+          <input class="owner-input" id="owner-code-input" type="password" autocomplete="off" placeholder="Apna Owner Code dalo" />
+          <button class="btn btn-orange" id="owner-unlock-btn" type="button" style="margin-top:14px">Kholo</button>
+        </div>
+
+        <!-- Asli panel -->
+        <div id="owner-panel" hidden>
+          <h2>📢 Naya Offer Bhejo</h2>
+          <p class="sub">Offer likho — app ke “Aaj Ke Offers” me dikhega aur sabko notification jayegi.</p>
+
+          <div id="owner-form-wrap">
+            <label for="offer-title">Offer Title</label>
+            <input class="owner-input" id="offer-title" type="text" placeholder="Jaise: iPhone par bada discount" />
+            <label for="offer-message">Message</label>
+            <textarea class="owner-textarea" id="offer-message" placeholder="Offer ki poori jaankari yahan likho..."></textarea>
+            <label>Photo (chaaho to)</label>
+            <input id="offer-photo" type="file" accept="image/*" hidden />
+            <button class="btn btn-ghost" id="offer-photo-btn" type="button">🖼️ Photo Chuno</button>
+            <p class="owner-photo-name" id="offer-photo-name"></p>
+            <img class="owner-photo-preview" id="offer-photo-preview" alt="Chuni hui offer photo" />
+            <button class="btn btn-orange" id="offer-send-btn" type="button" style="margin-top:16px">📢 Offer Sabko Bhejo</button>
+            <p class="owner-status" id="owner-status"></p>
+            <p class="owner-note">Galat code par offer nahi jayega — jaanch server par hoti hai.</p>
+          </div>
+
+          <div class="owner-setup-note" id="owner-setup-note" hidden>Setup abhi baki hai — pehle Google wala hissa banna hai.</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* =========================================================
+         SETTINGS — saari settings yahi upar hain
+         ========================================================= */
+      // OneSignal App ID (Rohit ke OneSignal account se) —
+      // ye bhara hai, isliye neeche wala Notification card dikhta hai.
+      var ONESIGNAL_APP_ID = "ff18a257-ac90-4aa7-bb10-d2272062bce6";
+
+      // Offers System ka backend — Google Apps Script ka /exec link.
+      // Jab Rohit ka Apps Script taiyaar ho jaye to sirf yahi link bharna hai;
+      // khaali rehne par offers wala hissa purane static roop me hi rehta hai
+      // aur Owner panel me sirf setup-wala note dikhta hai.
+      var OFFERS_API_URL = "";
+
+      function $(id) { return document.getElementById(id); }
+
+      /* ============ INSTALL (PWA) ============ */
+      var deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+      window.addEventListener("appinstalled", function () {
+        deferredPrompt = null;
+        $("install-steps").classList.remove("open");
+        $("installed-note").style.display = "block";
+        $("install-btn").textContent = "✅ App Install Ho Gaya";
+        $("install-btn").disabled = true;
+      });
+      // Agar app pehle se installed mode me khula hai
+      if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
+        $("install-btn").textContent = "✅ App Pehle Se Install Hai";
+        $("install-btn").disabled = true;
+      }
+      $("install-btn").addEventListener("click", function () {
+        if (deferredPrompt) {
+          var showInstall = deferredPrompt["prompt"].bind(deferredPrompt);
+          showInstall();
+          deferredPrompt.userChoice.then(function (choice) {
+            if (choice && choice.outcome === "accepted") {
+              $("install-steps").classList.remove("open");
+            }
+            deferredPrompt = null;
+          });
+        } else {
+          $("install-steps").classList.toggle("open");
+        }
+      });
+
+      /* ============ NOTIFICATION (OneSignal) ============ */
+      // SDK aur init <head> me lage hain. Card tabhi dikhta hai
+      // jab ONESIGNAL_APP_ID bhara ho.
+      if (ONESIGNAL_APP_ID) {
+        $("notify-card").hidden = false;
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        var osReady = false;
+
+        function showSubscribed() {
+          $("notify-btn").style.display = "none";
+          $("notify-status").textContent = "✅ Notification chalu hai — har naya offer aapko milega";
+        }
+        function showDenied() {
+          $("notify-status").textContent = "Notification band hai — phone ki Settings > Apps > Chrome > Notifications se chalu kar sakte ho";
+        }
+
+        // SDK taiyaar hote hi: pehle se subscribed ho to button ki
+        // jagah chalu-wala sandesh dikhao
+        OneSignalDeferred.push(async function (OneSignal) {
+          osReady = true;
+          try {
+            if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn) {
+              showSubscribed();
+            } else if (window.Notification && Notification.permission === "denied") {
+              showDenied();
+            }
+            OneSignal.User.PushSubscription.addEventListener("change", function (ev) {
+              if (ev && ev.current && ev.current.optedIn) showSubscribed();
+            });
+          } catch (e) { /* page par koi error nahi dikhana */ }
+        });
+
+        $("notify-btn").addEventListener("click", function () {
+          if (!osReady) {
+            $("notify-status").textContent = "Ek pal ruko... notification taiyaar ho raha hai 🙏";
+          }
+          // SDK load ho raha ho to ye call queue me lag jayegi —
+          // SDK aate hi apne aap chalegi, error kabhi nahi dikhega.
+          OneSignalDeferred.push(async function (OneSignal) {
+            try {
+              await OneSignal.Notifications.requestPermission();
+              var optedIn = false;
+              try { optedIn = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn); } catch (e) {}
+              if (optedIn || OneSignal.Notifications.permission) {
+                showSubscribed();
+              } else if (window.Notification && Notification.permission === "denied") {
+                showDenied();
+              } else {
+                $("notify-status").textContent = "Notification abhi chalu nahi hua — upar wala button ek baar phir dabao.";
+              }
+            } catch (e) {
+              if (window.Notification && Notification.permission === "denied") {
+                showDenied();
+              } else {
+                $("notify-status").textContent = "Ek pal ruko... dobara button dabao, notification chalu ho jayega 🙏";
+              }
+            }
+          });
+        });
+      }
+
+      /* ============ OFFERS (live — Sheet/Apps Script se) ============ */
+      // OFFERS_API_URL khaali ho to ye hissa kuch nahi karta —
+      // purana khaali-state wala sandesh hi dikhta rehta hai.
+      function escText(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      function renderOffers(offers) {
+        var list = $("offers-list");
+        list.innerHTML = "";
+        if (!offers || !offers.length) {
+          $("offer-empty").style.display = "";
+          return;
+        }
+        $("offer-empty").style.display = "none";
+        offers.slice(0, 5).forEach(function (o) {
+          var item = document.createElement("div");
+          item.className = "offer-item";
+          var html = "";
+          if (o.photo) html += '<img src="' + escText(o.photo) + '" alt="Offer photo" loading="lazy" />';
+          if (o.title) html += "<h3>" + escText(o.title) + "</h3>";
+          if (o.message) html += "<p>" + escText(o.message) + "</p>";
+          item.innerHTML = html;
+          list.appendChild(item);
+        });
+      }
+      if (OFFERS_API_URL) {
+        $("offers-loading").hidden = false;
+        fetch(OFFERS_API_URL + "?action=offers")
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            $("offers-loading").hidden = true;
+            if (data && data.ok && data.offers && data.offers.length) {
+              renderOffers(data.offers);
+            }
+            // khaali list par purana sandesh hi rehta hai
+          })
+          .catch(function () {
+            // error kabhi nahi dikhana — purana sandesh hi rehta hai
+            $("offers-loading").hidden = true;
+          });
+      }
+
+      /* ============ OWNER PANEL (chhupa + surakshit) ============ */
+      // Header ke "MOBILE WORLD" naam par 5 baar tap = panel khulta hai.
+      // Owner Code page ke code me KAHI NAHI hai — jaanch sirf server
+      // (Apps Script) par hoti hai, jab offer bheja jata hai.
+      var brandTaps = 0, brandTapTimer = null;
+      document.querySelector(".brand").addEventListener("click", function () {
+        brandTaps++;
+        if (brandTapTimer) clearTimeout(brandTapTimer);
+        brandTapTimer = setTimeout(function () { brandTaps = 0; }, 2500);
+        if (brandTaps >= 5) {
+          brandTaps = 0;
+          openOwnerPanel();
+        }
+      });
+
+      function ownerCode() {
+        try { return sessionStorage.getItem("mwOwnerCode") || ""; } catch (e) { return ""; }
+      }
+      function openOwnerPanel() {
+        $("owner-overlay").classList.add("open");
+        if (ownerCode()) {
+          showOwnerForm();
+        } else {
+          $("owner-gate").hidden = false;
+          $("owner-panel").hidden = true;
+          $("owner-code-input").value = "";
+        }
+      }
+      function closeOwnerPanel() {
+        $("owner-overlay").classList.remove("open");
+      }
+      function showOwnerForm() {
+        $("owner-gate").hidden = true;
+        $("owner-panel").hidden = false;
+        if (OFFERS_API_URL) {
+          $("owner-form-wrap").hidden = false;
+          $("owner-setup-note").hidden = true;
+        } else {
+          $("owner-form-wrap").hidden = true;
+          $("owner-setup-note").hidden = false;
+        }
+      }
+      $("owner-close").addEventListener("click", closeOwnerPanel);
+      $("owner-overlay").addEventListener("click", function (e) {
+        if (e.target === $("owner-overlay")) closeOwnerPanel();
+      });
+      $("owner-unlock-btn").addEventListener("click", function () {
+        var code = $("owner-code-input").value.trim();
+        if (!code) {
+          $("owner-code-input").focus();
+          return;
+        }
+        // Code sirf is session ke liye — page band hote hi saaf.
+        try { sessionStorage.setItem("mwOwnerCode", code); } catch (e) {}
+        showOwnerForm();
+      });
+      $("owner-code-input").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") $("owner-unlock-btn").click();
+      });
+
+      /* Photo chune par: browser me hi canvas se max 1200px chaudi
+         JPEG bana kar base64 rakho. Photo na chune to khaali. */
+      var offerPhotoBase64 = "";
+      $("offer-photo-btn").addEventListener("click", function () {
+        $("offer-photo").click();
+      });
+      $("offer-photo").addEventListener("change", function () {
+        var file = $("offer-photo").files && $("offer-photo").files[0];
+        if (!file) return;
+        $("offer-photo-name").textContent = "Photo: " + file.name;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var maxW = 1200;
+              var scale = img.width > maxW ? maxW / img.width : 1;
+              var canvas = document.createElement("canvas");
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              var ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              var dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+              offerPhotoBase64 = dataUrl.split(",")[1] || "";
+              var prev = $("offer-photo-preview");
+              prev.src = dataUrl;
+              prev.style.display = "block";
+            } catch (e) {
+              offerPhotoBase64 = "";
+            }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      $("offer-send-btn").addEventListener("click", function () {
+        var title = $("offer-title").value.trim();
+        var message = $("offer-message").value.trim();
+        if (!title && !message) {
+          $("owner-status").textContent = "Pehle offer ka title ya message likho.";
+          return;
+        }
+        var btn = $("offer-send-btn");
+        btn.disabled = true;
+        btn.textContent = "Bhej rahe hain...";
+        $("owner-status").textContent = "";
+        var body = JSON.stringify({
+          code: ownerCode(),
+          title: title,
+          message: message,
+          photoBase64: offerPhotoBase64 || "",
+          photoType: "image/jpeg"
+        });
+        fetch(OFFERS_API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: body
+        }).then(function () {
+          // no-cors me response padh nahi sakte — bhejna hi pushti hai,
+          // asal jaanch (code sahi/galat) server par hoti hai.
+          $("owner-status").textContent = "✅ Offer bhej diya gaya! Pushti ke liye apne phone par aayi notification dekho.";
+          $("offer-title").value = "";
+          $("offer-message").value = "";
+          $("offer-photo").value = "";
+          $("offer-photo-name").textContent = "";
+          $("offer-photo-preview").style.display = "none";
+          $("offer-photo-preview").removeAttribute("src");
+          offerPhotoBase64 = "";
+          btn.disabled = false;
+          btn.textContent = "📢 Offer Sabko Bhejo";
+        }).catch(function () {
+          $("owner-status").textContent = "Offer nahi bheja ja saka — internet check karke dobara dabao.";
+          btn.disabled = false;
+          btn.textContent = "📢 Offer Sabko Bhejo";
+        });
+      });
+    </script>
+    <script>
+      // Service Worker — OneSignal wali merged file hi register hoti hai
+      // (uske andar hi ab PWA cache wala kaam bhi hai; do worker ek hi
+      // jagah nahi ladenge). Fail ho to chup-chaap ignore karo.
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        try {
+          navigator.serviceWorker.register('OneSignalSDKWorker.js').catch(function () {});
+        } catch (e) {}
+      }
+    </script>
+  </body>
+</html>
