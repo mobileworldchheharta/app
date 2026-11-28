@@ -42,7 +42,7 @@ button.sec{background:#2a2348}button.wa{background:#25d366}
 </div>
 
 <div id="lock" class="hide"><div class="card"><b id="lt">Owner PIN</b>
- <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN">
+ <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="4-digit PIN">
  <button onclick="doLogin()">Kholo</button><div id="lerr"></div></div></div>
 
 <div id="own" class="hide">
@@ -204,4 +204,6 @@ function staffOff(){O({action:"staffpinoff"},function(r){if(!r.ok)return err(r);
 function chPin(){var np=v("np");O({action:"changepin",newPin:np},function(r){if(!r.ok)return err(r);PIN=np;out('<div class="ok">✔ PIN badal gaya</div>')})}
 
 showPub=function(){openLock()};openLock();
+// 5 minute se zyada app band/peeche rahe to apne aap lock
+var mwHid=0;document.addEventListener("visibilitychange",function(){if(document.hidden){mwHid=Date.now()}else if(mwHid&&Date.now()-mwHid>300000&&PIN){logout()}});
 </script></body></html>
