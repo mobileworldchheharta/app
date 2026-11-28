@@ -178,47 +178,7 @@
       }
       .offer-item h3 { font-size: 20px; font-weight: 800; margin: 0 0 4px; line-height: 1.3; }
       .offer-item p { margin: 0; font-size: 16px; white-space: pre-wrap; }
-
-      /* ---------- Owner panel (chhupa hua) ---------- */
-      .brand { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-      .owner-overlay {
-        display: none; position: fixed; inset: 0; z-index: 60;
-        background: rgba(20, 8, 0, .62); padding: 18px 14px;
-        overflow-y: auto; align-items: flex-start; justify-content: center;
-      }
-      .owner-overlay.open { display: flex; }
-      .owner-box {
-        background: var(--card); color: var(--ink); border: 2px solid var(--gold);
-        border-radius: 18px; box-shadow: var(--shadow);
-        width: 100%; max-width: 520px; padding: 20px 18px; margin: auto 0;
-        position: relative;
-      }
-      .owner-box h2 { font-size: 23px; font-weight: 800; margin: 0 34px 6px 0; line-height: 1.25; }
-      .owner-box .sub { margin: 0 0 14px; color: var(--ink-soft); font-size: 15.5px; }
-      .owner-close {
-        position: absolute; top: 10px; right: 10px; width: 40px; height: 40px;
-        border: none; border-radius: 50%; background: var(--card-soft); color: var(--ink);
-        font-size: 19px; font-weight: 700; cursor: pointer; line-height: 1;
-      }
-      .owner-close:active { transform: scale(.95); }
-      .owner-box label { display: block; font-weight: 700; font-size: 16px; margin: 14px 0 6px; }
-      .owner-box label:first-of-type { margin-top: 4px; }
-      .owner-input, .owner-textarea {
-        width: 100%; min-height: 52px; padding: 12px 14px;
-        border: 2px solid var(--line); border-radius: 12px;
-        background: var(--card); color: var(--ink);
-        font-family: "Hind", system-ui, sans-serif; font-size: 17px;
-      }
-      .owner-textarea { min-height: 96px; resize: vertical; }
-      .owner-input:focus, .owner-textarea:focus { outline: 3px solid var(--gold); outline-offset: 1px; border-color: var(--gold); }
-      .owner-photo-name { margin: 8px 0 0; font-size: 14.5px; color: var(--ink-soft); }
-      .owner-photo-preview { display: none; width: 100%; height: auto; border-radius: 10px; margin-top: 10px; border: 1.5px solid var(--line); }
-      .owner-note { margin: 12px 0 0; font-size: 14.5px; color: var(--ink-soft); text-align: center; }
-      .owner-status { margin: 12px 0 0; font-size: 16px; font-weight: 600; text-align: center; min-height: 24px; }
-      .owner-setup-note {
-        background: var(--card-soft); border: 1.5px dashed var(--gold); border-radius: 14px;
-        padding: 20px 16px; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.55;
-      }
+      .offer-item .offer-video { margin-top: 10px; width: 100%; }
 
       /* ---------- Footer ---------- */
       footer { margin-top: 22px; text-align: center; }
@@ -308,45 +268,6 @@
 
     </div>
 
-    <!-- ===== Owner panel (chhupa hua — header ke naam par 5 baar tap karne se khulta hai) ===== -->
-    <div class="owner-overlay" id="owner-overlay" role="dialog" aria-modal="true" aria-label="Owner panel">
-      <div class="owner-box">
-        <button class="owner-close" id="owner-close" type="button" aria-label="Band karo">✕</button>
-
-        <!-- Code wala darwaza -->
-        <div id="owner-gate">
-          <h2>🔐 Owner Code dalo</h2>
-          <p class="sub">Ye hissa sirf dukaan ke malik ke liye hai.</p>
-          <label for="owner-code-input">Owner Code</label>
-          <input class="owner-input" id="owner-code-input" type="password" autocomplete="off" placeholder="Apna Owner Code dalo" />
-          <button class="btn btn-orange" id="owner-unlock-btn" type="button" style="margin-top:14px">Kholo</button>
-        </div>
-
-        <!-- Asli panel -->
-        <div id="owner-panel" hidden>
-          <h2>📢 Naya Offer Bhejo</h2>
-          <p class="sub">Offer likho — app ke “Aaj Ke Offers” me dikhega aur sabko notification jayegi.</p>
-
-          <div id="owner-form-wrap">
-            <label for="offer-title">Offer Title</label>
-            <input class="owner-input" id="offer-title" type="text" placeholder="Jaise: iPhone par bada discount" />
-            <label for="offer-message">Message</label>
-            <textarea class="owner-textarea" id="offer-message" placeholder="Offer ki poori jaankari yahan likho..."></textarea>
-            <label>Photo (chaaho to)</label>
-            <input id="offer-photo" type="file" accept="image/*" hidden />
-            <button class="btn btn-ghost" id="offer-photo-btn" type="button">🖼️ Photo Chuno</button>
-            <p class="owner-photo-name" id="offer-photo-name"></p>
-            <img class="owner-photo-preview" id="offer-photo-preview" alt="Chuni hui offer photo" />
-            <button class="btn btn-orange" id="offer-send-btn" type="button" style="margin-top:16px">📢 Offer Sabko Bhejo</button>
-            <p class="owner-status" id="owner-status"></p>
-            <p class="owner-note">Galat code par offer nahi jayega — jaanch server par hoti hai.</p>
-          </div>
-
-          <div class="owner-setup-note" id="owner-setup-note" hidden>Setup abhi baki hai — pehle Google wala hissa banna hai.</div>
-        </div>
-      </div>
-    </div>
-
     <script>
       /* =========================================================
          SETTINGS — saari settings yahi upar hain
@@ -356,9 +277,10 @@
       var ONESIGNAL_APP_ID = "ff18a257-ac90-4aa7-bb10-d2272062bce6";
 
       // Offers System ka backend — Google Apps Script ka /exec link.
+      // Owner app (/app/owner/) me bhi yahi link bharna hai.
       // Jab Rohit ka Apps Script taiyaar ho jaye to sirf yahi link bharna hai;
       // khaali rehne par offers wala hissa purane static roop me hi rehta hai
-      // aur Owner panel me sirf setup-wala note dikhta hai.
+      // (Owner panel ab alag app me hai: /app/owner/)
       var OFFERS_API_URL = "";
 
       function $(id) { return document.getElementById(id); }
@@ -480,6 +402,7 @@
           if (o.photo) html += '<img src="' + escText(o.photo) + '" alt="Offer photo" loading="lazy" />';
           if (o.title) html += "<h3>" + escText(o.title) + "</h3>";
           if (o.message) html += "<p>" + escText(o.message) + "</p>";
+          if (o.video && /^https:\/\//.test(o.video)) html += '<a class="btn btn-pink offer-video" href="' + escText(o.video) + '" target="_blank" rel="noopener">▶️ Video Dekho</a>';
           item.innerHTML = html;
           list.appendChild(item);
         });
@@ -501,144 +424,6 @@
           });
       }
 
-      /* ============ OWNER PANEL (chhupa + surakshit) ============ */
-      // Header ke "MOBILE WORLD" naam par 5 baar tap = panel khulta hai.
-      // Owner Code page ke code me KAHI NAHI hai — jaanch sirf server
-      // (Apps Script) par hoti hai, jab offer bheja jata hai.
-      var brandTaps = 0, brandTapTimer = null;
-      document.querySelector(".brand").addEventListener("click", function () {
-        brandTaps++;
-        if (brandTapTimer) clearTimeout(brandTapTimer);
-        brandTapTimer = setTimeout(function () { brandTaps = 0; }, 2500);
-        if (brandTaps >= 5) {
-          brandTaps = 0;
-          openOwnerPanel();
-        }
-      });
-
-      function ownerCode() {
-        try { return sessionStorage.getItem("mwOwnerCode") || ""; } catch (e) { return ""; }
-      }
-      function openOwnerPanel() {
-        $("owner-overlay").classList.add("open");
-        if (ownerCode()) {
-          showOwnerForm();
-        } else {
-          $("owner-gate").hidden = false;
-          $("owner-panel").hidden = true;
-          $("owner-code-input").value = "";
-        }
-      }
-      function closeOwnerPanel() {
-        $("owner-overlay").classList.remove("open");
-      }
-      function showOwnerForm() {
-        $("owner-gate").hidden = true;
-        $("owner-panel").hidden = false;
-        if (OFFERS_API_URL) {
-          $("owner-form-wrap").hidden = false;
-          $("owner-setup-note").hidden = true;
-        } else {
-          $("owner-form-wrap").hidden = true;
-          $("owner-setup-note").hidden = false;
-        }
-      }
-      $("owner-close").addEventListener("click", closeOwnerPanel);
-      $("owner-overlay").addEventListener("click", function (e) {
-        if (e.target === $("owner-overlay")) closeOwnerPanel();
-      });
-      $("owner-unlock-btn").addEventListener("click", function () {
-        var code = $("owner-code-input").value.trim();
-        if (!code) {
-          $("owner-code-input").focus();
-          return;
-        }
-        // Code sirf is session ke liye — page band hote hi saaf.
-        try { sessionStorage.setItem("mwOwnerCode", code); } catch (e) {}
-        showOwnerForm();
-      });
-      $("owner-code-input").addEventListener("keydown", function (e) {
-        if (e.key === "Enter") $("owner-unlock-btn").click();
-      });
-
-      /* Photo chune par: browser me hi canvas se max 1200px chaudi
-         JPEG bana kar base64 rakho. Photo na chune to khaali. */
-      var offerPhotoBase64 = "";
-      $("offer-photo-btn").addEventListener("click", function () {
-        $("offer-photo").click();
-      });
-      $("offer-photo").addEventListener("change", function () {
-        var file = $("offer-photo").files && $("offer-photo").files[0];
-        if (!file) return;
-        $("offer-photo-name").textContent = "Photo: " + file.name;
-        var reader = new FileReader();
-        reader.onload = function () {
-          var img = new Image();
-          img.onload = function () {
-            try {
-              var maxW = 1200;
-              var scale = img.width > maxW ? maxW / img.width : 1;
-              var canvas = document.createElement("canvas");
-              canvas.width = Math.round(img.width * scale);
-              canvas.height = Math.round(img.height * scale);
-              var ctx = canvas.getContext("2d");
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              var dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-              offerPhotoBase64 = dataUrl.split(",")[1] || "";
-              var prev = $("offer-photo-preview");
-              prev.src = dataUrl;
-              prev.style.display = "block";
-            } catch (e) {
-              offerPhotoBase64 = "";
-            }
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-
-      $("offer-send-btn").addEventListener("click", function () {
-        var title = $("offer-title").value.trim();
-        var message = $("offer-message").value.trim();
-        if (!title && !message) {
-          $("owner-status").textContent = "Pehle offer ka title ya message likho.";
-          return;
-        }
-        var btn = $("offer-send-btn");
-        btn.disabled = true;
-        btn.textContent = "Bhej rahe hain...";
-        $("owner-status").textContent = "";
-        var body = JSON.stringify({
-          code: ownerCode(),
-          title: title,
-          message: message,
-          photoBase64: offerPhotoBase64 || "",
-          photoType: "image/jpeg"
-        });
-        fetch(OFFERS_API_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain" },
-          body: body
-        }).then(function () {
-          // no-cors me response padh nahi sakte — bhejna hi pushti hai,
-          // asal jaanch (code sahi/galat) server par hoti hai.
-          $("owner-status").textContent = "✅ Offer bhej diya gaya! Pushti ke liye apne phone par aayi notification dekho.";
-          $("offer-title").value = "";
-          $("offer-message").value = "";
-          $("offer-photo").value = "";
-          $("offer-photo-name").textContent = "";
-          $("offer-photo-preview").style.display = "none";
-          $("offer-photo-preview").removeAttribute("src");
-          offerPhotoBase64 = "";
-          btn.disabled = false;
-          btn.textContent = "📢 Offer Sabko Bhejo";
-        }).catch(function () {
-          $("owner-status").textContent = "Offer nahi bheja ja saka — internet check karke dobara dabao.";
-          btn.disabled = false;
-          btn.textContent = "📢 Offer Sabko Bhejo";
-        });
-      });
     </script>
     <script>
       // Service Worker — OneSignal wali merged file hi register hoti hai
