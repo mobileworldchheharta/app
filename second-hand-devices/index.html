@@ -57,6 +57,7 @@
           <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="syncLabel">Connect Sheet</span>
         </button>
+        <button id="changePinBtn" type="button" class="inline-flex items-center px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">🔑 PIN</button>
         <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
           <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
@@ -562,6 +563,20 @@
       let p = sessionStorage.getItem('bb_pin');
       if (!p) { p = (prompt('Buyback Phone - PIN daalo') || '').trim(); if (p) sessionStorage.setItem('bb_pin', p); }
       return p;
+    }
+    async function changePin() {
+      const oldP = (prompt('Purana PIN daalo') || '').trim();
+      if (!oldP) return;
+      const newP = (prompt('Naya 4 digit PIN daalo') || '').trim();
+      if (!/^\d{4}$/.test(newP)) { alert('Naya PIN 4 digit ka hona chahiye'); return; }
+      const again = (prompt('Naya PIN dobara daalo') || '').trim();
+      if (again !== newP) { alert('Dono naye PIN match nahi hue'); return; }
+      try {
+        const res = await fetch(scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin: oldP, action: 'changepin', newPin: newP }) });
+        const data = await res.json();
+        if (data && data.ok) { sessionStorage.setItem('bb_pin', newP); alert('PIN badal gaya ✔'); }
+        else alert((data && data.error) || 'PIN nahi badla');
+      } catch (err) { alert('Net problem, dobara try karo'); }
     }
     function pinFail(data) {
       sessionStorage.removeItem('bb_pin');
@@ -1215,6 +1230,7 @@
     });
 
     // Sync modal listeners
+    document.getElementById('changePinBtn').addEventListener('click', changePin);
     document.getElementById('openSyncModalBtn').addEventListener('click', () => {
       showToast('Sheet se data la rahe hain...');
       syncFromSheet();
