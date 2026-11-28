@@ -252,6 +252,18 @@
         <p class="sub" id="notify-status" style="margin:10px 0 0"></p>
       </section>
 
+      <!-- ===== Loyalty points (Mobile World Points) ===== -->
+      <section class="card" id="points-card">
+        <h2>⭐ Mere Points</h2>
+        <p class="sub">Apna mobile number dalo aur Mobile World ke loyalty points dekho. ₹5,000 se upar ki har shopping pe points milte hain, aur kabhi expire nahi hote.</p>
+        <input id="pts-mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel"
+          style="width:100%;min-height:52px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card-soft);color:var(--ink);font-family:inherit;font-size:18px;box-sizing:border-box" />
+        <button class="btn btn-orange" id="pts-btn" type="button" style="width:100%;margin-top:10px">⭐ Points Dekho</button>
+        <div id="pts-out" style="margin-top:12px;text-align:center"></div>
+        <a class="btn btn-ghost" href="https://search.google.com/local/writereview?placeid=ChIJWUe9wjRlGTkRNufJO95aopc" target="_blank" rel="noopener" style="width:100%;margin-top:10px">⭐ Google Review do — 50 points</a>
+        <p class="sub" style="margin:6px 0 0;text-align:center">Review ke baad shop pe batao, 50 points jud jayenge.</p>
+      </section>
+
       <!-- ===== 5. Footer — shop ki jaankari ===== -->
       <footer>
         <div class="card">
@@ -434,6 +446,35 @@
           navigator.serviceWorker.register('OneSignalSDKWorker.js').catch(function () {});
         } catch (e) {}
       }
+    </script>
+    <script>
+      (function () {
+        var LOY_API = "https://script.google.com/macros/s/AKfycbxgmvpmdP1H3ZiK81gsv5EgFuYKUyJiIqKAFKpcQuUI6xV5WWVoVIw1PSIe5exZhtcJ/exec";
+        var inp = document.getElementById("pts-mobile"), btn = document.getElementById("pts-btn"), out = document.getElementById("pts-out");
+        function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+        try { var saved = localStorage.getItem("mw_pts_mobile"); if (saved) inp.value = saved; } catch (e) {}
+        function check() {
+          var m = inp.value.replace(/\D/g, "").slice(-10);
+          if (!/^\d{10}$/.test(m)) { out.innerHTML = '<p style="color:#c92a2a;font-weight:600">10-digit mobile number dalo</p>'; return; }
+          btn.disabled = true; out.innerHTML = '<p class="sub">Dekh rahe hain...</p>';
+          fetch(LOY_API + "?mobile=" + encodeURIComponent(m), { credentials: "omit", redirect: "follow" })
+            .then(function (r) { return r.json(); })
+            .then(function (r) {
+              btn.disabled = false;
+              if (!r || !r.ok) { out.innerHTML = '<p style="color:#c92a2a;font-weight:600">' + esc((r && r.error) || "Dobara try karo") + '</p>'; return; }
+              try { localStorage.setItem("mw_pts_mobile", m); } catch (e) {}
+              if (!r.found) { out.innerHTML = '<p class="sub">Is number pe abhi koi points nahi hain. Agli ₹5,000+ shopping pe counter pe ye number batao, points shuru ho jayenge.</p>'; return; }
+              var h = '<p style="margin:0">Namaste ' + esc(r.name) + ' 🙏</p>' +
+                '<div style="font-size:44px;font-weight:800;color:var(--orange);line-height:1.1;margin:6px 0">' + esc(r.balance) + '</div>' +
+                '<p class="sub" style="margin:0">points jama hain · shop pe ₹5,000+ bill pe use karo</p>';
+              if (r.myEntries > 0) h += '<p style="margin:10px 0 0;font-weight:600">🍀 Is mahine Lucky Draw me aapki ' + esc(r.myEntries) + ' entry</p>';
+              out.innerHTML = h;
+            })
+            .catch(function () { btn.disabled = false; out.innerHTML = '<p style="color:#c92a2a;font-weight:600">Net problem, dobara try karo</p>'; });
+        }
+        btn.addEventListener("click", check);
+        inp.addEventListener("keydown", function (e) { if (e.key === "Enter") check(); });
+      })();
     </script>
   </body>
 </html>
