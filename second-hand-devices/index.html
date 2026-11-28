@@ -34,7 +34,7 @@
     }
     @page { size: A4 portrait; margin: 8mm; }
   </style>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#4f46e5"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#4f46e5"><link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased min-h-screen">
   <!-- Top Header -->
@@ -1243,5 +1243,6 @@
     renderEntries();
     if (scriptUrl) syncFromSheet();
   </script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){});}</script>
 </body>
 </html>
