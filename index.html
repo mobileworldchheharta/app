@@ -211,6 +211,13 @@
         <div id="pts-out" style="margin-top:12px;text-align:center"></div>
       </section>
 
+      <!-- ===== Lucky Draw ===== -->
+      <section class="card" id="lucky-card" hidden>
+        <h2>🎁 Is Mahine Ka Lucky Draw</h2>
+        <div id="lucky-offer"></div>
+        <div id="lucky-winner" style="margin-top:12px"></div>
+      </section>
+
       <!-- ===== 3. Offers (page ka hero) ===== -->
       <section class="card offers-card">
         <h2>🎉 Aaj Ke Offers</h2>
@@ -478,7 +485,34 @@
       (function () {
         var LOY_API = "https://script.google.com/macros/s/AKfycbxgmvpmdP1H3ZiK81gsv5EgFuYKUyJiIqKAFKpcQuUI6xV5WWVoVIw1PSIe5exZhtcJ/exec";
         var inp = document.getElementById("pts-mobile"), btn = document.getElementById("pts-btn"), out = document.getElementById("pts-out");
+        function loadLucky() {
+          fetch(LOY_API + "?api=lucky", { credentials: "omit", redirect: "follow" })
+            .then(function (r) { return r.json(); })
+            .then(function (r) {
+              if (!r || !r.ok || !r.offer) return;
+              var o = r.offer, w = r.lastWinner;
+              var prize = o.gift ? esc(o.gift) : esc(o.prize) + " bonus points";
+              document.getElementById("lucky-offer").innerHTML =
+                '<p style="margin:0;font-size:15px;color:var(--ink-soft)">' + esc(o.month) + ' ka inaam</p>' +
+                '<div style="font-size:26px;font-weight:800;color:var(--orange);line-height:1.2;margin:4px 0">' + prize + '</div>' +
+                '<p class="sub" style="margin:0">₹5,000 se upar ki har kharidari = 1 free entry. Draw agle mahine ki 1 tareekh ke baad.</p>';
+              var wh;
+              if (w) {
+                var wp = w.gift ? esc(w.gift) : esc(w.prize) + " bonus points";
+                wh = '<div style="padding:12px;border-radius:12px;background:var(--card-soft);border:1.5px solid var(--line)">' +
+                  '<p style="margin:0;font-weight:700">🏆 ' + esc(w.month) + ' ka Winner</p>' +
+                  '<p style="margin:4px 0 0;font-size:18px;font-weight:800">' + esc(w.firstName) + ' ji 🎉</p>' +
+                  '<p class="sub" style="margin:2px 0 0">Mobile ••••' + esc(w.last4) + ' · Entry #' + esc(w.entryNo) + ' · Inaam: ' + wp + '</p></div>';
+              } else {
+                wh = '<p class="sub" style="margin:0">🏆 Pichhle mahine ka winner jald yahan dikhega.</p>';
+              }
+              document.getElementById("lucky-winner").innerHTML = wh;
+              document.getElementById("lucky-card").hidden = false;
+            })
+            .catch(function () {});
+        }
         function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+        loadLucky();
         try { var saved = localStorage.getItem("mw_pts_mobile"); if (saved) inp.value = saved; } catch (e) {}
         function check() {
           var m = inp.value.replace(/\D/g, "").slice(-10);
