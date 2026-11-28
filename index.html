@@ -516,7 +516,7 @@
         function check() {
           var m = inp.value.replace(/\D/g, "").slice(-10);
           if (!/^\d{10}$/.test(m)) { out.innerHTML = '<p style="color:#c92a2a;font-weight:600">10-digit mobile number dalo</p>'; return; }
-          btn.disabled = true; out.innerHTML = '<p class="sub">Dekh rahe hain...</p>';
+          btn.disabled = true; out.innerHTML = '<p class="sub">Please Wait...</p>';
           fetch(LOY_API + "?mobile=" + encodeURIComponent(m), { credentials: "omit", redirect: "follow" })
             .then(function (r) { return r.json(); })
             .then(function (r) {
