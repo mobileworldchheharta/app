@@ -397,6 +397,7 @@
   <script>
     const STORAGE_KEY = 'device_buyback_demo_v1';
     const SCRIPT_URL_KEY = 'device_buyback_script_url_v1';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyPjOPJZnmFHUoYYUCTNuhGnxeFIQsQ2qr0FjjeCyXPALRdQJobLzh8QrLeZai9aAoP2g/exec';
 
     const DEFAULT_ENTRIES = [
       {
@@ -521,7 +522,7 @@
 
     function loadScriptUrl() {
       try {
-        return localStorage.getItem(SCRIPT_URL_KEY) || '';
+        return localStorage.getItem(SCRIPT_URL_KEY) || DEFAULT_SCRIPT_URL;
       } catch (e) {
         return '';
       }
