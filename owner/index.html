@@ -142,7 +142,7 @@
       $("code").addEventListener("keydown", function (e) { if (e.key === "Enter") $("unlock").click(); });
       $("logout").addEventListener("click", function () { clearCode(); showGate(""); });
 
-      // Photo: max 1200px JPEG
+      // Photo: max 1024px JPEG (chhoti file = notification me photo pakki aaye)
       var photoB64 = "";
       $("photo-btn").addEventListener("click", function () { $("photo").click(); });
       $("photo").addEventListener("change", function () {
@@ -151,11 +151,11 @@
         rd.onload = function () {
           var img = new Image();
           img.onload = function () {
-            var maxW = 1200, sc = img.width > maxW ? maxW / img.width : 1;
+            var maxW = 1024, sc = img.width > maxW ? maxW / img.width : 1;
             var cv = document.createElement("canvas");
             cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
             cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-            var url = cv.toDataURL("image/jpeg", 0.85);
+            var url = cv.toDataURL("image/jpeg", 0.75);
             photoB64 = url.split(",")[1] || "";
             $("preview").src = url; $("preview").style.display = "block";
           };
