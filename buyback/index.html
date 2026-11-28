@@ -15,8 +15,24 @@
     @media print {
       .no-print { display: none !important; }
       #receiptModal { position: static !important; background: white !important; padding: 0 !important; overflow: visible !important; height: auto !important; }
-      #receiptCard { box-shadow: none !important; border: 1px solid #cbd5e1 !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; }
+      #receiptCard { box-shadow: none !important; border: none !important; border-radius: 0 !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; }
+      html, body { background: #fff !important; }
+      #receiptBody { padding: 0 !important; overflow: visible !important; font-size: 11px !important; }
+      #receiptBody > * + * { margin-top: 6px !important; }
+      #receiptBody .pt-6 { padding-top: 22px !important; }
+      #receiptBody .p-3 { padding: 6px !important; }
+      .rc-photos { display: grid !important; gap: 4px !important; }
+      .rc-n1 { grid-template-columns: 1fr !important; }
+      .rc-n2 { grid-template-columns: repeat(2, 1fr) !important; }
+      .rc-n3 { grid-template-columns: repeat(3, 1fr) !important; }
+      .rc-n4 { grid-template-columns: repeat(4, 1fr) !important; }
+      .rc-n1 .rc-img { max-height: 115mm !important; }
+      .rc-n2 .rc-img { max-height: 95mm !important; }
+      .rc-n3 .rc-img, .rc-n4 .rc-img { max-height: 70mm !important; }
+      .rc-tile { break-inside: avoid; page-break-inside: avoid; }
+      #receiptBody, #receiptCard { break-inside: avoid; page-break-inside: avoid; }
     }
+    @page { size: A4 portrait; margin: 8mm; }
   </style>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#4f46e5"><link rel="apple-touch-icon" href="icon.svg">
 </head>
@@ -166,8 +182,12 @@
               <input name="customerName" required type="text" placeholder="e.g. Gurpreet Singh" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">Mobile Number *</label>
-              <input name="phone" required type="tel" placeholder="e.g. 9876543210" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <label class="block text-xs font-medium text-slate-700 mb-1">Mobile Number 1 *</label>
+              <input name="phone" required type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="10 digit mobile number" placeholder="e.g. 9876543210" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Mobile Number 2 <span class="text-slate-400 font-normal">(Optional)</span></label>
+              <input name="phone2" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="10 digit mobile number" placeholder="e.g. 9876500000" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">ID Proof Type *</label>
@@ -187,13 +207,30 @@
               <input name="address" type="text" placeholder="e.g. Ranjit Avenue, Amritsar" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-slate-700 mb-1">KYC Document Photo (Aadhaar / PAN / ID)</label>
+              <label class="block text-xs font-medium text-slate-700 mb-1">KYC Document Photos (Aadhaar / PAN / ID) <span class="text-slate-400 font-normal">(Optional, max 3)</span></label>
               <div class="flex flex-wrap items-center gap-3">
+                <span class="text-[11px] text-slate-500 w-14">Photo 1</span>
                 <input id="kycPhotoInput" type="file" accept="image/*" class="block w-full sm:w-auto text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
                 <button id="clearKycPhotoBtn" type="button" class="hidden text-xs font-medium text-rose-600 hover:underline">Remove</button>
               </div>
               <div id="kycPhotoPreviewWrap" class="hidden mt-2">
                 <img id="kycPhotoPreview" src="" alt="KYC Preview" class="h-24 w-auto rounded-lg border border-slate-200 object-contain bg-slate-50" />
+              </div>
+              <div class="flex flex-wrap items-center gap-3 mt-2">
+                <span class="text-[11px] text-slate-500 w-14">Photo 2</span>
+                <input id="kycPhotoInput2" type="file" accept="image/*" class="block w-full sm:w-auto text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+                <button id="clearKycPhotoBtn2" type="button" class="hidden text-xs font-medium text-rose-600 hover:underline">Remove</button>
+              </div>
+              <div id="kycPhotoPreviewWrap2" class="hidden mt-2">
+                <img id="kycPhotoPreview2" src="" alt="KYC Preview 2" class="h-24 w-auto rounded-lg border border-slate-200 object-contain bg-slate-50" />
+              </div>
+              <div class="flex flex-wrap items-center gap-3 mt-2">
+                <span class="text-[11px] text-slate-500 w-14">Photo 3</span>
+                <input id="kycPhotoInput3" type="file" accept="image/*" class="block w-full sm:w-auto text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+                <button id="clearKycPhotoBtn3" type="button" class="hidden text-xs font-medium text-rose-600 hover:underline">Remove</button>
+              </div>
+              <div id="kycPhotoPreviewWrap3" class="hidden mt-2">
+                <img id="kycPhotoPreview3" src="" alt="KYC Preview 3" class="h-24 w-auto rounded-lg border border-slate-200 object-contain bg-slate-50" />
               </div>
             </div>
             <div class="sm:col-span-2">
@@ -281,7 +318,7 @@
 
           <label class="mt-4 flex items-start gap-2.5 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
             <input name="declarationAccepted" required type="checkbox" checked class="mt-0.5 rounded border-amber-400 text-indigo-600 focus:ring-indigo-500" />
-            <span><strong>Customer Declaration:</strong> Main (Customer) confirm karta/karti hoon ki yeh device mera apna hai, aur yeh kisi bhi loan/EMI ya unlawful/illegal activity me use nahi hua hai. Agar aisa kuch paya jata hai, toh uska poora responsible main (Customer) rahunga/rahungi.</span>
+            <span><strong>Customer Declaration:</strong> I, the seller, confirm that I am the lawful owner of this device. At the time of this sale, the device is not under any EMI, loan or finance, and no dues are pending on it. The device is not stolen and has never been involved in any unlawful activity. If any of this is found to be untrue, I alone will be fully responsible, and any legal action will be taken against me only, not against the buyer (Mobile World).</span>
           </label>
         </div>
 
@@ -494,6 +531,7 @@
     let activeStatusFilter = 'all';
     let pendingDeleteId = null;
     let pendingKycPhotoDataUrl = null;
+    const pendingKycExtra = { 2: null, 3: null };
     let pendingCustomerPhotoDataUrl = null;
     let currentReceiptId = null;
     let scriptUrl = '';
@@ -630,6 +668,7 @@
           !query ||
           item.customerName.toLowerCase().includes(query) ||
           item.phone.toLowerCase().includes(query) ||
+          String(item.phone2 || '').toLowerCase().includes(query) ||
           item.model.toLowerCase().includes(query) ||
           item.imei.toLowerCase().includes(query);
         return matchesStatus && matchesCat && matchesQuery;
@@ -686,7 +725,7 @@
           <tr class="hover:bg-slate-50/70 transition">
             <td class="py-3.5 px-4 align-top">
               <div class="font-semibold text-slate-900">${escapeHtml(item.customerName)}</div>
-              <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(item.phone)}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(item.phone)}${item.phone2 ? ' / ' + escapeHtml(item.phone2) : ''}</div>
               <div class="text-[11px] text-slate-500 mt-1">
                 <span class="font-medium text-slate-700">${escapeHtml(item.idType)}:</span> ${escapeHtml(item.idNumber)}
               </div>
@@ -767,6 +806,15 @@
       document.getElementById('clearKycPhotoBtn').classList.add('hidden');
     }
 
+    function resetKycExtra(n) {
+      pendingKycExtra[n] = null;
+      const input = document.getElementById('kycPhotoInput' + n);
+      if (input) input.value = '';
+      document.getElementById('kycPhotoPreview' + n).src = '';
+      document.getElementById('kycPhotoPreviewWrap' + n).classList.add('hidden');
+      document.getElementById('clearKycPhotoBtn' + n).classList.add('hidden');
+    }
+
     function resetCustomerPhotoPreview() {
       pendingCustomerPhotoDataUrl = null;
       const input = document.getElementById('customerPhotoInput');
@@ -808,6 +856,8 @@
     function openAddModal() {
       document.getElementById('purchaseForm').reset();
       resetKycPhotoPreview();
+      resetKycExtra(2);
+      resetKycExtra(3);
       resetCustomerPhotoPreview();
       document.getElementById('purchaseDateInput').value = new Date().toISOString().split('T')[0];
       document.getElementById('addModal').classList.remove('hidden');
@@ -862,7 +912,7 @@
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <p class="font-bold text-slate-700 uppercase mb-1">Seller (Customer)</p>
             <p class="font-semibold text-slate-900">${escapeHtml(item.customerName)}</p>
-            <p class="text-slate-600">Ph: ${escapeHtml(item.phone)}</p>
+            <p class="text-slate-600">Ph: ${escapeHtml(item.phone)}${item.phone2 ? ' / ' + escapeHtml(item.phone2) : ''}</p>
             <p class="text-slate-600">${escapeHtml(item.idType)}: ${escapeHtml(item.idNumber)}</p>
             ${item.address ? `<p class="text-slate-500 mt-0.5">${escapeHtml(item.address)}</p>` : ''}
           </div>
@@ -879,42 +929,34 @@
           <span class="text-lg font-bold text-indigo-700">${formatINR(item.purchasePrice)}</span>
         </div>
         <div class="p-3 rounded-lg border border-slate-200 text-xs text-slate-700 leading-relaxed">
-          <strong>Customer Declaration:</strong> Main, ${escapeHtml(item.customerName)}, confirm karta/karti hoon ki upar likha device mera apna hai, aur yeh kisi bhi loan/EMI ya unlawful/illegal activity me use nahi hua hai. Agar aisa kuch paya jata hai, toh uska poora responsible main khud (Customer) rahunga/rahungi.
+          <strong>Customer Declaration:</strong> I, ${escapeHtml(item.customerName)}, confirm that I am the lawful owner of the device described above. At the time of this sale, the device is not under any EMI, loan or finance, and no dues are pending on it. The device is not stolen and has never been involved in any unlawful activity. If any of this is found to be untrue, I alone will be fully responsible, and any legal action will be taken against me only, not against the buyer (Mobile World).
         </div>
         <div class="pt-6 flex items-center justify-between text-xs text-slate-500">
           <div class="border-t border-slate-400 pt-1 w-40 text-center">Customer Signature</div>
           <div class="border-t border-slate-400 pt-1 w-40 text-center">Buyer / Shop Stamp</div>
         </div>
-        <div class="pt-4 border-t border-dashed border-slate-300">
-          <div class="flex items-center justify-between mb-2">
-            <p class="text-xs font-bold text-slate-700 uppercase">Attached KYC Document (${escapeHtml(item.idType)}: ${escapeHtml(item.idNumber)})</p>
-            <label class="no-print cursor-pointer text-xs font-semibold text-indigo-600 hover:text-indigo-700">
-              ${item.kycPhoto ? 'Change Photo' : '+ Attach Photo'}
-              <input id="receiptKycUpload" type="file" accept="image/*" class="hidden" />
-            </label>
-          </div>
-          ${item.kycPhoto
-            ? `<div class="p-2 rounded-lg border border-slate-200 bg-slate-50 flex justify-center"><img src="${item.kycPhoto}" alt="Customer KYC Document" class="max-h-64 w-auto rounded object-contain" /></div>`
-            : item.kycPhotoUrl
-              ? `<div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs"><a href="${escapeHtml(item.kycPhotoUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-indigo-600 hover:underline">Google Drive me KYC Photo dekhein ↗</a></div>`
-              : `<div class="p-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-center text-xs text-slate-400">Koi KYC photo attach nahi hai. Upar "+ Attach Photo" se upload karein.</div>`
-          }
-        </div>
-        <div class="pt-3 border-t border-dashed border-slate-300">
-          <div class="flex items-center justify-between mb-2">
-            <p class="text-xs font-bold text-slate-700 uppercase">Customer Photo <span class="font-normal text-slate-400">(Optional)</span></p>
-            <label class="no-print cursor-pointer text-xs font-semibold text-indigo-600 hover:text-indigo-700">
-              ${item.customerPhoto ? 'Change Photo' : '+ Attach Photo'}
-              <input id="receiptCustomerPhotoUpload" type="file" accept="image/*" class="hidden" />
-            </label>
-          </div>
-          ${item.customerPhoto
-            ? `<div class="p-2 rounded-lg border border-slate-200 bg-slate-50 flex justify-center"><img src="${item.customerPhoto}" alt="Customer Photo" class="max-h-52 w-auto rounded object-contain" /></div>`
-            : item.customerPhotoUrl
-              ? `<div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs"><a href="${escapeHtml(item.customerPhotoUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-indigo-600 hover:underline">Google Drive me Customer Photo dekhein ↗</a></div>`
-              : `<div class="p-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-center text-xs text-slate-400">Optional — koi customer photo attach nahi hai.</div>`
-          }
-        </div>
+        ${(() => {
+          const tiles = [['KYC Photo 1', 'kycPhoto'], ['KYC Photo 2', 'kycPhoto2'], ['KYC Photo 3', 'kycPhoto3'], ['Customer Photo', 'customerPhoto']]
+            .map(([label, k]) => {
+              const img = item[k];
+              const url = item[k + 'Url'];
+              if (img) return `<div class="rc-tile border border-slate-200 rounded-lg p-1 text-center bg-slate-50"><p class="text-[10px] font-semibold text-slate-600 mb-0.5">${label}</p><img src="${img}" alt="${label}" class="rc-img mx-auto max-h-48 max-w-full object-contain rounded" /></div>`;
+              if (url) return `<div class="rc-tile border border-slate-200 rounded-lg p-2 text-center bg-slate-50 text-[11px]"><p class="font-semibold text-slate-600">${label}</p><p class="text-slate-400">Photo load ho rahi hai...</p><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="no-print text-indigo-600 hover:underline">Drive me dekhein ↗</a></div>`;
+              return '';
+            }).filter(Boolean);
+          return `<div class="pt-3 border-t border-dashed border-slate-300">
+            <div class="flex items-center justify-between mb-2 gap-2">
+              <p class="text-xs font-bold text-slate-700 uppercase">Attached Documents (${escapeHtml(item.idType)}: ${escapeHtml(item.idNumber)})</p>
+              <div class="no-print flex gap-3 shrink-0">
+                <label class="cursor-pointer text-xs font-semibold text-indigo-600 hover:text-indigo-700">${item.kycPhoto ? 'Change KYC 1' : '+ KYC Photo'}<input id="receiptKycUpload" type="file" accept="image/*" class="hidden" /></label>
+                <label class="cursor-pointer text-xs font-semibold text-indigo-600 hover:text-indigo-700">${item.customerPhoto ? 'Change Customer' : '+ Customer Photo'}<input id="receiptCustomerPhotoUpload" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+            </div>
+            ${tiles.length
+              ? `<div class="rc-photos rc-n${tiles.length} grid grid-cols-2 gap-2">${tiles.join('')}</div>`
+              : `<div class="no-print p-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-center text-xs text-slate-400">Koi photo attach nahi hai.</div>`}
+          </div>`;
+        })()}
       `;
       const receiptUpload = document.getElementById('receiptKycUpload');
       if (receiptUpload) {
@@ -951,6 +993,25 @@
         });
       }
       document.getElementById('receiptModal').classList.remove('hidden');
+      loadReceiptPhotos(item);
+    }
+
+    async function loadReceiptPhotos(item) {
+      if (!scriptUrl || item._photosTried) return;
+      const need = ['kycPhoto', 'customerPhoto', 'kycPhoto2', 'kycPhoto3'].some((k) => !item[k] && item[k + 'Url']);
+      if (!need) return;
+      item._photosTried = true;
+      try {
+        const res = await fetch(scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin: getPin(), action: 'photos', id: item.id }) });
+        const data = await res.json();
+        if (data && data.pinError) { pinFail(data); return; }
+        if (data && data.ok && data.photos) {
+          Object.keys(data.photos).forEach((k) => { if (!item[k]) item[k] = data.photos[k]; });
+          if (currentReceiptId === item.id && !document.getElementById('receiptModal').classList.contains('hidden')) openReceiptModal(item.id);
+        }
+      } catch (err) {
+        item._photosTried = false;
+      }
     }
 
     function openDeleteModal(id) {
@@ -967,11 +1028,11 @@
         showToast('Export karne ke liye koi record nahi hai');
         return;
       }
-      const headers = ['ID', 'Customer Name', 'Phone', 'ID Type', 'ID Number', 'Address', 'Category', 'Model', 'IMEI/Serial', 'Condition', 'Bill', 'Box', 'Charger', 'Purchase Price', 'Payment Mode', 'Purchase Date', 'Status', 'Selling Price', 'Profit'];
+      const headers = ['ID', 'Customer Name', 'Phone', 'Phone 2', 'ID Type', 'ID Number', 'Address', 'Category', 'Model', 'IMEI/Serial', 'Condition', 'Bill', 'Box', 'Charger', 'Purchase Price', 'Payment Mode', 'Purchase Date', 'Status', 'Selling Price', 'Profit'];
       const rows = filtered.map((e) => {
         const profit = e.status === 'Sold' ? (Number(e.sellingPrice) || 0) - (Number(e.purchasePrice) || 0) : '';
         return [
-          e.id, e.customerName, e.phone, e.idType, e.idNumber, e.address || '',
+          e.id, e.customerName, e.phone, e.phone2 || '', e.idType, e.idNumber, e.address || '',
           e.category, e.model, e.imei, e.condition,
           e.hasBill ? 'Yes' : 'No', e.hasBox ? 'Yes' : 'No', e.hasCharger ? 'Yes' : 'No',
           e.purchasePrice, e.paymentMode, e.purchaseDate, e.status, e.sellingPrice || '', profit
@@ -1005,6 +1066,19 @@
       });
     });
     document.getElementById('clearKycPhotoBtn').addEventListener('click', resetKycPhotoPreview);
+    [2, 3].forEach((n) => {
+      document.getElementById('kycPhotoInput' + n).addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) { resetKycExtra(n); return; }
+        compressImageFile(file, (dataUrl) => {
+          pendingKycExtra[n] = dataUrl;
+          document.getElementById('kycPhotoPreview' + n).src = dataUrl;
+          document.getElementById('kycPhotoPreviewWrap' + n).classList.remove('hidden');
+          document.getElementById('clearKycPhotoBtn' + n).classList.remove('hidden');
+        });
+      });
+      document.getElementById('clearKycPhotoBtn' + n).addEventListener('click', () => resetKycExtra(n));
+    });
 
     document.getElementById('customerPhotoInput').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
@@ -1056,6 +1130,7 @@
         id: 'ent-' + Date.now().toString().slice(-5),
         customerName: fd.get('customerName').trim(),
         phone: fd.get('phone').trim(),
+        phone2: (fd.get('phone2') || '').trim(),
         address: fd.get('address').trim(),
         idType: fd.get('idType'),
         idNumber: fd.get('idNumber').trim(),
@@ -1073,6 +1148,8 @@
         sellingPrice: null,
         saleDate: null,
         kycPhoto: pendingKycPhotoDataUrl,
+        kycPhoto2: pendingKycExtra[2],
+        kycPhoto3: pendingKycExtra[3],
         customerPhoto: pendingCustomerPhotoDataUrl,
         declarationAccepted: true
       };
