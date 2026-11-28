@@ -91,7 +91,7 @@
 
       <!-- Recent -->
       <div class="card" id="recent-card" hidden>
-        <h2>🗂️ Pichhle Offers</h2>
+        <h2>🗂️ Abhi Chal Raha Offer</h2>
         <div id="recent"></div>
       </div>
 
@@ -196,7 +196,7 @@
         fetch(OFFERS_API_URL + "?action=offers").then(function (r) { return r.json(); }).then(function (d) {
           if (!d || !d.ok || !d.offers || !d.offers.length) return;
           $("recent-card").hidden = false;
-          $("recent").innerHTML = d.offers.map(function (o) {
+          $("recent").innerHTML = d.offers.slice(0, 1).map(function (o) {
             return '<div class="offer">' + (o.photo ? '<img src="' + esc(o.photo) + '" loading="lazy" alt="">' : "") +
               "<h3>" + esc(o.title) + "</h3><p>" + esc(o.message) + "</p>" +
               (o.video ? '<p><a href="' + esc(o.video) + '" target="_blank" rel="noopener">▶️ Video</a></p>' : "") +
