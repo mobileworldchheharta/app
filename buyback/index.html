@@ -520,6 +520,17 @@
       }
     }
 
+    function getPin() {
+      let p = sessionStorage.getItem('bb_pin');
+      if (!p) { p = (prompt('Buyback Phone - PIN daalo') || '').trim(); if (p) sessionStorage.setItem('bb_pin', p); }
+      return p;
+    }
+    function pinFail(data) {
+      sessionStorage.removeItem('bb_pin');
+      alert(data.error || 'Galat PIN');
+      if (data.pinError === 'bad') location.reload();
+    }
+
     function loadScriptUrl() {
       try {
         return localStorage.getItem(SCRIPT_URL_KEY) || DEFAULT_SCRIPT_URL;
@@ -555,8 +566,9 @@
     async function syncFromSheet() {
       if (!scriptUrl) return;
       try {
-        const res = await fetch(scriptUrl);
+        const res = await fetch(scriptUrl + (scriptUrl.indexOf('?') > -1 ? '&' : '?') + 'pin=' + encodeURIComponent(getPin()));
         const data = await res.json();
+        if (data && data.pinError) { pinFail(data); return; }
         if (data && data.ok && Array.isArray(data.entries)) {
           entries = data.entries;
           saveEntries();
@@ -574,9 +586,10 @@
         const res = await fetch(scriptUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(Object.assign({ pin: getPin() }, payload))
         });
         const data = await res.json();
+        if (data && data.pinError) { pinFail(data); return; }
         if (data && !data.ok) {
           showToast('Sheet error: ' + (data.error || 'Unknown error'));
         }
