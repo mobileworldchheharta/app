@@ -60,17 +60,16 @@
         <p class="hint">10 card ke gift. "Better Luck Next Time" bhi likh sakte ho. Save karte hi sab customers ke phone pe lag jayenge.</p>
         <div id="fields"><p class="hint">Load ho raha hai...</p></div>
         <label for="pin">Scratch & Win ka 4-digit PIN</label>
-        <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" />
-        <div class="row"><input type="checkbox" id="remember" checked /><label for="remember" style="margin:0;font-weight:500">Is phone par yaad rakho</label></div>
-        <button class="btn" id="save">✅ Save Karo — Sab Customers pe Lagao</button>
+        <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="PIN" />
+                <button class="btn" id="save">✅ Save Karo — Sab Customers pe Lagao</button>
         <p class="status" id="st"></p>
       </div>
       <div class="card">
         <h2>🔑 PIN Badlo</h2>
         <label for="np1">Naya 4-digit PIN</label>
-        <input id="np1" type="password" inputmode="numeric" maxlength="4" autocomplete="off" />
+        <input id="np1" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" />
         <label for="np2">Naya PIN dobara</label>
-        <input id="np2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" />
+        <input id="np2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" />
         <button class="btn btn-ghost" id="chg">PIN Badlo</button>
         <p class="status" id="st2"></p>
       </div>
@@ -79,7 +78,7 @@
       var API = "https://script.google.com/macros/s/AKfycbxXPpGXwSLMlfPWcu7AOpHEMcLovgPrkCE84GY7AbGbm-DDzapru0iI46d4meZKKPPjSQ/exec", COUNT = 10, PK = "mwo_scratch_pin";
       function $(i){ return document.getElementById(i); }
       function say(el, ok, t){ el.className = "status " + (ok ? "ok" : "bad"); el.textContent = t; }
-      try { var sp = localStorage.getItem(PK); if (sp) $("pin").value = sp; } catch(e){}
+      try { localStorage.removeItem(PK); } catch(e){}  // PIN kabhi save nahi hota, har baar daalna hai
       function post(body, cb){
         fetch(API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(body) })
           .then(function(r){ return r.json(); }).then(cb).catch(function(){ cb({ ok:false, error:"Net/server problem" }); });
@@ -102,7 +101,7 @@
         $("save").disabled = true; say($("st"), true, "Save ho raha hai...");
         post({ action:"save", pin:p, gifts:g }, function(r){
           $("save").disabled = false;
-          if (r && r.ok) { try { $("remember").checked ? localStorage.setItem(PK, p) : localStorage.removeItem(PK); } catch(e){}
+          if (r && r.ok) { $("pin").value = "";
             say($("st"), true, "✔ Ho gaya! Naye gifts sab customers ke phone pe lag gaye."); }
           else say($("st"), false, "✖ " + ((r && r.error) || "Save nahi hua"));
         });
@@ -113,7 +112,7 @@
         if (!/^\d{4}$/.test(a)) return say($("st2"), false, "Naya PIN 4 digit ka ho.");
         if (a !== b) return say($("st2"), false, "Dono naye PIN alag hain.");
         post({ action:"pin", pin:p, newPin:a }, function(r){
-          if (r && r.ok) { $("pin").value = a; try { if ($("remember").checked) localStorage.setItem(PK, a); } catch(e){} $("np1").value = $("np2").value = "";
+          if (r && r.ok) { $("pin").value = ""; $("np1").value = $("np2").value = "";
             say($("st2"), true, "✔ PIN badal gaya."); }
           else say($("st2"), false, "✖ " + ((r && r.error) || "Nahi badla"));
         });
