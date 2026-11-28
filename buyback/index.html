@@ -666,11 +666,11 @@
         const matchesCat = cat === 'all' || item.category === cat;
         const matchesQuery =
           !query ||
-          item.customerName.toLowerCase().includes(query) ||
-          item.phone.toLowerCase().includes(query) ||
+          String(item.customerName || '').toLowerCase().includes(query) ||
+          String(item.phone || '').toLowerCase().includes(query) ||
           String(item.phone2 || '').toLowerCase().includes(query) ||
-          item.model.toLowerCase().includes(query) ||
-          item.imei.toLowerCase().includes(query);
+          String(item.model || '').toLowerCase().includes(query) ||
+          String(item.imei || '').toLowerCase().includes(query);
         return matchesStatus && matchesCat && matchesQuery;
       });
     }
