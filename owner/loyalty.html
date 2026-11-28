@@ -1,0 +1,207 @@
+<!DOCTYPE html><html><head><base target="_blank"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MW Owner — Loyalty</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest"><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Roboto,sans-serif;background:#0f0c1d;color:#f3f0ff}
+.wrap{max-width:480px;margin:0 auto;padding:18px}
+h1{margin:6px 0 2px;font-size:28px;letter-spacing:3px;text-align:center;background:linear-gradient(90deg,#ff5fa2,#a66bff);-webkit-background-clip:text;color:transparent;user-select:none;cursor:pointer}
+.sub{text-align:center;color:#b9b0d9;font-size:13px;margin-bottom:16px}
+.card{background:#1b1631;border:1px solid #2e2650;border-radius:16px;padding:16px;margin:12px 0}
+input,select,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid #3b3166;background:#120f24;color:#fff;font-size:16px;margin:6px 0}textarea{font-family:inherit;resize:vertical}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{width:auto;flex:0 0 auto;padding:6px 11px;font-size:13px;font-weight:500;margin:0;background:#2a2348;border-radius:16px}.chips button.on{background:linear-gradient(90deg,#ff5fa2,#a66bff)}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:linear-gradient(90deg,#ff5fa2,#a66bff);color:#fff;font-size:16px;font-weight:600;margin:6px 0;cursor:pointer}
+button.sec{background:#2a2348}button.wa{background:#25d366}
+.big{font-size:40px;font-weight:800;text-align:center}.muted{color:#b9b0d9;font-size:13px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.tx{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2348;font-size:14px}
+.plus{color:#4ade80}.minus{color:#f87171}.err{color:#f87171;margin:6px 0}.ok{color:#4ade80;margin:6px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{flex:1 1 30%;padding:9px;font-size:13px;background:#2a2348}.tabs button.on{background:linear-gradient(90deg,#ff5fa2,#a66bff)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}.Gold{background:#f5c542;color:#2b2100}.Silver{background:#c9cbd6;color:#222}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}.links a{display:block;text-align:center;padding:11px;border-radius:10px;background:#2a2348;color:#fff;text-decoration:none;font-size:14px}
+.btns{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}.btns a{display:block;text-align:center;padding:14px;border-radius:12px;background:#2a2348;border:1px solid #3b3166;color:#fff;text-decoration:none;font-size:16px;font-weight:600}
+.contact{text-align:center;font-size:14px;color:#b9b0d9;margin:14px 0}.contact a{color:#d9ccff;text-decoration:none}
+.hide{display:none}label{font-size:13px;color:#b9b0d9}
+</style></head><body><div class="wrap">
+<h1 id="logo">MW OWNER</h1><nav class="mwnav" style="display:flex;gap:6px;margin:10px 0 4px;overflow-x:auto">
+<style>.mwnav a{flex:1;min-width:72px;text-align:center;padding:10px 6px;border-radius:12px;background:#1f2937;border:1.5px solid #374151;color:#f9fafb;text-decoration:none;font-weight:700;font-size:14.5px;font-family:"Hind",system-ui,sans-serif}.mwnav a.on{background:#ea580c;border-color:#ea580c}</style>
+<a href="./">📢 Offers</a><a href="scratch.html">🎟️ Scratch</a><a href="spin.html">🎡 Spin</a><a href="loyalty.html" class="on">⭐ Loyalty</a>
+</nav><div class="sub">Pratap Bazaar, Chheharta, Amritsar</div>
+
+<div id="pub" class="hide">
+ <div class="card hide" id="ldoff"></div>
+ <div class="card" id="chk"><b>Apne points check karein</b>
+  <input id="pm" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
+  <button onclick="pubCheck()">Check</button><div id="pout"></div></div>
+ <div class="btns">
+  <a id="b-comm" href="https://chat.whatsapp.com/JFOWpwxGsHuLM4SogmP4ab" target="_blank" rel="noopener">💬 WhatsApp Community</a>
+  <a id="b-insta" href="https://www.instagram.com/mobileworldchheharta/" target="_blank" rel="noopener">📸 Instagram</a>
+  <a id="b-loc" href="https://www.google.com/maps/search/?api=1&amp;query=Mobile%20World%20Pratap%20Bazaar%20Chheharta%20Amritsar" target="_blank" rel="noopener">📍 Location</a>
+  
+  <a id="b-review" href="https://search.google.com/local/writereview?placeid=ChIJWUe9wjRlGTkRNufJO95aopc" target="_blank" rel="noopener">⭐ Google Review dein</a></div>
+ <div class="muted" id="rev-note" style="text-align:center">Review ke baad shop pe batayein, 50 points milenge</div>
+ <div class="contact"><a href="tel:+919592717735">📞 Call</a> · <a href="https://wa.me/919592717735" target="_blank" rel="noopener">WhatsApp 9592717735</a></div>
+</div>
+
+<div id="lock" class="hide"><div class="card"><b id="lt">Owner PIN</b>
+ <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN">
+ <button onclick="doLogin()">Kholo</button><div id="lerr"></div></div></div>
+
+<div id="own" class="hide">
+ <div class="tabs" id="tabs"></div>
+ <div class="card" id="pane"></div>
+ <button class="sec" onclick="logout()">Lock karo</button>
+</div>
+</div>
+<script>
+var CF={},PIN="",ROLE="",taps=0,tt,START=(new URLSearchParams(location.search).get('p')==='join')?'join':'';
+function $(i){return document.getElementById(i)}
+function rs(n){return "₹"+Number(n).toLocaleString("en-IN")}
+var API="https://script.google.com/macros/s/AKfycbxgmvpmdP1H3ZiK81gsv5EgFuYKUyJiIqKAFKpcQuUI6xV5WWVoVIw1PSIe5exZhtcJ/exec";function run(fn,arg,cb){var u,o={credentials:"omit",redirect:"follow"};if(fn==="owner"){u=API;o.method="POST";o.headers={"Content-Type":"text/plain;charset=utf-8"};o.body=JSON.stringify(arg||{})}else if(fn==="config")u=API+"?api=config";else if(fn==="luckyPub")u=API+"?api=lucky";else if(fn==="publicCheck")u=API+"?mobile="+encodeURIComponent(arg);else{cb({ok:false,error:"unknown "+fn});return}fetch(u,o).then(function(x){return x.json()}).then(cb).catch(function(e){cb({ok:false,error:"Network problem, dobara try karein"})})}
+function O(req,cb){req.pin=PIN;run("owner",req,cb)}
+run("config",undefined,function(c){CF=c});run("luckyPub",undefined,ldOff);
+
+function escH(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function histHtml(h){if(!h.length)return '<div class="muted">Abhi koi entry nahi</div>';return h.map(function(x){
+ return '<div class="tx"><div>'+x.type+(x.note?' · '+escH(x.note):'')+'<div class="muted">'+x.date+(x.bill?' · Bill '+rs(x.bill):'')+'</div></div><div class="'+(x.points>=0?'plus':'minus')+'">'+(x.points>=0?'+':'')+x.points+'</div></div>'}).join("")}
+function pubCheck(){var m=$("pm").value.trim();$("pout").innerHTML='<div class="muted">Dekh rahe hain...</div>';
+ run("publicCheck",m,function(r){if(!r.ok){$("pout").innerHTML='<div class="err">'+r.error+'</div>';return}
+  if(!r.found){$("pout").innerHTML='<div class="muted">Is number par abhi koi points nahi hain. ₹5,000 se upar ki shopping par points shuru ho jayenge!</div>';return}
+  $("pout").innerHTML='<p>Namaste '+r.name+' 🙏</p><div class="big">'+r.balance+'</div><div class="muted" style="text-align:center">Points balance = '+rs(r.balance)+'</div>'+ldPub(r)})}
+function ldPub(r){var h='';if(r.myEntries>0)h+='<div class="ok" style="text-align:center">🍀 Is mahine aapki '+escH(r.myEntries)+' entry</div>';return h}
+function ldPz(w){return w&&w.gift?String(w.gift):(w&&w.prize?w.prize:LD_PRIZE)+' bonus points'}
+function ldOff(r){var e=$("ldoff");if(!r||!r.ok||!r.offer)return;var o=r.offer,w=r.lastWinner;
+ var h='<b>🍀 '+escH(o.month)+' ka Lucky Draw</b><div style="font-size:20px;font-weight:800;margin:6px 0">🎁 Inaam: '+escH(ldPz(o))+'</div><div class="muted">₹5,000 se upar ki har kharidari = 1 free entry. Draw mahina khatam hone ke baad.</div>';
+ if(w)h+='<hr style="border-color:#2a2348"><div class="muted">🎉 '+escH(w.month)+' ke Lucky Winner: <b>'+escH(w.firstName)+' ji</b> (mobile ••••'+escH(w.last4)+', Entry #'+escH(w.entryNo)+')<br>Inaam mila: '+escH(ldPz(w))+'</div>';
+ e.innerHTML=h;e.className="card"}
+function showPub(){$("pub").className="";$("lock").className="hide";$("own").className="hide"}
+var pinSet=true;
+function openLock(){$("pub").className="hide";$("own").className="hide";$("lock").className="";$("lerr").innerHTML="";
+ run("owner",{action:"status"},function(r){pinSet=r.pinSet;$("lt").textContent=pinSet?"Owner PIN":"Naya 4-digit PIN banao"})}
+function doLogin(){var p=$("pin").value.trim();
+ if(!pinSet){run("owner",{action:"setpin",newPin:p},function(r){if(!r.ok){$("lerr").innerHTML='<div class="err">'+r.error+'</div>';return}pinSet=true;doLogin()});return}
+ run("owner",{action:"login",pin:p},function(r){if(!r.ok){$("lerr").innerHTML='<div class="err">'+r.error+'</div>';return}PIN=p;ROLE=r.role||"owner";CF.staffSet=!!r.staffSet;$("pin").value="";CF.fest=r.fest;$("lock").className="hide";$("own").className="";tab("Check")})}
+function logout(){PIN="";ROLE="";showPub()}
+var TABS=["Check","Add","Redeem","Family","Bonus","Birthday","Wapas Bulao","Points use karo","Upgrade","Sab ko message","Lucky Draw","Report","Settings"];
+var STAFF_TABS=["Check","Add"];
+function tab(n){var L=ROLE==="owner"?TABS:STAFF_TABS;if(L.indexOf(n)<0)n="Check";$("tabs").innerHTML=L.map(function(t){return '<button class="'+(t===n?'on':'')+'" onclick="tab(\''+t+'\')">'+t+'</button>'}).join("");P[n]()}
+function inp(id,ph,t){return '<input id="'+id+'" type="'+(t||'text')+'" placeholder="'+ph+'"'+(t==='tel'?' maxlength="10"':'')+'>'}
+function v(id){var e=$(id);return e?e.value.trim():""}
+function out(h){$("res").innerHTML=h}
+function err(r){out('<div class="err">'+r.error+'</div>')}
+function wa(mob,msg){return '<a href="https://wa.me/91'+mob+'?text='+encodeURIComponent(msg)+'" target="_blank"><button class="wa">WhatsApp par bhejo</button></a>'}
+var SIGN="\n— Mobile World, Chheharta, Amritsar | 9592717735";
+var P={
+Check:function(){$("pane").innerHTML='<b>Customer check</b>'+inp("m","Mobile number","tel")+'<button onclick="doCheck()">Check</button><div id="res"></div>'},
+Add:function(){$("pane").innerHTML='<b>Points add karo</b>'+(CF.fest?'<div class="ok">Festival 2x ON</div>':'')+inp("m","Mobile number","tel")+inp("n","Naam (naye customer ke liye)")+inp("b","Bill amount ₹","number")+inp("pr","Product (jaise Vivo Y29, cover)")+
+ '<label>Naya customer ho to (optional):</label>'+inp("bd","Birthday DD-MM (jaise 06-03)")+inp("rf","Refer karne wale ka number","tel")+'<button onclick="doAdd()">Save</button><div id="res"></div>'},
+Redeem:function(){$("pane").innerHTML='<b>Points redeem (₹5,000+ bill)</b>'+inp("m","Mobile number","tel")+'<button class="sec" onclick="peek()">Balance dekho</button><div id="pk"></div>'+inp("b","Bill amount ₹","number")+inp("p","Kitne points use karne hain","number")+'<button onclick="doRedeem()">Redeem</button><div id="res"></div>'},
+Family:function(){$("pane").innerHTML='<b>Family points (max 3 numbers)</b><div class="muted">Family ke sabhi numbers ka balance ek saath judta hai. Kisi bhi number se earn aur redeem ho sakta hai.</div>'+inp("m","Family ka koi bhi number (pehle se customer)","tel")+inp("fm","Jodne wala number","tel")+inp("fn","Naam (agar ye number naya hai)")+'<button onclick="doFamLink()">Family me jodo</button><hr style="border-color:#2a2348"><b>Family se hatao</b>'+inp("um","Hatane wala number","tel")+'<button class="sec" onclick="doFamUnlink()">Hatao</button><div id="res"></div>'},
+Bonus:function(){$("pane").innerHTML='<b>Bonus points</b>'+inp("m","Mobile number","tel")+'<button onclick="doSimple(\'review\')">Google Review bonus (50)</button><button onclick="doSimple(\'birthday\')">Birthday bonus (100)</button>'+
+ '<hr style="border-color:#2a2348"><b>Galti sudharo</b>'+inp("p","Points (+ ya -)","number")+inp("nt","Wajah")+'<button class="sec" onclick="doAdjust()">Adjust</button><hr style="border-color:#2a2348">'+inp("bd","Birthday DD-MM")+'<button class="sec" onclick="doSetBd()">Birthday save karo</button><div id="res"></div>'},
+Birthday:function(){$("pane").innerHTML='<b>Birthday: aaj + agle 7 din</b><div class="muted">Har row pe WhatsApp button. Button dabao, phir WhatsApp me Send khud dabao.</div><div id="res">Loading...</div>';O({action:"birthdays"},function(r){if(!r.ok)return err(r);if(!r.list.length)return out('<div class="muted">Aaj se agle 7 din me koi birthday nahi</div>');
+ out(r.list.map(function(c){var msg="Happy Birthday "+c.name.split(" ")[0]+" ji! 🎂 Mobile World ki taraf se aapko 100 birthday points."+(c.done?" Aapke account mein 100 birthday bonus points jod diye gaye hain.":"")+" Shop pe aake use karein. - Mobile World, Chheharta";
+  return '<div class="card"><b>'+escH(c.name)+'</b> · '+c.mobile+' · '+c.birthday+' ('+(c.inDays===0?'aaj':c.inDays+' din me')+') · '+c.balance+' pts<br>'+(c.done?'<span class="ok">100 bonus jud gaya ✔</span>':'<button onclick="bdGive(\''+c.mobile+'\')">100 bonus do</button>')+wa(c.mobile,msg)+'</div>'}).join(""))})},
+"Wapas Bulao":function(){$("pane").innerHTML='<b>90+ din se nahi aaye (points pade hain)</b><div id="res">Loading...</div>';O({action:"winback"},function(r){if(!r.ok)return err(r);if(!r.list.length)return out('<div class="muted">Koi nahi 👍</div>');
+ out(r.list.map(function(c){var msg="Namaste "+c.name.split(" ")[0]+" ji 🙏 Mobile World me aapke "+c.balance+" Points (₹"+c.balance+") wait kar rahe hain! Agli ₹5,000+ shopping par use karein. Points kabhi expire nahi hote."+SIGN;
+  return '<div class="card"><b>'+c.name+'</b> · '+c.balance+' pts · '+c.days+' din'+wa(c.mobile,msg)+'</div>'}).join(""))})},
+"Points use karo":function(){$("pane").innerHTML='<b>Points use karo reminder</b><div class="muted">200+ points aur 60+ din se nahi aaye (family ek baar). Button dabao, phir WhatsApp me Send khud dabao.</div><div id="res">Loading...</div>';O({action:"remind"},function(r){if(!r.ok)return err(r);if(!r.list.length)return out('<div class="muted">Abhi koi nahi</div>');
+ out(r.list.map(function(c){var msg="Namaste "+c.name.split(" ")[0]+" ji, Mobile World pe aapke "+c.balance+" points (₹"+c.balance+" ke barabar) jama hain. Agli shopping pe use karein! - Mobile World, Chheharta";
+  return '<div class="card"><b>'+escH(c.name)+'</b> · '+c.mobile+(c.family?' · <span class="muted">Family</span>':'')+'<br><span class="muted">'+c.balance+' pts · '+c.days+' din se nahi aaye</span>'+wa(c.mobile,msg)+'</div>'}).join(""))})},
+Upgrade:function(){$("pane").innerHTML='<b>Phone upgrade reminder</b><div class="muted">Jinka aakhri ₹5,000+ bill (phone purchase) 12 se 18 mahine pehle tha</div><div id="res">Loading...</div>';O({action:"upgrade"},function(r){if(!r.ok)return err(r);if(!r.list.length)return out('<div class="muted">Abhi koi nahi</div>');
+ out(r.list.map(function(c){var msg="Namaste "+c.name.split(" ")[0]+" ji 🙏 Aapne "+c.date+" ko Mobile World se "+rs(c.bill)+" ka phone liya tha, ab 1 saal se zyada ho gaya! 📱 Naye phone par best EXCHANGE OFFER paaiye. Aapke "+c.balance+" Points (₹"+c.balance+") bhi naye phone par use ho jayenge. Dukaan par zaroor aaiye!"+SIGN;
+  return '<div class="card"><b>'+c.name+'</b> · '+c.mobile+'<br><span class="muted">Phone purchase: '+rs(c.bill)+' · '+c.date+' ('+c.months+' mahine pehle) · '+c.balance+' pts</span>'+wa(c.mobile,msg)+'</div>'}).join(""))})},
+"Sab ko message":function(){$("pane").innerHTML='<b>Sab ko message (tyohar / offer)</b><div class="muted">Ek message likho. <b>{naam}</b> ki jagah customer ka naam aur <b>{points}</b> ki jagah uske points apne aap aa jayenge. Har row ka button dabao, phir WhatsApp me Send khud dabao. Family ek hi baar dikhegi.</div><div class="muted" style="margin-top:8px">Template chuno (phir edit kar sakte ho):</div><div class="chips" id="bt"></div><div id="bnp"></div><textarea id="bm" rows="7" oninput="bcDraw()"></textarea><div class="muted">Kisko bhejna hai:</div><div class="chips" id="bf"></div><div class="ok" id="bc"></div><div id="res">Loading...</div>';$("bm").value=BC_DEF;BC_T=0;bcChips();O({action:"broadcast"},function(r){if(!r.ok)return err(r);BC=r.list;bcDraw()})},
+"Lucky Draw":function(){$("pane").innerHTML='<b>🍀 Monthly Lucky Draw</b><div class="muted">₹5,000 se upar ka har bill = 1 entry. Draw sirf khatam hue mahine ka. Winner ko us mahine ka inaam (set nahi kiya to '+LD_PRIZE+' bonus points).</div><div id="ldo"></div><input id="lm" type="month" value="'+ldPrev()+'" onchange="ldLoad()"><div id="res">Loading...</div>';ldLoad()},
+Report:function(){$("pane").innerHTML='<b>Mahine ki report</b><input id="mo" type="month"><button onclick="doReport()">Dekho</button><div id="res"></div>';doReport()},
+Settings:function(){$("pane").innerHTML='<b>Festival double points</b><div class="muted">Abhi: '+(CF.fest?'ON':'OFF')+'</div><button onclick="setFest('+(!CF.fest)+')">'+(CF.fest?'Band karo':'Chalu karo')+'</button>'+'<hr style="border-color:#2a2348"><b>Staff PIN</b><div class="muted">Staff sirf bill add aur check kar sakta hai. Abhi: '+(CF.staffSet?'set hai':'nahi hai')+'</div>'+inp("sp","Staff ka 4-digit PIN (owner PIN se alag)","password")+'<button class="sec" onclick="setStaff()">Staff PIN save karo</button>'+(CF.staffSet?'<button class="sec" onclick="staffOff()">Staff PIN hatao</button>':'')+'<hr style="border-color:#2a2348"><b>PIN badlo</b>'+inp("np","Naya 4-digit PIN","password")+'<button class="sec" onclick="chPin()">Save</button><div id="res"></div>'}
+};
+function doCheck(){out("...");O({action:"check",mobile:v("m")},function(r){if(!r.ok)return err(r);if(!r.found)return out('<div class="muted">Customer nahi mila</div>');
+ var fh=r.family?'<div class="ok">Family ('+r.family.members.length+'): '+r.family.members.map(function(x){return x.name+' '+x.mobile+' = '+x.balance}).join(' · ')+'<br>Shared balance: '+r.family.balance+' · Iska apna: '+r.balance+'</div>':'';
+ out('<p><b>'+r.name+'</b></p><div class="big">'+(r.family?r.family.balance:r.balance)+'</div>'+fh+'<p class="muted">Kul shopping '+rs(r.spend)+' · Mile '+r.earned+' · Use '+r.redeemed+'<br>Last visit: '+r.lastVisit+' · Birthday: '+(r.birthday||'-')+' · Review: '+(r.reviewDone?'✔':'✘')+(r.referredBy?' · Referred by '+r.referredBy:'')+'</p>'+histHtml(r.history))})}
+function peek(){O({action:"check",mobile:v("m")},function(r){$("pk").innerHTML=!r.ok?'<div class="err">'+r.error+'</div>':(!r.found?'<div class="err">Customer nahi mila</div>':'<div class="ok">'+r.name+': '+(r.family?r.family.balance+' points (family)':r.balance+' points')+'</div>')})}
+function doAdd(){out("...");O({action:"add",mobile:v("m"),name:v("n"),bill:v("b"),birthday:v("bd"),referrer:v("rf"),product:v("pr")},function(r){if(!r.ok)return err(r);
+ var tot=r.events.reduce(function(a,e){return a+e.points},0);
+ var msg="Mobile World: aapko is bill pe "+tot+" points mile, total balance "+r.balance+" points. Dhanyavaad!"+(r.entryNo?"\nAap is mahine ke Lucky Draw mein shamil hain, Entry #"+r.entryNo+" 🍀":"");
+ var h='<div class="ok">✔ '+r.name+' ko is bill pe '+tot+' points mile (bill '+r.pointsAdded+(r.isNew?' + welcome '+CF.welcome:'')+(r.referrer?' + referral '+r.referrer.points:'')+'). Balance: '+r.balance+(r.family?' (family)':'')+(r.entryNo?'<br>🍀 Lucky Draw Entry #'+r.entryNo+' ('+escH(r.entryMonthLabel)+')':'')+'</div><div class="muted">Customer ko WhatsApp bhejne ke liye button dabao, phir WhatsApp me Send dabao.</div>'+wa(r.mobile,msg);
+ if(r.referrer){var m2="Namaste "+r.referrer.name.split(" ")[0]+" ji 🙏 Aapke refer kiye "+r.referrer.friend+" ne Mobile World se shopping ki. Shukriya! Aapko "+r.referrer.points+" Referral Points mile. Aapka balance: "+r.referrer.balance+" Points (₹"+r.referrer.balance+")."+SIGN;
+  h+='<div class="ok">Refer karne wale ('+r.referrer.name+') ko bhi '+r.referrer.points+' points</div>'+wa(r.referrer.mobile,m2)}
+ out(h)})}
+function doRedeem(){out("...");O({action:"redeem",mobile:v("m"),bill:v("b"),points:v("p")},function(r){if(!r.ok)return err(r);
+ var msg="Namaste "+r.name.split(" ")[0]+" ji 🙏 Aapke "+r.pointsRedeemed+" Points (₹"+r.pointsRedeemed+") redeem ho gaye hain.\nAb aapka bacha balance: "+r.balance+" Points (₹"+r.balance+").\nMobile World aane ke liye dhanyavaad!"+SIGN;
+ out('<div class="ok">✔ '+r.pointsRedeemed+' points (₹'+r.pointsRedeemed+') kam karo bill me. Bacha: '+r.balance+'</div>'+wa(r.mobile,msg))})}
+function doFamLink(){out("...");O({action:"familylink",mobile:v("m"),member:v("fm"),name:v("fn")},function(r){if(!r.ok)return err(r);out('<div class="ok">✔ Family me jod diya. Members: '+r.members.map(function(x){return x.name+" ("+x.mobile+")"}).join(", ")+'<br>Shared balance: '+r.balance+' points</div>')})}
+function doFamUnlink(){out("...");O({action:"familyunlink",mobile:v("um")},function(r){if(!r.ok)return err(r);out('<div class="ok">✔ '+r.mobile+' family se hat gaya. Uska apna balance: '+r.ownBalance+' points</div>')})}
+function doSimple(a){out("...");O({action:a,mobile:v("m")},function(r){if(!r.ok)return err(r);
+ var msg=a==="review"?"Namaste "+r.name.split(" ")[0]+" ji 🙏 Google review ke liye shukriya! Aapko "+r.points+" Bonus Points mile. Balance: "+r.balance+" Points (₹"+r.balance+")."+SIGN
+ :"Happy Birthday "+r.name.split(" ")[0]+" ji! 🎂 Mobile World ki taraf se "+r.points+" Birthday Points. Balance: "+r.balance+" Points (₹"+r.balance+")."+SIGN;
+ out('<div class="ok">✔ +'+r.points+'. Balance: '+r.balance+'</div>'+wa(r.mobile,msg))})}
+function bdGive(m){O({action:"birthday",mobile:m},function(r){if(!r.ok)alert(r.error);P.Birthday()})}
+function doAdjust(){out("...");O({action:"adjust",mobile:v("m"),points:v("p"),note:v("nt")},function(r){if(!r.ok)return err(r);out('<div class="ok">✔ '+(r.points>0?'+':'')+r.points+'. Balance: '+r.balance+'</div>')})}
+function doSetBd(){O({action:"setbirthday",mobile:v("m"),birthday:v("bd")},function(r){if(!r.ok)return err(r);out('<div class="ok">✔ Birthday save</div>')})}
+function doReport(){out("...");O({action:"report",month:v("mo")},function(r){if(!r.ok)return err(r);var bt=Object.keys(r.byType).map(function(k){return k+": "+r.byType[k]}).join(" · ");
+ out('<p><b>'+r.month+'</b></p><p>Points diye: <b>'+r.pointsGiven+'</b> · Use hue: <b>'+r.pointsUsed+'</b><br>Points wale bills: '+r.bills+' ('+rs(r.sales)+')<br>Naye customer: '+r.newCustomers+' · Kul customer: '+r.totalCustomers+'<br>Sabke paas bache points: '+r.outstanding+' (₹'+r.outstanding+')</p><div class="muted">'+bt+'</div><p><b>Top 10 customers</b></p>'+
+ (r.top.length?r.top.map(function(c,i){return '<div class="tx"><div>'+(i+1)+'. '+c.name+'</div><div>'+rs(c.spend)+'</div></div>'}).join(""):'<div class="muted">-</div>'))})}
+var BC=[],BC_SENT={},BC_DEF="Namaste {naam} ji! Mobile World ki taraf se tyohar ki shubhkamnayein. Aapke paas {points} points hain, shop aakar use karein. 9592717735";
+var BC_END="\nWhatsApp/Call: 9592717735\nMobile World, Chheharta",BC_T=0,BC_F="Sab",BC_PH="";
+var BC_TPL=[["Normal",BC_DEF],
+["Lohri","Lohri diyan lakh lakh vadhaiyan {naam} ji! 🔥🪁\nMobile World ki taraf se aapko aur aapke parivaar ko Lohri mubarak.\n\nAapke paas {points} points hain, shop aakar use karein.\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["Holi","Happy Holi {naam} ji! 🌈🎨\nMobile World ki taraf se aapko rangon bhari Holi ki shubhkamnayein.\n\nAapke paas {points} points hain, shop aakar use karein.\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["Baisakhi","Baisakhi diyan vadhaiyan {naam} ji! 🌾\nMobile World ki taraf se aapko aur aapke parivaar ko khushiyon bhari Baisakhi.\n\nAapke {points} points shop pe aapka intezaar kar rahe hain.\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["Raksha Bandhan","Happy Raksha Bandhan {naam} ji! 🎁\nBhai-behen ke pyaar ke is tyohar pe Mobile World ki taraf se dher saari shubhkamnayein.\n\nGift ke liye phone ya accessory chahiye? Aapke {points} points use ho sakte hain.\nShop pe best rate."+BC_END],
+["15 August","Happy Independence Day {naam} ji! 🇮🇳\nMobile World ki taraf se aapko Swatantrata Diwas ki shubhkamnayein. Jai Hind!\n\nAapke paas {points} points hain, shop aakar use karein.\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["Navratri/Dussehra","Navratri aur Dussehra ki shubhkamnayein {naam} ji! 🙏🏹\nMaa Durga aap aur aapke parivaar pe kripa banaye rakhein.\n\nAapke paas {points} points hain, tyohar ki shopping pe use karein.\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["Karwa Chauth","Karwa Chauth ki shubhkamnayein {naam} ji! 🌙\nIs khaas din pe apno ko ek pyaara sa gift dein.\n\nAapke {points} points shop pe use ho sakte hain.\nPhones aur accessories pe shop pe best rate."+BC_END],
+["Diwali","Shubh Deepawali {naam} ji! 🪔✨\nMobile World ki taraf se aapko aur aapke parivaar ko Diwali ki dher saari shubhkamnayein.\n\nAapke paas {points} points hain, Diwali shopping pe use karein. Festival pe points double bhi milte hain!\n\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["Bhai Dooj","Bhai Dooj ki shubhkamnayein {naam} ji! 🪔\nBhai-behen ka pyaar hamesha bana rahe.\n\nGift ke liye aapke {points} points shop pe use karein.\nShop pe best rate."+BC_END],
+["Gurpurab","Gurpurab diyan lakh lakh vadhaiyan {naam} ji! 🙏\nWaheguru ji aap aur aapke parivaar nu chardi kala bakhshan.\n\nAapke paas {points} points hain, jab bhi shop aao use karo.\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["Christmas & New Year","Merry Christmas aur Happy New Year {naam} ji! 🎄🎉\nMobile World ki taraf se naye saal ki dher saari shubhkamnayein.\n\nNaye saal me naya phone? Aapke {points} points use ho sakte hain.\nShop pe best rate."+BC_END],
+["Eid","Eid Mubarak {naam} ji! 🌙✨\nMobile World ki taraf se aapko aur aapke parivaar ko Eid ki dher saari mubarakbaad.\n\nAapke paas {points} points hain, shop aakar use karein.\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["Naya Phone","Namaste {naam} ji! Mobile World pe naya ____ aa gaya hai. 📱\nAapke {points} points isme use ho sakte hain.\nShop pe best rate, WhatsApp karein."+BC_END],
+["Black Friday Sale","Black Friday Sale {naam} ji! 🛍️\nMobile World pe phones aur accessories pe khaas offers chal rahe hain.\n\nAapke {points} points bhi saath me use ho sakte hain.\nShop pe best rate, jaldi aaiye!"+BC_END],
+["Republic Day (26 Jan)","Happy Republic Day {naam} ji! 🇮🇳\nMobile World ki taraf se Gantantra Diwas ki shubhkamnayein. Jai Hind!\n\nRepublic Day Sale pe aapke {points} points use karein.\nNaye phones aur accessories pe shop pe best rate."+BC_END],
+["New Year Sale","New Year Sale aa gayi {naam} ji! 🎉\nNaye phones aur accessories ke saath naya saal shuru karein.\n\nAapke {points} points bhi use ho sakte hain.\nShop pe best rate."+BC_END],
+["Monsoon Sale","Monsoon Sale {naam} ji! 🌧️☔\nBaarish me phone ko safe rakhein: covers, pouches aur accessories Mobile World pe.\n\nAapke {points} points use karein.\nShop pe best rate."+BC_END],
+["Shaadi Season Offer","Shaadi season mubarak {naam} ji! 💍🎁\nShaadi ke gift ke liye phone, smartwatch ya earbuds? Mobile World pe sab milega.\n\nAapke {points} points bhi use ho sakte hain.\nShop pe best rate."+BC_END],
+["Sale / Offer","Namaste {naam} ji! Mobile World pe ____ shuru ho gaya hai. 🎉\nAapke {points} points isme use ho sakte hain.\nShop pe best rate, WhatsApp karein."+BC_END]];
+var BC_FL=["Sab","200+ points","60+ din se nahi aaye","Phone kharidne wale"];
+function bcDays(iso){if(!iso)return -1;var p=String(iso).split("-"),d=new Date(+p[0],+p[1]-1,+p[2]),n=new Date();n.setHours(0,0,0,0);return Math.round((n-d)/864e5)}
+function bcList(){return BC.filter(function(c){if(BC_F==="200+ points")return c.balance>=200;if(BC_F==="60+ din se nahi aaye"){var d=bcDays(c.lastVisit);return d<0||d>60}if(BC_F==="Phone kharidne wale")return !!c.phoneBuyer;return true})}
+function bcChips(){$("bt").innerHTML=BC_TPL.map(function(x,i){return '<button class="'+(i===BC_T?'on':'')+'" onclick="bcTpl('+i+')">'+escH(x[0])+'</button>'}).join("");
+ $("bf").innerHTML=BC_FL.map(function(x,i){return '<button class="'+(x===BC_F?'on':'')+'" onclick="bcFil('+i+')">'+escH(x)+'</button>'}).join("");
+ var np=BC_TPL[BC_T][0]==="Naya Phone",so=BC_TPL[BC_T][0]==="Sale / Offer";$("bnp").innerHTML=np?'<div class="muted">Message me <b>____</b> ki jagah phone ka naam likho, ya neeche box me likho (har message me apne aap bhar jayega).</div><input id="bph" placeholder="Phone ka naam (jaise Vivo Y29)" oninput="BC_PH=this.value.trim();bcDraw()">':so?'<div class="muted">Message me <b>____</b> ki jagah offer ka naam likho, ya neeche box me likho (har message me apne aap bhar jayega).</div><input id="bph" placeholder="Offer ka naam (jaise Exchange Mela)" oninput="BC_PH=this.value.trim();bcDraw()">':''}
+function bcTpl(i){BC_T=i;BC_PH="";$("bm").value=BC_TPL[i][1];bcChips();bcDraw()}
+function bcFil(i){BC_F=BC_FL[i];bcChips();bcDraw()}
+function bcMsg(t,c){t=String(t).replace(/\{naam\}/gi,function(){return c.name}).replace(/\{points\}/gi,function(){return String(c.balance)});return BC_PH?t.replace(/_{3,}/g,function(){return BC_PH}):t}
+function bcCount(){var L=bcList(),n=L.filter(function(c){return BC_SENT[c.mobile]}).length;$("bc").innerHTML='Kul '+L.length+' customer'+(BC_F!=="Sab"?' ('+escH(BC_F)+', sab milake '+BC.length+')':'')+' · Bheje: '+n}
+function bcLast(c){var d=bcDays(c.lastVisit);return ' · Last: '+(d<0?'kabhi nahi':d===0?'aaj':d+' din pehle')}
+function bcSent(m){BC_SENT[m]=1;var e=$("bs"+m);if(e)e.innerHTML=' · <span class="ok">bheja ✔</span>';bcCount()}
+function bcDraw(){var e=$("bm"),t=e?e.value:BC_DEF;bcCount();if(!BC.length)return out('<div class="muted">Abhi koi customer nahi</div>');var L=bcList();if(!L.length)return out('<div class="muted">Is filter me koi customer nahi</div>');
+ out(L.map(function(c){var m=escH(c.mobile);return '<div class="tx"><div><b>'+escH(c.fullName||c.name)+'</b>'+(c.family?' <span class="muted">· Family</span>':'')+'<div class="muted">'+m+' · '+c.balance+' pts'+bcLast(c)+'<span id="bs'+m+'">'+(BC_SENT[c.mobile]?' · <span class="ok">bheja ✔</span>':'')+'</span></div></div><a href="https://wa.me/91'+m+'?text='+encodeURIComponent(bcMsg(t,c))+'" target="_blank" rel="noopener" onclick="bcSent(\''+m+'\')" style="flex:0 0 auto"><button class="wa" style="width:auto;padding:9px 14px">WhatsApp</button></a></div>'}).join(""))}
+var LD_PRIZE=500,LD_GIFT="",LD_TXT="",LD_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function ldPrev(){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function ldWinMsg(w){return "Badhai ho "+w.firstName+" ji! 🎉 Aap Mobile World Lucky Draw ("+w.label+") ke winner hain, Entry #"+w.entryNo+". "+(w.gift?"Aapka inaam: "+w.gift+" 🎁 Mobile World par aakar apna inaam le jaayein.":"Aapke account mein "+w.prize+" bonus points jod diye gaye hain. Mobile World par aaj hi aakar redeem karein.")+" WhatsApp/Call: 9592717735"}
+function ldCommMsg(w){return "🎉 Mobile World Lucky Draw – "+w.label+" ke Winner! 🎉\n\nBadhai ho "+w.firstName+" ji (mobile ••••"+w.last4+")!\nEntry #"+w.entryNo+" ne jeeta "+ldPz(w)+" 🎁\n"+w.firstName+" ji, "+(w.gift?"Mobile World par aakar apna inaam le jaayein.":"aap Mobile World par aaj hi jaakar apne points redeem kar sakte hain.")+"\n\nIs mahine kul "+w.total+" entries thi. Sabka dhanyavaad!\n\nAgla draw 1 tareekh ko. ₹5,000 se upar ki har kharidari pe ek free entry.\nJitni zyada kharidari, utne zyada chance! 🍀\n\nWhatsApp/Call: 9592717735\nMobile World, Chheharta"}
+function ldWinHtml(w){LD_TXT=ldCommMsg(w);var m=escH(w.mobile);return '<div class="card"><b>🏆 '+escH(w.label)+' ke Winner: '+escH(w.name)+'</b>'+(w.buyDate?'<div>🛍️ Liya tha: '+escH(w.buy||'(product nahi likha)')+' · '+escH(w.buyDate)+'</div>':'')+'<div class="muted">Entry #'+escH(w.entryNo)+' · '+m+' · '+(w.gift?'Inaam: '+escH(w.gift)+' (shop se dena hai)':escH(w.prize)+' points diye')+' · Kul '+escH(w.total)+' entries'+(w.date?' · '+escH(w.date):'')+'</div>'+
+ '<a href="https://wa.me/91'+m+'?text='+encodeURIComponent(ldWinMsg(w))+'" target="_blank" rel="noopener"><button class="wa">Winner ko WhatsApp</button></a>'+
+ '<a href="https://wa.me/?text='+encodeURIComponent(LD_TXT)+'" target="_blank" rel="noopener"><button class="wa">Community mein bhejo</button></a>'+
+ '<textarea id="ldt" rows="6" readonly>'+escH(LD_TXT)+'</textarea><button class="sec" onclick="ldCopy()">Copy</button><div id="ldc"></div></div>'}
+function ldCopy(){var e=$("ldt");try{if(navigator.clipboard){navigator.clipboard.writeText(LD_TXT)}else{e.select();document.execCommand("copy")}$("ldc").innerHTML='<div class="ok">✔ Copy ho gaya</div>'}catch(x){$("ldc").innerHTML='<div class="err">Copy nahi hua, text select karke copy karein</div>'}}
+function ldHist(h){if(!h||!h.length)return '';return '<p><b>Pichhle winners</b></p>'+h.map(function(x){return '<div class="tx"><div>'+escH(x.label)+' '+escH(String(x.month).slice(0,4))+' · <b>'+escH(x.name)+'</b><div class="muted">Entry #'+escH(x.entryNo)+' · ••••'+escH(x.last4)+' · '+escH(x.total)+' entries</div></div><div class="plus">'+(x.gift?'🎁 '+escH(x.gift):'+'+escH(x.prize))+'</div></div>'}).join("")}
+function ldList(r){if(!r.entries.length)return '<div class="muted">'+escH(r.label)+' me koi entry nahi</div>';return '<p><b>'+escH(r.label)+' ki entries: '+r.total+'</b></p>'+r.entries.map(function(x){return '<div class="tx"><div>#'+escH(x.entryNo)+' · '+escH(x.name)+' · ••••'+escH(x.last4)+'<div class="muted">'+escH(x.date)+'</div></div><div>'+rs(x.bill)+'</div></div>'}).join("")}
+function ldOwn(c){var e=$("ldo");if(!e||!c)return;e.innerHTML='<div class="card"><b>🎁 Is mahine ('+escH(c.month)+') ka inaam</b><div class="muted">Customer page par dikhega. Khaali chhodo = '+LD_PRIZE+' bonus points. Agle mahine apne aap '+LD_PRIZE+' points par wapas aa jayega.</div><input id="lg" maxlength="60" placeholder="Jaise Boat Earbuds" value="'+escH(c.gift||'')+'"><button class="sec" onclick="ldSetGift()">Inaam save karo</button><div id="ldgs"><div class="muted">Abhi: '+escH(ldPz(c))+'</div></div></div>'}
+function ldSetGift(){O({action:"setoffer",gift:v("lg")},function(r){var e=$("ldgs");if(!r.ok){e.innerHTML='<div class="err">'+escH(r.error)+'</div>';return}e.innerHTML='<div class="ok">✔ Save ho gaya. Abhi: '+escH(ldPz(r.offer))+'</div>'})}
+function ldLoad(){out("...");O({action:"luckylist",month:v("lm")},function(r){if(!r.ok)return err(r);LD_PRIZE=r.prize||LD_PRIZE;LD_GIFT=r.gift||"";ldOwn(r.cur);var h='';
+ if(r.drawn)h+='<div class="ok">Is mahine ka draw ho chuka hai</div>'+ldWinHtml(r.drawn);
+ else if(!r.completed)h+='<div class="muted">Mahina khatam hone ke baad draw</div>';
+ else if(!r.total)h+='<div class="muted">Is mahine koi entry nahi</div>';
+ else h+='<button id="ldb" onclick="ldDraw()">Draw nikalo ('+escH(r.label)+', '+r.total+' entries)</button>';
+ out(h+ldList(r)+ldHist(r.history))})}
+function ldDraw(){var mo=v("lm");if(!confirm("Pakka "+mo+" ka Lucky Draw nikalein? Ye sirf ek baar hoga aur winner ko "+(LD_GIFT?"inaam: "+LD_GIFT:LD_PRIZE+" points jud jayenge")+"."))return;var b=$("ldb");if(b)b.disabled=true;
+ O({action:"luckydraw",month:mo},function(r){if(!r.ok){out('<div class="err">'+escH(r.error)+'</div>'+(r.winner?ldWinHtml(r.winner):''));return}
+  out('<div class="ok">✔ Draw ho gaya! '+(r.winner.gift?'Winner ko inaam dena hai: '+escH(r.winner.gift):'Winner ka balance: '+escH(r.balance)+' points')+'</div>'+ldWinHtml(r.winner))})}
+function setFest(on){O({action:"fest",on:on},function(r){if(!r.ok)return err(r);CF.fest=r.fest;P.Settings()})}
+function setStaff(){O({action:"setstaffpin",newPin:v("sp")},function(r){if(!r.ok)return err(r);CF.staffSet=true;P.Settings();out('<div class="ok">✔ Staff PIN save ho gaya</div>')})}
+function staffOff(){O({action:"staffpinoff"},function(r){if(!r.ok)return err(r);CF.staffSet=false;P.Settings();out('<div class="ok">✔ Staff PIN hata diya</div>')})}
+function chPin(){var np=v("np");O({action:"changepin",newPin:np},function(r){if(!r.ok)return err(r);PIN=np;out('<div class="ok">✔ PIN badal gaya</div>')})}
+
+showPub=function(){openLock()};openLock();
+</script></body></html>
