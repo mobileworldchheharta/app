@@ -337,6 +337,15 @@
             deferredPrompt = null;
           });
         } else {
+          // WhatsApp / Instagram / Facebook ke andar khula ho to seedha Chrome me kholo,
+          // wahan "Install" ek tap me ho jata hai.
+          var ua = navigator.userAgent || "";
+          var isAndroid = /Android/i.test(ua);
+          var inApp = /WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Line\/|wv\)|SamsungBrowser/i.test(ua);
+          if (isAndroid && inApp) {
+            location.href = "intent://mobileworldchheharta.github.io/app/#Intent;scheme=https;package=com.android.chrome;end";
+            return;
+          }
           $("install-steps").classList.toggle("open");
         }
       });
