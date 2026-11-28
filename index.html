@@ -197,6 +197,31 @@
         <p class="tagline">Aapki apni mobile dukaan — har phone, best price, easy EMI</p>
       </header>
 
+
+
+
+
+      <!-- ===== Loyalty points (Mobile World Points) ===== -->
+      <section class="card" id="points-card">
+        <h2>⭐ Check your loyalty points</h2>
+        <p class="sub">Apna mobile number dalo aur Mobile World ke loyalty points dekho. ₹5,000 se upar ki har shopping pe points milte hain, aur kabhi expire nahi hote.</p>
+        <input id="pts-mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel"
+          style="width:100%;min-height:52px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card-soft);color:var(--ink);font-family:inherit;font-size:18px;box-sizing:border-box" />
+        <button class="btn btn-orange" id="pts-btn" type="button" style="width:100%;margin-top:10px">⭐ Points Dekho</button>
+        <div id="pts-out" style="margin-top:12px;text-align:center"></div>
+      </section>
+
+      <!-- ===== 3. Offers (page ka hero) ===== -->
+      <section class="card offers-card">
+        <h2>🎉 Aaj Ke Offers</h2>
+        <p class="offers-loading" id="offers-loading" hidden>Offers load ho rahe hain...</p>
+        <div id="offers-list"></div>
+        <div class="offer-empty" id="offer-empty">
+          <span class="bell" aria-hidden="true">🔔</span>
+          Naye offers yahan dikhenge — aur har naya offer tumhe notification me bhi milega 🔔
+        </div>
+      </section>
+
       <!-- ===== 2. Install card ===== -->
       <section class="card install-card" id="install-card">
         <h2>📲 Mobile World App — Phone me lagao</h2>
@@ -219,20 +244,6 @@
         <p class="installed-note" id="installed-note">✅ App install ho gaya! Home screen par Mobile World ka icon dekh lo.</p>
       </section>
 
-      <!-- ===== 3. Offers (page ka hero) ===== -->
-      <section class="card offers-card">
-        <h2>🎉 Aaj Ke Offers</h2>
-        <p class="offers-loading" id="offers-loading" hidden>Offers load ho rahe hain...</p>
-        <div id="offers-list"></div>
-        <div class="offer-empty" id="offer-empty">
-          <span class="bell" aria-hidden="true">🔔</span>
-          Naye offers yahan dikhenge — aur har naya offer tumhe notification me bhi milega 🔔
-        </div>
-        <a class="btn btn-wa" href="https://chat.whatsapp.com/JFOWpwxGsHuLM4SogmP4ab" target="_blank" rel="noopener" style="width:100%">💬 WhatsApp Community Join Karo</a>
-        <a class="btn btn-pink" href="https://www.instagram.com/mobileworldchheharta/" target="_blank" rel="noopener">📸 Instagram Par Follow Karo</a>
-        <p class="offers-note">Offers wahan bhi milte hain</p>
-      </section>
-
       <!-- ===== 4. Notification card (sirf ONESIGNAL_APP_ID bharne par dikhega) ===== -->
       <section class="card" id="notify-card" hidden>
         <h2>🔔 Offers ki khabar sabse pehle pao</h2>
@@ -241,14 +252,11 @@
         <p class="sub" id="notify-status" style="margin:10px 0 0"></p>
       </section>
 
-      <!-- ===== Loyalty points (Mobile World Points) ===== -->
-      <section class="card" id="points-card">
-        <h2>⭐ Check your loyalty points</h2>
-        <p class="sub">Apna mobile number dalo aur Mobile World ke loyalty points dekho. ₹5,000 se upar ki har shopping pe points milte hain, aur kabhi expire nahi hote.</p>
-        <input id="pts-mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel"
-          style="width:100%;min-height:52px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card-soft);color:var(--ink);font-family:inherit;font-size:18px;box-sizing:border-box" />
-        <button class="btn btn-orange" id="pts-btn" type="button" style="width:100%;margin-top:10px">⭐ Points Dekho</button>
-        <div id="pts-out" style="margin-top:12px;text-align:center"></div>
+      <!-- ===== Community / Instagram ===== -->
+      <section class="card">
+        <h2>🤝 Hamse Jude Raho</h2>
+        <a class="btn btn-wa" href="https://chat.whatsapp.com/JFOWpwxGsHuLM4SogmP4ab" target="_blank" rel="noopener" style="width:100%">💬 WhatsApp Community Join Karo</a>
+        <a class="btn btn-pink" href="https://www.instagram.com/mobileworldchheharta/" target="_blank" rel="noopener" style="width:100%;margin-top:10px">📸 Instagram Par Follow Karo</a>
       </section>
 
       <!-- ===== 5. Footer — shop ki jaankari ===== -->
