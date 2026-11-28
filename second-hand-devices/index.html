@@ -577,7 +577,7 @@
       const res = await fetch(scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
       return res.json();
     }
-    function pinMenu() { document.getElementById('pinMenuModal').classList.remove('hidden'); }
+    function pinMenu() { secqTaps = 0; document.getElementById('pinMenuModal').classList.remove('hidden'); }
     function pinMenuPick(fn) { document.getElementById('pinMenuModal').classList.add('hidden'); fn(); }
     async function setSecQ() {
       const p = (prompt('Abhi wala PIN daalo') || '').trim(); if (!p) return;
@@ -1274,7 +1274,11 @@
     // Sync modal listeners
     document.getElementById('changePinBtn').addEventListener('click', pinMenu);
     document.getElementById('pmChange').addEventListener('click', () => pinMenuPick(changePin));
-    document.getElementById('pmSecq').addEventListener('click', () => pinMenuPick(setSecQ));
+    let secqTaps = 0;
+    document.getElementById('pmSecq').addEventListener('click', () => {
+      secqTaps++;
+      if (secqTaps >= 15) { secqTaps = 0; pinMenuPick(setSecQ); }
+    });
     document.getElementById('pmReset').addEventListener('click', () => pinMenuPick(resetPin));
     document.getElementById('pmClose').addEventListener('click', () => document.getElementById('pinMenuModal').classList.add('hidden'));
     document.getElementById('openSyncModalBtn').addEventListener('click', () => {
