@@ -418,7 +418,7 @@
           <p class="mt-1.5 text-[11px] text-slate-500">Is URL ko save karne ke baad har nayi entry, sale, aur KYC/Customer photo seedha aapki Google Sheet aur Drive me save hogi.</p>
         </div>
         <div class="flex items-center justify-between pt-2">
-          <button id="disconnectSyncBtn" type="button" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg">Disconnect</button>
+          <button id="disconnectSyncBtn" type="button" style="display:none" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg">Disconnect</button>
           <div class="flex items-center gap-2">
             <button id="cancelSyncModalBtn" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">Cancel</button>
             <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Save &amp; Sync</button>
@@ -571,7 +571,8 @@
 
     function loadScriptUrl() {
       try {
-        return localStorage.getItem(SCRIPT_URL_KEY) || DEFAULT_SCRIPT_URL;
+        localStorage.removeItem(SCRIPT_URL_KEY);
+        return DEFAULT_SCRIPT_URL;
       } catch (e) {
         return '';
       }
@@ -1215,8 +1216,8 @@
 
     // Sync modal listeners
     document.getElementById('openSyncModalBtn').addEventListener('click', () => {
-      document.getElementById('scriptUrlInput').value = scriptUrl;
-      document.getElementById('syncModal').classList.remove('hidden');
+      showToast('Sheet se data la rahe hain...');
+      syncFromSheet();
     });
     document.getElementById('closeSyncModalBtn').addEventListener('click', () => document.getElementById('syncModal').classList.add('hidden'));
     document.getElementById('cancelSyncModalBtn').addEventListener('click', () => document.getElementById('syncModal').classList.add('hidden'));
