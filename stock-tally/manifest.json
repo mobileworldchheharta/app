@@ -1,7 +1,7 @@
 {
  "id": "/app/stock-tally/",
- "name": "MW Stock Tally",
- "short_name": "Stock Tally",
+ "name": "MW Stock Staff",
+ "short_name": "Stock Staff",
  "start_url": "/app/stock-tally/",
  "scope": "/app/stock-tally/",
  "display": "standalone",
