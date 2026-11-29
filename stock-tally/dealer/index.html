@@ -1,0 +1,2780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#0f172a">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mobile World — Stock Tally</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    #print-sheet {
+      display: none;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      header, #filter-bar, main, #tally-footer, #modal-backdrop, #toast-container, .no-print {
+        display: none !important;
+      }
+      #print-sheet {
+        display: block !important;
+        width: 100%;
+        color: #0f172a;
+        font-family: 'Inter', Arial, sans-serif;
+      }
+      #print-sheet table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      #print-sheet th, #print-sheet td {
+        border: 1px solid #475569;
+        padding: 4px 6px;
+        text-align: left;
+      }
+      #print-sheet th {
+        background-color: #e2e8f0 !important;
+        font-weight: 700;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #print-sheet tr:nth-child(even) td {
+        background-color: #f8fafc !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Store Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="smartphone" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold leading-tight truncate">Mobile World</h1>
+          <p class="text-[11px] text-slate-300 truncate">Pratap Bazaar, Chheharta • Stock Tally</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="mode-badge" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="mode-badge-text">Sync...</span>
+        </span>
+        <button id="btn-owner-header" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400" id="header-lock-icon"></i>
+          <span id="header-lock-label">Owner</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="max-w-3xl mx-auto px-4 pb-2.5">
+      <nav class="grid grid-cols-4 gap-1.5 bg-slate-800/90 p-1 rounded-xl" aria-label="Main Tabs">
+        <button type="button" data-tab="tally" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition">
+          <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Stock</span>
+        </button>
+        <button type="button" data-tab="inout" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition">
+          <i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">In/Out</span>
+        </button>
+        <button type="button" data-tab="hidden" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition">
+          <i data-lucide="eye-off" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate" id="nav-hidden-label">Hidden</span>
+        </button>
+        <button type="button" data-tab="owner" class="tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Owner</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Category, Brand & Search Bar -->
+  <div id="filter-bar" class="bg-white border-b border-slate-200 sticky top-[106px] z-20">
+    <div class="max-w-3xl mx-auto px-4 pt-2.5 pb-2 space-y-2">
+      <div id="category-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <div id="brand-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input id="search-input" type="text" placeholder="Brand, model, variant ya color khojo (jaise iPhone, Black, 43&quot;)..." class="w-full pl-9 pr-9 py-2 text-sm bg-slate-100 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+        <button id="clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-4 pb-24">
+    <section id="view-tally" class="space-y-3"></section>
+    <section id="view-inout" class="hidden space-y-3"></section>
+    <section id="view-hidden" class="hidden space-y-3"></section>
+    <section id="view-owner" class="hidden space-y-4"></section>
+  </main>
+
+  <!-- Sticky Bottom Tally Submit Bar -->
+  <div id="tally-footer" class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-20 px-4 py-3 shadow-lg">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold text-slate-800" id="tally-progress-text">0 / 0 checked</p>
+        <p class="text-[11px] text-slate-500" id="tally-mismatch-text">Farak: 0</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-reset-tally-draft" type="button" class="px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+          Reset
+        </button>
+        <button id="btn-submit-tally" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition flex items-center gap-1.5">
+          <i data-lucide="check-check" class="w-4 h-4"></i>
+          <span>Tally Save Karo</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modal-card" class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-slate-900">Modal</h3>
+        <button id="modal-close" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-4 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Dedicated A4 Excel-Style Printable Sheet -->
+  <section id="print-sheet"></section>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'mw_stock_live_v1';
+
+      function getDatePrefix(offsetDays = 0) {
+        const d = new Date(Date.now() + offsetDays * 86400000);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function getTodayPrefix() {
+        return getDatePrefix(0);
+      }
+
+      function addDaysToDate(dateStr, days) {
+        const parts = String(dateStr).split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2] + days);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function getStaffDateBounds() {
+        const today = getTodayPrefix();
+        if (db.allowBackdate) {
+          return { min: getDatePrefix(-120), max: today, lockedTill: db.lastUpdatedDate };
+        }
+        const weekAgo = getDatePrefix(-6);
+        const nextUnfinished = addDaysToDate(db.lastUpdatedDate || today, 1);
+        let minAllowed = nextUnfinished > weekAgo ? nextUnfinished : weekAgo;
+        if (minAllowed > today) minAllowed = today;
+        return { min: minAllowed, max: today, lockedTill: db.lastUpdatedDate };
+      }
+
+      function nowTimestamp() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return `${getTodayPrefix()} ${hh}:${min}:${ss}`;
+      }
+
+      const COLOR_MAP = {
+        black: '#0f172a',
+        white: '#f8fafc',
+        blue: '#2563eb',
+        silver: '#cbd5e1',
+        grey: '#64748b',
+        gray: '#64748b',
+        gold: '#eab308',
+        green: '#16a34a',
+        red: '#dc2626',
+        titanium: '#78716c',
+        purple: '#9333ea',
+        pink: '#ec4899'
+      };
+
+      function getColorHex(colorName) {
+        const key = String(colorName || '').trim().toLowerCase();
+        for (const k of Object.keys(COLOR_MAP)) {
+          if (key.includes(k)) return COLOR_MAP[k];
+        }
+        return '#6366f1';
+      }
+
+      // Each model appears ONCE with colors map: { ColorName: qty }
+      const DEFAULT_DATA = {
+        pin: '1234',
+        showFilters: true,
+        allowBackdate: false,
+        lastUpdatedDate: getDatePrefix(-2),
+        lowStockLimit: 2,
+        whatsappNumber: '917347342219',
+        sheetUrl: '',
+        categories: ['Mobiles', 'LED TV', 'Washing Machine', 'AC', 'Geyser'],
+        brands: ['AO Smith', 'Apple', 'Daikin', 'Havells', 'LG', 'Motorola', 'OnePlus', 'Oppo', 'Racold', 'Realme', 'Redmi', 'Samsung', 'Sony', 'Vivo', 'Voltas', 'Whirlpool', 'Xiaomi'],
+        stock: [
+          { id: 'm1', category: 'Mobiles', brand: 'Apple', model: 'iPhone 15', variant: '128GB', colors: { Black: 4, Blue: 2 } },
+          { id: 'm2', category: 'Mobiles', brand: 'Apple', model: 'iPhone 16', variant: '128GB', colors: { White: 3, Black: 1 } },
+          { id: 'm3', category: 'Mobiles', brand: 'Samsung', model: 'Galaxy A55 5G', variant: '8/128GB', colors: { Blue: 4, Black: 2 } },
+          { id: 'm4', category: 'Mobiles', brand: 'Samsung', model: 'Galaxy S24', variant: '8/256GB', colors: { Titanium: 0, Black: 0 } },
+          { id: 'm5', category: 'Mobiles', brand: 'OnePlus', model: 'Nord CE 4', variant: '8/128GB', colors: { Grey: 3, Green: 2 } },
+          { id: 'm6', category: 'Mobiles', brand: 'Vivo', model: 'V40 5G', variant: '8/128GB', colors: { Purple: -1, Blue: 2 } },
+          { id: 'm7', category: 'Mobiles', brand: 'Oppo', model: 'Reno 12', variant: '8/256GB', colors: { Silver: 3 } },
+          { id: 'm8', category: 'Mobiles', brand: 'Redmi', model: 'Note 13 Pro', variant: '8/128GB', colors: { Black: 5, White: 3 } },
+          { id: 'm9', category: 'Mobiles', brand: 'Realme', model: '13 Pro 5G', variant: '8/128GB', colors: { Gold: 4 } },
+
+          { id: 'tv1', category: 'LED TV', brand: 'Samsung', model: 'Crystal 4K', variant: '43"', colors: { Black: 3 } },
+          { id: 'tv2', category: 'LED TV', brand: 'LG', model: 'Smart HD LED', variant: '32"', colors: { Black: 5 } },
+          { id: 'tv3', category: 'LED TV', brand: 'Sony', model: 'Bravia 4K', variant: '55"', colors: { Black: 0 } },
+          { id: 'tv4', category: 'LED TV', brand: 'Xiaomi', model: 'Smart TV A', variant: '43"', colors: { Grey: 4 } },
+
+          { id: 'wm1', category: 'Washing Machine', brand: 'LG', model: 'Front Load Inverter', variant: '7 kg', colors: { Silver: 2 } },
+          { id: 'wm2', category: 'Washing Machine', brand: 'Samsung', model: 'EcoBubble Top Load', variant: '8 kg', colors: { Grey: 3 } },
+          { id: 'wm3', category: 'Washing Machine', brand: 'Whirlpool', model: 'Semi-Automatic', variant: '7.5 kg', colors: { White: 4 } },
+
+          { id: 'ac1', category: 'AC', brand: 'Daikin', model: 'Split Inverter', variant: '1.5 Ton', colors: { White: 4 } },
+          { id: 'ac2', category: 'AC', brand: 'LG', model: 'Dual Inverter', variant: '1.5 Ton', colors: { White: 3 } },
+          { id: 'ac3', category: 'AC', brand: 'Voltas', model: 'Window AC', variant: '1.5 Ton', colors: { White: 2 } },
+
+          { id: 'gy1', category: 'Geyser', brand: 'Racold', model: 'Pronto Neo', variant: '15 L', colors: { White: 6 } },
+          { id: 'gy2', category: 'Geyser', brand: 'Havells', model: 'Monza EC', variant: '25 L', colors: { White: 4 } },
+          { id: 'gy3', category: 'Geyser', brand: 'AO Smith', model: 'HSE-VAS', variant: '15 L', colors: { Silver: 0 } }
+        ],
+        logs: [
+          { time: `${getTodayPrefix()} 10:15:00`, type: 'IN', category: 'Mobiles', brand: 'Samsung', model: 'Galaxy A55 5G', variant: '8/128GB', color: 'Blue', change: 3, newQty: 4, note: 'Morning distributor stock' },
+          { time: `${getTodayPrefix()} 13:40:00`, type: 'OUT', category: 'Mobiles', brand: 'Apple', model: 'iPhone 15', variant: '128GB', color: 'Black', change: -1, newQty: 4, note: 'Cash sale' },
+          { time: `${getTodayPrefix()} 15:20:00`, type: 'OUT', category: 'Mobiles', brand: 'Vivo', model: 'V40 5G', variant: '8/128GB', color: 'Purple', change: -1, newQty: -1, note: 'Doosri dukan se mangwa kar bika' },
+          { time: `${getTodayPrefix()} 16:05:00`, type: 'OUT', category: 'LED TV', brand: 'LG', model: 'Smart HD LED', variant: '32"', color: 'Black', change: -1, newQty: 5, note: 'Customer delivery' },
+          { time: `${getDatePrefix(-1)} 11:30:00`, type: 'IN', category: 'Mobiles', brand: 'Apple', model: 'iPhone 15', variant: '128GB', color: 'Blue', change: 2, newQty: 2, note: 'Distributor se aaya' },
+          { time: `${getDatePrefix(-1)} 17:45:00`, type: 'OUT', category: 'AC', brand: 'Daikin', model: 'Split Inverter', variant: '1.5 Ton', color: 'White', change: -1, newQty: 4, note: 'Cash sale' },
+          { time: `${getDatePrefix(-1)} 20:10:00`, type: 'TALLY', category: 'Mobiles', brand: 'OnePlus', model: 'Nord CE 4', variant: '8/128GB', color: 'Grey', change: -1, newQty: 3, note: 'tally farak' },
+          { time: `${getDatePrefix(-5)} 12:20:00`, type: 'OUT', category: 'Mobiles', brand: 'Apple', model: 'iPhone 15', variant: '128GB', color: 'Black', change: -2, newQty: 3, note: 'Customer sale' },
+          { time: `${getDatePrefix(-14)} 15:10:00`, type: 'IN', category: 'Mobiles', brand: 'Apple', model: 'iPhone 15', variant: '128GB', color: 'Black', change: 4, newQty: 5, note: 'New stock lot' },
+          { time: `${getDatePrefix(-29)} 18:00:00`, type: 'OUT', category: 'Mobiles', brand: 'Samsung', model: 'Galaxy A55 5G', variant: '8/128GB', color: 'Blue', change: -2, newQty: 1, note: 'Retail sale' },
+          { time: `${getDatePrefix(-48)} 11:40:00`, type: 'IN', category: 'Mobiles', brand: 'Apple', model: 'iPhone 15', variant: '128GB', color: 'Black', change: 3, newQty: 4, note: 'Apple distributor' },
+          { time: `${getDatePrefix(-76)} 14:25:00`, type: 'OUT', category: 'AC', brand: 'Daikin', model: 'Split Inverter', variant: '1.5 Ton', color: 'White', change: -2, newQty: 5, note: 'Summer order' },
+          { time: `${getDatePrefix(-105)} 10:30:00`, type: 'ADD', category: 'Mobiles', brand: 'Apple', model: 'iPhone 15', variant: '128GB', color: 'Black', change: 5, newQty: 5, note: 'Opening stock (4 months ago)' }
+        ]
+      };
+
+      DEFAULT_DATA.stock = [];
+      DEFAULT_DATA.logs = [];
+      delete DEFAULT_DATA.pin;
+
+      function getModelTotal(item) {
+        return Object.values(item.colors || {}).reduce((sum, q) => sum + Number(q || 0), 0);
+      }
+
+      function hasNonZeroColor(item) {
+        return Object.values(item.colors || {}).some((q) => Number(q || 0) !== 0);
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.categories) && Array.isArray(parsed.stock)) {
+              if (typeof parsed.showFilters !== 'boolean') parsed.showFilters = true;
+              if (typeof parsed.allowBackdate !== 'boolean') parsed.allowBackdate = false;
+              if (!parsed.lastUpdatedDate) parsed.lastUpdatedDate = getTodayPrefix();
+              if (typeof parsed.lowStockLimit !== 'number') parsed.lowStockLimit = 2;
+              if (!parsed.whatsappNumber) parsed.whatsappNumber = '917347342219';
+              if (typeof parsed.sheetUrl !== 'string') parsed.sheetUrl = '';
+              if (!Array.isArray(parsed.brands)) {
+                const set = new Set(DEFAULT_DATA.brands);
+                parsed.stock.forEach((st) => { if (st.brand) set.add(st.brand); });
+                parsed.brands = Array.from(set).sort((a, b) => a.localeCompare(b));
+              }
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+
+      // ---------------- GOOGLE SHEET SYNC ----------------
+      const API_URL = 'https://script.google.com/macros/s/AKfycbzDw7XMX7mnqMQ4TmPR17k3dhA7KvMt2ql4CfXSfQGJmfgsyhWgqiX_ncMc1E68Ag8zmg/exec';
+      const CFG_KEYS = ['showFilters', 'allowBackdate', 'lowStockLimit', 'whatsappNumber', 'lastUpdatedDate'];
+      let lastSynced = null;
+      try { lastSynced = JSON.parse(localStorage.getItem(STORAGE_KEY + '_base') || 'null'); } catch (e) {}
+      let shopPin = sessionStorage.getItem('mwst_pin') || '';
+      let ownerPin = '';
+      let syncing = false, syncAgain = false, syncTimer = null;
+
+      function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+      function persistLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          localStorage.setItem(STORAGE_KEY + '_base', JSON.stringify(lastSynced));
+        } catch (e) {}
+      }
+      function setSyncBadge(t) { const el = document.getElementById('mode-badge-text'); if (el) el.textContent = t; }
+
+      function diffState(base, cur) {
+        const d = { items: [], removed: [], logs: [] };
+        const bm = {}, cm = {};
+        (base.stock || []).forEach((i) => { bm[i.id] = i; });
+        (cur.stock || []).forEach((i) => { cm[i.id] = i; });
+        (cur.stock || []).forEach((i) => {
+          const b = bm[i.id], x = { id: i.id };
+          let ch = false;
+          ['category', 'brand', 'model', 'variant'].forEach((k) => {
+            if (!b || String(b[k] || '') !== String(i[k] || '')) { x[k] = String(i[k] || ''); ch = true; }
+          });
+          if (!b || Boolean(b.hidden) !== Boolean(i.hidden)) { x.hidden = Boolean(i.hidden); ch = true; }
+          const bc = (b && b.colors) || {}, cc = i.colors || {}, cd = {}, cr = [];
+          Object.keys(cc).forEach((c) => {
+            const dv = Number(cc[c] || 0) - Number(bc[c] || 0);
+            if (dv !== 0 || !(c in bc)) cd[c] = dv;
+          });
+          Object.keys(bc).forEach((c) => { if (!(c in cc)) cr.push(c); });
+          if (Object.keys(cd).length) { x.colorsDelta = cd; ch = true; }
+          if (cr.length) { x.colorsRemoved = cr; ch = true; }
+          if (ch) d.items.push(x);
+        });
+        Object.keys(bm).forEach((id) => { if (!cm[id]) d.removed.push(id); });
+        if (JSON.stringify(base.categories) !== JSON.stringify(cur.categories)) d.categories = (cur.categories || []).slice();
+        if (JSON.stringify(base.brands) !== JSON.stringify(cur.brands)) d.brands = (cur.brands || []).slice();
+        const cfg = {};
+        CFG_KEYS.forEach((k) => { if (JSON.stringify(base[k]) !== JSON.stringify(cur[k])) cfg[k] = cur[k]; });
+        if (Object.keys(cfg).length) d.config = cfg;
+        d.logs = (cur.logs || []).filter((l) => !l.sid && !l._sent);
+        return d;
+      }
+      function deltaEmpty(d) {
+        return !d.items.length && !d.removed.length && !d.logs.length && !d.categories && !d.brands && !d.config;
+      }
+      function applyDelta(baseState, d) {
+        const n = cloneObj(baseState);
+        const map = {};
+        n.stock.forEach((i) => { map[i.id] = i; });
+        d.items.forEach((x) => {
+          let m = map[x.id];
+          if (!m) { m = map[x.id] = { id: x.id, category: '', brand: '', model: '', variant: '', hidden: false, colors: {} }; n.stock.push(m); }
+          ['category', 'brand', 'model', 'variant'].forEach((k) => { if (x[k] !== undefined) m[k] = x[k]; });
+          if (x.hidden !== undefined) m.hidden = x.hidden;
+          Object.keys(x.colorsDelta || {}).forEach((c) => { m.colors[c] = Number(m.colors[c] || 0) + Number(x.colorsDelta[c] || 0); });
+          (x.colorsRemoved || []).forEach((c) => { delete m.colors[c]; });
+        });
+        n.stock = n.stock.filter((i) => d.removed.indexOf(i.id) < 0);
+        if (d.categories) n.categories = d.categories;
+        if (d.brands) n.brands = d.brands;
+        if (d.config) Object.keys(d.config).forEach((k) => { n[k] = d.config[k]; });
+        n.logs = d.logs.concat(n.logs || []);
+        return n;
+      }
+      function fromServer(S) {
+        const n = Object.assign({}, DEFAULT_DATA, S.config || {});
+        n.categories = S.categories || [];
+        n.brands = S.brands || [];
+        n.stock = (S.stock || []).map((i) => ({ id: i.id, category: i.category, brand: i.brand, model: i.model, variant: i.variant, hidden: Boolean(i.hidden), colors: i.colors || {} }));
+        n.logs = S.logs || [];
+        n.sheetUrl = 'linked';
+        return n;
+      }
+      function askShopPin() {
+        const p = (prompt('Stock App ka 4 digit PIN daalo') || '').trim();
+        if (p) { shopPin = p; sessionStorage.setItem('mwst_pin', p); }
+        if (p && !staffName()) askStaffName();
+        return Boolean(p);
+      }
+      function staffName() { return (localStorage.getItem('mwst_name') || '').trim(); }
+      function askStaffName() {
+        const n = (prompt('Aapka naam likho (har entry par dikhega)', staffName()) || '').trim();
+        if (n) localStorage.setItem('mwst_name', n.slice(0, 20));
+      }
+      function tagNewLogs() {
+        const n = staffName();
+        (db.logs || []).forEach((l) => {
+          if (!l.sid && !l._by) {
+            l._by = n || '-';
+            if (n) l.note = n + ': ' + (l.note || '');
+          }
+        });
+      }
+      async function apiCall(body) {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: shopPin }, body)) });
+        return res.json();
+      }
+      function canAutoRender() {
+        const ae = document.activeElement;
+        if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;
+        if (!modalBackdrop.classList.contains('hidden')) return false;
+        return true;
+      }
+      async function syncNow() {
+        if (syncing) { syncAgain = true; return; }
+        if (!shopPin && !askShopPin()) { setSyncBadge('PIN chahiye'); return; }
+        syncing = true;
+        const before = JSON.stringify(db.stock) + JSON.stringify(db.logs.length);
+        let d = null;
+        if (lastSynced) d = diffState(lastSynced, db);
+        const push = Boolean(d && !deltaEmpty(d));
+        if (push) db.logs.forEach((l) => { if (!l.sid) l._sent = true; });
+        const sentSnap = cloneObj(db);
+        const body = { action: push ? 'apply' : 'state' };
+        if (push) body.delta = d;
+        if (ownerPin) body.ownerPin = ownerPin;
+        setSyncBadge(push ? 'Save ho raha...' : 'Sync...');
+        try {
+          const data = await apiCall(body);
+          if (!data || !data.ok) {
+            db.logs.forEach((l) => { delete l._sent; });
+            if (data && data.pinError) {
+              shopPin = ''; sessionStorage.removeItem('mwst_pin');
+              alert((data.error || 'Galat PIN') + ' Dobara PIN daalo.');
+              syncing = false;
+              location.reload();
+              return;
+            }
+            if (data && data.ownerError) { ownerPin = ''; ownerUnlocked = false; }
+            showToast((data && data.error) || 'Sheet me save nahi hua', 'error');
+            if (push && lastSynced) {
+              db = applyDelta(lastSynced, diffState(sentSnap, db));
+              persistLocal();
+              renderAll();
+            }
+            setSyncBadge('Error');
+          } else {
+            const pending = diffState(sentSnap, db);
+            lastSynced = fromServer(data.state);
+            db = applyDelta(lastSynced, pending);
+            persistLocal();
+            setSyncBadge('Synced ✓');
+            const after = JSON.stringify(db.stock) + JSON.stringify(db.logs.length);
+            if ((before !== after || push) && canAutoRender()) renderAll();
+            else if (before !== after && activeTab !== 'owner') renderAll();
+          }
+        } catch (e) {
+          db.logs.forEach((l) => { delete l._sent; });
+          setSyncBadge('Offline');
+        } finally {
+          syncing = false;
+          if (syncAgain) { syncAgain = false; syncNow(); }
+        }
+      }
+      function saveState() {
+        tagNewLogs();
+        persistLocal();
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(syncNow, 300);
+      }
+      setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+
+      let db = loadState();
+      let activeTab = 'tally';
+      let selectedCategory = db.categories[0] || 'Mobiles';
+      let selectedBrand = 'ALL';
+      let searchQuery = '';
+      let lowStockOnly = false;
+      let ownerUnlocked = false;
+      let ownerReportMode = 'DAY';
+      let ownerFromDate = getTodayPrefix();
+      let ownerToDate = getTodayPrefix();
+      let ownerLogFilter = 'ALL';
+      let ownerSelectedModelId = (db.stock[0] && db.stock[0].id) || '';
+
+      // Tally draft keyed by `${item.id}::${colorName}` -> { counted: number, confirmed: boolean }
+      let tallyDraft = {};
+      let expandedTally = {};
+      let expandedInOut = {};
+
+      const viewTally = document.getElementById('view-tally');
+      const viewInout = document.getElementById('view-inout');
+      const viewHidden = document.getElementById('view-hidden');
+      const viewOwner = document.getElementById('view-owner');
+      const filterBar = document.getElementById('filter-bar');
+      const tallyFooter = document.getElementById('tally-footer');
+      const categoryPills = document.getElementById('category-pills');
+      const brandPills = document.getElementById('brand-pills');
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search');
+      const modalBackdrop = document.getElementById('modal-backdrop');
+      const modalTitle = document.getElementById('modal-title');
+      const modalBody = document.getElementById('modal-body');
+
+      function showToast(msg, tone = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900 text-white border-slate-700',
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-500',
+          warn: 'bg-amber-500 text-slate-950 border-amber-400'
+        };
+        el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-200 ${colors[tone] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-1');
+          setTimeout(() => el.remove(), 220);
+        }, 2600);
+      }
+
+      function openModal(title, renderFn) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = '';
+        renderFn(modalBody);
+        modalBackdrop.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.add('hidden');
+      }
+
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      function modelKey(c, b, m, v) {
+        return `${c}|${b}|${m}|${v}`.toLowerCase().trim();
+      }
+
+      function getScopeStock(cat, brand) {
+        return db.stock.filter((item) => {
+          if (item.hidden) return false;
+          if (cat && cat !== 'ALL' && item.category !== cat) return false;
+          if (brand && brand !== 'ALL' && item.brand !== brand) return false;
+          return true;
+        });
+      }
+
+      function getFilteredStock(cat, brand = selectedBrand) {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = getScopeStock(cat, brand).filter((item) => {
+          if (!q) return true;
+          const colorNames = Object.keys(item.colors || {}).join(' ').toLowerCase();
+          return (
+            item.brand.toLowerCase().includes(q) ||
+            item.model.toLowerCase().includes(q) ||
+            item.variant.toLowerCase().includes(q) ||
+            colorNames.includes(q) ||
+            item.category.toLowerCase().includes(q)
+          );
+        });
+        const finalFiltered = lowStockOnly
+          ? filtered.filter((item) => {
+              const t = getModelTotal(item);
+              return t > 0 && t <= (db.lowStockLimit || 0);
+            })
+          : filtered;
+        // Models with all-zero stock go to the bottom automatically
+        return finalFiltered.sort((a, b) => {
+          const aZero = !hasNonZeroColor(a) ? 1 : 0;
+          const bZero = !hasNonZeroColor(b) ? 1 : 0;
+          return aZero - bZero;
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderCategoryPills() {
+        categoryPills.innerHTML = '';
+        const cats = ['ALL', ...db.categories];
+        if (selectedCategory !== 'ALL' && !db.categories.includes(selectedCategory)) {
+          selectedCategory = 'ALL';
+        }
+
+        cats.forEach((cat) => {
+          const count = cat === 'ALL'
+            ? db.stock.filter((s) => !s.hidden).length
+            : db.stock.filter((s) => !s.hidden && s.category === cat).length;
+          const isActive = selectedCategory === cat;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 ${
+            isActive
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }`;
+          btn.innerHTML = `<span>${cat === 'ALL' ? 'Sabhi Categories' : escapeHtml(cat)}</span><span class="px-1.5 py-0.2 rounded-full text-[10px] ${
+            isActive ? 'bg-indigo-500 text-white' : 'bg-slate-200 text-slate-600'
+          }">${count}</span>`;
+          btn.addEventListener('click', () => {
+            selectedCategory = cat;
+            selectedBrand = 'ALL';
+            renderAll();
+          });
+          categoryPills.appendChild(btn);
+        });
+
+        const addCatBtn = document.createElement('button');
+        addCatBtn.type = 'button';
+        addCatBtn.className = 'shrink-0 px-2.5 py-1.5 rounded-full text-xs font-bold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition flex items-center gap-1';
+        addCatBtn.innerHTML = `<i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Category</span>`;
+        addCatBtn.addEventListener('click', openStaffAddCategoryModal);
+        categoryPills.appendChild(addCatBtn);
+      }
+
+      function renderBrandPills() {
+        brandPills.innerHTML = '';
+        const catItems = getScopeStock(selectedCategory, 'ALL');
+        const brandCounts = {};
+        catItems.forEach((s) => {
+          brandCounts[s.brand] = (brandCounts[s.brand] || 0) + 1;
+        });
+        const brands = Object.keys(brandCounts).sort((a, b) => a.localeCompare(b));
+        if (selectedBrand !== 'ALL' && !brandCounts[selectedBrand]) {
+          selectedBrand = 'ALL';
+        }
+
+        const allBrands = ['ALL', ...brands];
+        allBrands.forEach((br) => {
+          const count = br === 'ALL' ? catItems.length : brandCounts[br];
+          const isActive = selectedBrand === br;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition flex items-center gap-1 ${
+            isActive
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+          }`;
+          btn.innerHTML = `<span>${br === 'ALL' ? 'Sabhi Brands' : escapeHtml(br)}</span><span class="text-[10px] ${
+            isActive ? 'text-slate-300' : 'text-slate-400'
+          }">(${count})</span>`;
+          btn.addEventListener('click', () => {
+            selectedBrand = br;
+            renderAll();
+          });
+          brandPills.appendChild(btn);
+        });
+
+        const lowCount = getScopeStock(selectedCategory, selectedBrand).filter((m) => {
+          const t = getModelTotal(m);
+          return t > 0 && t <= (db.lowStockLimit || 0);
+        }).length;
+        if (db.lowStockLimit > 0 && (lowCount > 0 || lowStockOnly)) {
+          const lowBtn = document.createElement('button');
+          lowBtn.type = 'button';
+          lowBtn.className = `shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 ${
+            lowStockOnly
+              ? 'bg-amber-500 text-slate-950 border-amber-500'
+              : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+          }`;
+          lowBtn.innerHTML = `<i data-lucide="alert-triangle" class="w-3 h-3"></i><span>Low Stock (${lowCount})</span>`;
+          lowBtn.addEventListener('click', () => {
+            lowStockOnly = !lowStockOnly;
+            renderAll();
+          });
+          brandPills.appendChild(lowBtn);
+        }
+      }
+
+      function updateHeaderLock() {
+        const icon = document.getElementById('header-lock-icon');
+        const label = document.getElementById('header-lock-label');
+        const mb = document.getElementById('mode-badge');
+        const mbt = document.getElementById('mode-badge-text');
+        if (mb && mbt) {
+          if (!mbt.textContent || mbt.textContent === 'Demo Mode') mbt.textContent = 'Sync...';
+        }
+        if (ownerUnlocked) {
+          icon.setAttribute('data-lucide', 'unlock');
+          icon.classList.remove('text-amber-400');
+          icon.classList.add('text-emerald-400');
+          label.textContent = 'Unlocked';
+        } else {
+          icon.setAttribute('data-lucide', 'lock');
+          icon.classList.remove('text-emerald-400');
+          icon.classList.add('text-amber-400');
+          label.textContent = 'Owner';
+        }
+      }
+
+      function renderTabs() {
+        const hiddenCount = db.stock.filter((m) => m.hidden).length;
+        const navHiddenLbl = document.getElementById('nav-hidden-label');
+        if (navHiddenLbl) navHiddenLbl.textContent = hiddenCount > 0 ? `Hidden (${hiddenCount})` : 'Hidden';
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isCurrent = btn.dataset.tab === activeTab;
+          btn.className = `tab-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition ${
+            isCurrent
+              ? 'bg-white text-slate-900 shadow-xs'
+              : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
+          }`;
+        });
+
+        const showFilters = db.showFilters && (activeTab === 'tally' || activeTab === 'inout');
+        filterBar.classList.toggle('hidden', !showFilters);
+        tallyFooter.classList.toggle('hidden', activeTab !== 'tally');
+
+        viewTally.classList.toggle('hidden', activeTab !== 'tally');
+        viewInout.classList.toggle('hidden', activeTab !== 'inout');
+        viewHidden.classList.toggle('hidden', activeTab !== 'hidden');
+        viewOwner.classList.toggle('hidden', activeTab !== 'owner');
+      }
+
+      // ---------------- TALLY VIEW (ONE CARD PER MODEL, COLORS INSIDE) ----------------
+      function renderTally() {
+        const items = getFilteredStock(selectedCategory);
+        viewTally.innerHTML = '';
+
+        const banner = document.createElement('div');
+        banner.className = 'bg-indigo-50 border border-indigo-100 rounded-xl p-3 flex items-center justify-between gap-2.5';
+        banner.innerHTML = `
+          <div class="flex items-start gap-2 min-w-0">
+            <i data-lucide="info" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
+            <div class="text-xs text-indigo-900 leading-relaxed">
+              Model par click karke uske <span class="font-bold">colors</span> kholo. <span class="font-bold">0 stock</span> niche jaate hain.
+            </div>
+          </div>
+          <button type="button" id="btn-staff-add-tally" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Naya Model</span>
+          </button>
+        `;
+        banner.querySelector('#btn-staff-add-tally').addEventListener('click', openStaffAddModelModal);
+        viewTally.appendChild(banner);
+
+        if (items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2';
+          empty.innerHTML = `
+            <i data-lucide="package-open" class="w-8 h-8 text-slate-300 mx-auto"></i>
+            <p class="text-sm font-semibold text-slate-700">Koi model nahi mila</p>
+            <p class="text-xs text-slate-500">Search saaf karo ya Owner hisse se naya model jodo.</p>
+          `;
+          viewTally.appendChild(empty);
+          updateTallyFooter([]);
+          return;
+        }
+
+        let zeroDividerAdded = false;
+
+        items.forEach((item) => {
+          const modelZero = !hasNonZeroColor(item);
+          if (modelZero && !zeroDividerAdded) {
+            zeroDividerAdded = true;
+            const divider = document.createElement('div');
+            divider.className = 'flex items-center gap-2 pt-2 pb-0.5';
+            divider.innerHTML = `
+              <div class="h-px bg-slate-200 flex-1"></div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">0 Stock Models (Niche)</span>
+              <div class="h-px bg-slate-200 flex-1"></div>
+            `;
+            viewTally.appendChild(divider);
+          }
+
+          const colorEntries = Object.entries(item.colors || {});
+          const totalQty = getModelTotal(item);
+          const anyMismatch = colorEntries.some(([col, qty]) => {
+            const d = tallyDraft[`${item.id}::${col}`];
+            return d && d.confirmed && d.wrong;
+          });
+          const allChecked = colorEntries.length > 0 && colorEntries.every(([col]) => {
+            const d = tallyDraft[`${item.id}::${col}`];
+            return d && d.confirmed;
+          });
+
+          const card = document.createElement('div');
+          card.className = `rounded-2xl border p-3.5 transition shadow-2xs space-y-2.5 ${
+            anyMismatch
+              ? 'bg-rose-50 border-rose-300 ring-1 ring-rose-200'
+              : allChecked
+              ? 'bg-emerald-50/70 border-emerald-300'
+              : modelZero
+              ? 'bg-slate-50 border-slate-200 opacity-80'
+              : 'bg-white border-slate-200'
+          }`;
+
+          const isOpen = Boolean(expandedTally[item.id]);
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-3 cursor-pointer select-none" data-action="toggle-tally">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold uppercase tracking-wide text-indigo-600">${escapeHtml(item.brand)}</span>
+                  <span class="text-slate-300">•</span>
+                  <span class="text-[11px] font-medium text-slate-500">${escapeHtml(item.variant)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${colorEntries.length} color${colorEntries.length === 1 ? '' : 's'}</span>
+                  ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold">Low Stock</span>` : ''}
+                  ${anyMismatch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">Farak</span>` : allChecked ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">Sahi ✓</span>` : ''}
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 mt-0.5 truncate">${escapeHtml(item.model)}</h3>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right">
+                  <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block">Total</span>
+                  <span class="text-lg font-extrabold ${totalQty < 0 ? 'text-rose-600' : modelZero ? 'text-slate-400' : 'text-slate-800'}">${totalQty}</span>
+                </div>
+                ${modelZero ? `<button type="button" data-action="hide-model" title="Model Hide Karo" class="p-1.5 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-700 transition"><i data-lucide="eye-off" class="w-3.5 h-3.5"></i></button>` : ''}
+                <button type="button" data-action="all-ok" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                  allChecked && !anyMismatch ? 'bg-emerald-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'
+                }">✓ Sahi</button>
+                <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+              </div>
+            </div>
+
+            <div class="${isOpen ? '' : 'hidden '}space-y-1.5 pt-2 border-t ${anyMismatch ? 'border-rose-200' : 'border-slate-100'}" data-color-rows></div>
+          `;
+
+          card.querySelector('[data-action="toggle-tally"]').addEventListener('click', (e) => {
+            if (e.target.closest('[data-action="all-ok"]') || e.target.closest('[data-action="hide-model"]')) return;
+            expandedTally[item.id] = !expandedTally[item.id];
+            renderTally();
+          });
+          const hideTallyBtn = card.querySelector('[data-action="hide-model"]');
+          if (hideTallyBtn) {
+            hideTallyBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              item.hidden = true;
+              saveState();
+              renderAll();
+              showToast(`${item.model} hide ho gaya (Owner Portal se unhide ho sakta hai)`, 'info');
+            });
+          }
+
+          const rowsBox = card.querySelector('[data-color-rows]');
+          colorEntries.forEach(([col, sysQty]) => {
+            const key = `${item.id}::${col}`;
+            const draft = tallyDraft[key];
+            const isChecked = Boolean(draft && draft.confirmed);
+            const isMismatch = isChecked && Boolean(draft.wrong);
+            const hex = getColorHex(col);
+
+            const row = document.createElement('div');
+            row.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${
+              isMismatch ? 'bg-white border-rose-300' : isChecked ? 'bg-white/80 border-emerald-200' : 'bg-slate-50/80 border-slate-200/80'
+            }`;
+            row.innerHTML = `
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full border border-slate-300 shrink-0" style="background-color:${hex}"></span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(col)}</span>
+                    <span class="text-[11px] font-semibold ${sysQty < 0 ? 'text-rose-600' : 'text-slate-500'}">(Sys: ${sysQty})</span>
+                  </div>
+                  ${isMismatch ? `<span class="text-[10px] font-bold text-rose-600">Match nahi ✗</span>` : isChecked ? `<span class="text-[10px] font-bold text-emerald-600">Sahi ✓</span>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-cact="ok" class="w-9 h-8 rounded-lg text-sm font-bold transition ${
+                  isChecked && !isMismatch ? 'bg-emerald-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
+                }">✓</button>
+                <button type="button" data-cact="no" class="w-9 h-8 rounded-lg text-sm font-bold transition ${
+                  isMismatch ? 'bg-rose-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
+                }">✗</button>
+              </div>
+            `;
+
+            row.querySelector('[data-cact="ok"]').addEventListener('click', () => {
+              tallyDraft[key] = { counted: sysQty, confirmed: true, wrong: false };
+              renderTally();
+            });
+            row.querySelector('[data-cact="no"]').addEventListener('click', () => {
+              tallyDraft[key] = { counted: sysQty, confirmed: true, wrong: true };
+              renderTally();
+            });
+
+            rowsBox.appendChild(row);
+          });
+
+          const allOkBtn = card.querySelector('[data-action="all-ok"]');
+          if (allOkBtn) {
+            allOkBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              colorEntries.forEach(([col, sysQty]) => {
+                tallyDraft[`${item.id}::${col}`] = { counted: sysQty, confirmed: true };
+              });
+              renderTally();
+            });
+          }
+
+          viewTally.appendChild(card);
+        });
+
+        updateTallyFooter(getScopeStock(selectedCategory, selectedBrand));
+      }
+
+      function updateTallyFooter(catItems) {
+        let totalSlots = 0;
+        let checked = 0;
+        let mismatches = 0;
+        catItems.forEach((item) => {
+          Object.entries(item.colors || {}).forEach(([col, sysQty]) => {
+            totalSlots++;
+            const d = tallyDraft[`${item.id}::${col}`];
+            if (d && d.confirmed) {
+              checked++;
+              if (d.wrong) mismatches++;
+            }
+          });
+        });
+        const scopeLabel = (selectedCategory === 'ALL' ? 'Sabhi' : selectedCategory) + (selectedBrand !== 'ALL' ? ' • ' + selectedBrand : '');
+        document.getElementById('tally-progress-text').textContent = `${scopeLabel}: ${checked} / ${totalSlots} colors checked`;
+        const mmEl = document.getElementById('tally-mismatch-text');
+        mmEl.textContent = `Farak: ${mismatches}`;
+        mmEl.className = `text-[11px] font-semibold ${mismatches > 0 ? 'text-rose-600' : 'text-slate-500'}`;
+      }
+
+      document.getElementById('btn-reset-tally-draft').addEventListener('click', () => {
+        const catItems = getScopeStock(selectedCategory, selectedBrand);
+        catItems.forEach((item) => {
+          Object.keys(item.colors || {}).forEach((col) => delete tallyDraft[`${item.id}::${col}`]);
+        });
+        renderTally();
+        showToast('Tally draft reset ho gaya', 'info');
+      });
+
+      document.getElementById('btn-submit-tally').addEventListener('click', () => {
+        const catItems = getScopeStock(selectedCategory, selectedBrand);
+        const mismatches = [];
+        let checkedCount = 0;
+
+        catItems.forEach((item) => {
+          Object.entries(item.colors || {}).forEach(([col, sysQty]) => {
+            const key = `${item.id}::${col}`;
+            const d = tallyDraft[key];
+            if (!d || !d.confirmed) return;
+            checkedCount++;
+            if (d.wrong) {
+              mismatches.push({ item, color: col, oldQty: sysQty });
+              db.logs.unshift({
+                time: nowTimestamp(),
+                type: 'TALLY',
+                category: item.category,
+                brand: item.brand,
+                model: item.model,
+                variant: item.variant,
+                color: col,
+                change: 0,
+                newQty: sysQty,
+                note: 'tally match nahi ✗'
+              });
+            }
+          });
+        });
+
+        if (checkedCount === 0) {
+          showToast('Pehle kam se kam ek color check karo', 'warn');
+          return;
+        }
+        db.logs.unshift({
+          time: nowTimestamp(), type: 'TALLYDONE', category: selectedCategory === 'ALL' ? 'Sabhi' : selectedCategory, brand: selectedBrand === 'ALL' ? '' : selectedBrand,
+          model: 'Tally', variant: '', color: '', change: 0, newQty: 0, note: `${checkedCount} check, ${mismatches.length} ✗`
+        });
+
+        catItems.forEach((item) => {
+          Object.keys(item.colors || {}).forEach((col) => delete tallyDraft[`${item.id}::${col}`]);
+        });
+        saveState();
+        renderAll();
+
+        openModal('Tally Complete ✓', (body) => {
+          body.innerHTML = `
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-1">
+              <p class="font-bold text-sm">${selectedCategory === 'ALL' ? 'Sabhi Categories' : escapeHtml(selectedCategory)}${selectedBrand !== 'ALL' ? ' (' + escapeHtml(selectedBrand) + ')' : ''} ki tally save ho gayi!</p>
+              <p>Checked: <span class="font-bold">${checkedCount}</span> | Farak mile: <span class="font-bold">${mismatches.length}</span></p>
+            </div>
+            ${mismatches.length > 0 ? `
+              <div class="space-y-2">
+                <p class="text-xs font-bold text-slate-700">Match nahi hue (In/Out check karke theek karo):</p>
+                <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                  ${mismatches.map((m) => `
+                    <div class="p-2.5 bg-rose-50/50 flex items-center justify-between text-xs">
+                      <div>
+                        <p class="font-bold text-slate-800">${escapeHtml(m.item.brand)} ${escapeHtml(m.item.model)}</p>
+                        <p class="text-[11px] text-slate-500">${escapeHtml(m.item.variant)} • ${escapeHtml(m.color)}</p>
+                      </div>
+                      <div class="text-right font-bold">
+                        <span class="text-slate-500 mr-1">Sys ${m.oldQty}</span>
+                        <span class="text-rose-600">✗</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : `<p class="text-xs text-slate-600">Sab match hue ✓</p>`}
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" id="modal-wa-btn" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>WhatsApp Bhejo</span>
+              </button>
+              <button type="button" id="modal-done-btn" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Theek hai</button>
+            </div>
+          `;
+          body.querySelector('#modal-wa-btn').addEventListener('click', () => sendWhatsAppSummary(mismatches));
+          body.querySelector('#modal-done-btn').addEventListener('click', closeModal);
+        });
+      });
+
+      // ---------------- AANA-JAANA (ONE CARD PER MODEL, COLORS INSIDE) ----------------
+      function renderInOut() {
+        const items = getFilteredStock(selectedCategory);
+        viewInout.innerHTML = '';
+
+        const bounds = getStaffDateBounds();
+        const nextDayToLock = addDaysToDate(db.lastUpdatedDate, 1);
+        const canAdvanceLock = nextDayToLock <= getTodayPrefix();
+
+        const tools = document.createElement('div');
+        tools.className = 'flex gap-2';
+        tools.innerHTML = `
+          <button type="button" id="btn-undo-last" class="flex-1 py-2 rounded-xl bg-white border border-rose-300 text-rose-700 text-xs font-bold">↩ Meri Aakhri Entry Undo</button>
+          <button type="button" id="btn-closing-wa" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Aaj ki Closing (WhatsApp)</button>
+          <button type="button" id="btn-my-name" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">👤 ${escapeHtml(staffName() || 'Naam')}</button>
+        `;
+        tools.querySelector('#btn-undo-last').addEventListener('click', undoLastEntry);
+        tools.querySelector('#btn-closing-wa').addEventListener('click', () => sendWhatsAppSummary([]));
+        tools.querySelector('#btn-my-name').addEventListener('click', () => { askStaffName(); renderAll(); });
+        viewInout.appendChild(tools);
+
+        const banner = document.createElement('div');
+        banner.className = 'bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2';
+        banner.innerHTML = `
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-start gap-2 min-w-0">
+              <i data-lucide="calendar-check" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
+              <div class="text-xs text-amber-950 leading-snug">
+                <p><span class="font-bold">Updated Till:</span> <span class="px-1.5 py-0.5 rounded bg-white border border-amber-300 font-extrabold text-amber-900">${escapeHtml(db.lastUpdatedDate)}</span></p>
+                <p class="text-[11px] text-amber-800 mt-0.5">Open dates: <span class="font-bold">${escapeHtml(bounds.min)}</span> se <span class="font-bold">${escapeHtml(bounds.max)}</span>${db.allowBackdate ? ' (Dealer Backdate ON)' : ' (1 week / locked rule)'}</p>
+              </div>
+            </div>
+            <button type="button" id="btn-staff-add-inout" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center gap-1 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Naya Model</span>
+            </button>
+          </div>
+          ${canAdvanceLock ? `
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-amber-200/80">
+              <span class="text-[11px] font-semibold text-amber-900">${escapeHtml(nextDayToLock)} ka kaam poora ho gaya?</span>
+              <button type="button" id="btn-lock-next-day" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">${escapeHtml(nextDayToLock)} Complete ✓</button>
+            </div>
+          ` : ''}
+        `;
+        banner.querySelector('#btn-staff-add-inout').addEventListener('click', openStaffAddModelModal);
+        const lockDayBtn = banner.querySelector('#btn-lock-next-day');
+        if (lockDayBtn) {
+          lockDayBtn.addEventListener('click', () => {
+            db.lastUpdatedDate = nextDayToLock;
+            saveState();
+            renderInOut();
+            lucide.createIcons();
+            showToast(`${nextDayToLock} tak stock update & lock ho gaya!`, 'success');
+          });
+        }
+        viewInout.appendChild(banner);
+
+        if (items.length === 0) {
+          viewInout.innerHTML += `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+              Koi model nahi mila. Search ya filter badal kar dekho.
+            </div>`;
+          return;
+        }
+
+        let zeroDividerAdded = false;
+
+        items.forEach((item) => {
+          const modelZero = !hasNonZeroColor(item);
+          if (modelZero && !zeroDividerAdded) {
+            zeroDividerAdded = true;
+            const divider = document.createElement('div');
+            divider.className = 'flex items-center gap-2 pt-2 pb-0.5';
+            divider.innerHTML = `
+              <div class="h-px bg-slate-200 flex-1"></div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">0 Stock Models (Niche)</span>
+              <div class="h-px bg-slate-200 flex-1"></div>
+            `;
+            viewInout.appendChild(divider);
+          }
+
+          const totalQty = getModelTotal(item);
+          const colorEntries = Object.entries(item.colors || {});
+
+          const card = document.createElement('div');
+          card.className = `rounded-2xl border p-3.5 shadow-2xs space-y-2.5 ${
+            modelZero ? 'bg-slate-50 border-slate-200 opacity-80' : 'bg-white border-slate-200'
+          }`;
+
+          const isOpen = Boolean(expandedInOut[item.id]);
+          const hasNeg = colorEntries.some(([, q]) => q < 0);
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-3 cursor-pointer select-none" data-act="toggle-io">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(item.category)}</span>
+                  <span class="text-[11px] font-bold text-indigo-600">${escapeHtml(item.brand)}</span>
+                  <span class="text-[11px] text-slate-500">${escapeHtml(item.variant)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${colorEntries.length} color${colorEntries.length === 1 ? '' : 's'}</span>
+                  ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold">Low Stock</span>` : ''}
+                  ${hasNeg ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">-ve</span>` : ''}
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 mt-0.5 truncate">${escapeHtml(item.model)}</h3>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right">
+                  <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block">Total</span>
+                  <span class="text-lg font-extrabold ${totalQty < 0 ? 'text-rose-600' : modelZero ? 'text-slate-400' : 'text-slate-900'}">${totalQty}</span>
+                </div>
+                ${modelZero ? `<button type="button" data-act="hide-model" title="Model Hide Karo" class="p-1.5 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-700 transition"><i data-lucide="eye-off" class="w-3.5 h-3.5"></i></button>` : ''}
+                <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+              </div>
+            </div>
+            <div class="${isOpen ? '' : 'hidden '}space-y-1.5 pt-2 border-t border-slate-100" data-io-rows>
+              <div class="flex items-center justify-end gap-1.5 pb-1">
+                <button type="button" data-act="edit-colors" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">+ Color Update</button>
+                <button type="button" data-act="pick-color" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">+ / − Modal</button>
+              </div>
+            </div>
+          `;
+
+          card.querySelector('[data-act="toggle-io"]').addEventListener('click', (e) => {
+            if (e.target.closest('[data-act="hide-model"]')) return;
+            expandedInOut[item.id] = !expandedInOut[item.id];
+            renderInOut();
+          });
+          const hideIoBtn = card.querySelector('[data-act="hide-model"]');
+          if (hideIoBtn) {
+            hideIoBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              item.hidden = true;
+              saveState();
+              renderAll();
+              showToast(`${item.model} hide ho gaya (Owner Portal se unhide ho sakta hai)`, 'info');
+            });
+          }
+
+          const rowsBox = card.querySelector('[data-io-rows]');
+          colorEntries.forEach(([col, qty]) => {
+            const hex = getColorHex(col);
+            const isNeg = qty < 0;
+            const row = document.createElement('div');
+            row.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${
+              isNeg ? 'bg-rose-50 border-rose-200' : 'bg-slate-50/80 border-slate-200/80'
+            }`;
+            row.innerHTML = `
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full border border-slate-300 shrink-0" style="background-color:${hex}"></span>
+                <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(col)}</span>
+                <span class="text-xs font-extrabold ${isNeg ? 'text-rose-600' : qty === 0 ? 'text-slate-400' : 'text-slate-900'}">: ${qty}</span>
+                ${isNeg ? `<span class="text-[10px] font-bold text-rose-600">(-ve)</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-act="out" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition">− OUT</button>
+                <button type="button" data-act="in" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition">+ IN</button>
+                <button type="button" data-act="custom" title="Note ya zyada qty" class="p-1.5 rounded-lg bg-slate-200/70 hover:bg-slate-300 text-slate-600 transition">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+
+            row.querySelector('[data-act="out"]').addEventListener('click', () => applyInOut(item, col, 'OUT', 1, ''));
+            row.querySelector('[data-act="in"]').addEventListener('click', () => applyInOut(item, col, 'IN', 1, ''));
+            row.querySelector('[data-act="custom"]').addEventListener('click', () => openCustomInOutModal(item, col));
+
+            rowsBox.appendChild(row);
+          });
+
+          card.querySelector('[data-act="edit-colors"]').addEventListener('click', () => openStaffColorUpdateModal(item));
+          card.querySelector('[data-act="pick-color"]').addEventListener('click', () => openCustomInOutModal(item, colorEntries[0] ? colorEntries[0][0] : 'Standard'));
+          viewInout.appendChild(card);
+        });
+      }
+
+      function undoLastEntry() {
+        const me = staffName() || '-';
+        const cutoff = Date.now() - 15 * 60 * 1000;
+        const undone = new Set(db.logs.filter((l) => l.type === 'UNDO').map((l) => String(l.note || '').split('#ref:')[1] || ''));
+        const last = db.logs.find((l) => {
+          if (l.type !== 'IN' && l.type !== 'OUT') return false;
+          const by = l._by || (String(l.note || '').split(':')[0]);
+          if (by !== me) return false;
+          const t = new Date(String(l.time).replace(' ', 'T')).getTime();
+          return t >= cutoff;
+        });
+        const ref = last ? `${last.time}|${last.model}|${last.color}|${last.change}` : '';
+        if (!last || undone.has(ref)) { showToast('15 minute ke andar aapki koi entry nahi mili', 'warn'); return; }
+        const item = db.stock.find((s) => s.category === last.category && s.brand === last.brand && s.model === last.model && s.variant === last.variant);
+        if (!item) { showToast('Model ab list mein nahi hai', 'error'); return; }
+        if (!confirm(`Undo karein? ${last.model} (${last.color}) ${last.change > 0 ? '+' + last.change : last.change}`)) return;
+        const newQty = Number(item.colors[last.color] || 0) - Number(last.change || 0);
+        item.colors[last.color] = newQty;
+        db.logs.unshift({
+          time: nowTimestamp(), type: 'UNDO', category: item.category, brand: item.brand, model: item.model, variant: item.variant,
+          color: last.color, change: -Number(last.change || 0), newQty, note: `Galat entry wapas #ref:${ref}`
+        });
+        saveState();
+        renderAll();
+        showToast('Entry undo ho gayi', 'success');
+      }
+
+      function applyInOut(item, colorName, type, qty, note, entryDate) {
+        const q = Math.abs(parseInt(qty, 10) || 0);
+        if (!q) return;
+        const delta = type === 'IN' ? q : -q;
+        const cur = Number(item.colors[colorName] || 0);
+        const newQty = cur + delta;
+        item.colors[colorName] = newQty;
+        let ts = nowTimestamp();
+        const bounds = getStaffDateBounds();
+        if (entryDate && entryDate >= bounds.min && entryDate <= bounds.max && entryDate < getTodayPrefix()) {
+          ts = `${entryDate} ${ts.substring(11)}`;
+        }
+        db.logs.unshift({
+          time: ts,
+          type,
+          category: item.category,
+          brand: item.brand,
+          model: item.model,
+          variant: item.variant,
+          color: colorName,
+          change: delta,
+          newQty,
+          note: note || (newQty < 0 ? 'Negative stock (-ve)' : '')
+        });
+        saveState();
+        renderAll();
+        showToast(`${item.model} (${colorName}): ${delta > 0 ? '+' + delta : delta} (Ab: ${newQty})`, type === 'IN' ? 'success' : 'info');
+      }
+
+      function openStaffAddCategoryModal() {
+        openModal('Nayi Category Jodo', (body) => {
+          body.innerHTML = `
+            <form id="m-form-add-cat" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Category ka Naam</label>
+                <input id="m-cat-name" type="text" required placeholder="Jaise: Refrigerator, Cooler, Smart Watch" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Category Jodo</button>
+            </form>
+          `;
+          body.querySelector('#m-cat-name').focus();
+          body.querySelector('#m-form-add-cat').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = body.querySelector('#m-cat-name').value.trim();
+            if (!name) return;
+            const match = db.categories.find((c) => c.toLowerCase() === name.toLowerCase());
+            if (match) {
+              selectedCategory = match;
+              closeModal();
+              renderAll();
+              showToast(`"${match}" pehle se hai`, 'info');
+              return;
+            }
+            db.categories.push(name);
+            db.logs.unshift({
+              time: nowTimestamp(),
+              type: 'ADDCAT',
+              category: name,
+              brand: '',
+              model: '',
+              variant: '',
+              color: '',
+              change: 0,
+              newQty: 0,
+              note: 'Staff added category'
+            });
+            selectedCategory = name;
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`Category "${name}" jud gayi!`, 'success');
+          });
+        });
+      }
+
+      function openStaffAddModelModal() {
+        let modalColorRows = [{ color: 'Black', qty: 1 }];
+        openModal('Naya Model / Colors Jodo', (body) => {
+          body.innerHTML = `
+            <p class="text-[11px] text-slate-500">Agar model pehle se hai to naye colors usi me jud jayenge.</p>
+            <form id="modal-form-add-model" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-[11px] font-semibold text-slate-600">Category</label>
+                  <button type="button" id="m-toggle-new-cat" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700">+ Nayi Category</button>
+                </div>
+                <select id="m-add-cat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+                  ${db.categories.map((c) => `<option value="${escapeHtml(c)}" ${selectedCategory === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                </select>
+                <div id="m-new-cat-box" class="hidden mt-1.5 flex gap-1.5">
+                  <input id="m-new-cat-input" type="text" placeholder="Nayi category likho..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-300 text-xs" />
+                  <button type="button" id="m-save-new-cat" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold shrink-0">Add</button>
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-[11px] font-semibold text-slate-600">Brand Chuno</label>
+                  <button type="button" id="m-toggle-new-brand" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700">+ Naya Brand</button>
+                </div>
+                <select id="m-add-brand" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+                  ${db.brands.map((b) => `<option value="${escapeHtml(b)}" ${selectedBrand === b ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
+                </select>
+                <div id="m-new-brand-box" class="hidden mt-1.5 flex gap-1.5">
+                  <input id="m-new-brand-input" type="text" placeholder="Naya brand likho..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-300 text-xs" />
+                  <button type="button" id="m-save-new-brand" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold shrink-0">Add</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Model Name</label>
+                <input id="m-add-model" type="text" required placeholder="Jaise: G37 ya iPhone 15" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Variant</label>
+                <input id="m-add-variant" type="text" placeholder="Jaise: 8/128GB ya 43&quot;" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kul Ginti (Total Qty — jaise 20)</label>
+                <input id="m-add-total-qty" type="number" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+              </div>
+              <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <span class="text-xs font-bold text-slate-800">Colors me Baanto</span>
+                    <span id="m-add-color-balance" class="ml-2 text-[11px] font-bold text-emerald-700">1 / 1 pcs</span>
+                  </div>
+                  <button type="button" id="m-btn-add-color-row" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">+ Aur Color</button>
+                </div>
+                <datalist id="m-color-suggestions">
+                  <option value="Black"></option>
+                  <option value="White"></option>
+                  <option value="Blue"></option>
+                  <option value="Silver"></option>
+                  <option value="Grey"></option>
+                  <option value="Titanium"></option>
+                  <option value="Gold"></option>
+                  <option value="Green"></option>
+                  <option value="Purple"></option>
+                </datalist>
+                <div id="m-add-color-rows" class="space-y-2 max-h-44 overflow-y-auto"></div>
+              </div>
+              <div class="sm:col-span-2">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Model / Colors Save Karo</button>
+              </div>
+            </form>
+          `;
+
+          const container = body.querySelector('#m-add-color-rows');
+          const totalInput = body.querySelector('#m-add-total-qty');
+          const balanceEl = body.querySelector('#m-add-color-balance');
+
+          function refreshBalance() {
+            const totalTarget = parseInt(totalInput.value, 10) || 0;
+            const assigned = modalColorRows.reduce((sum, r) => sum + (parseInt(r.qty, 10) || 0), 0);
+            const diff = totalTarget - assigned;
+            if (diff === 0) {
+              balanceEl.textContent = `${assigned} / ${totalTarget} pcs ✓`;
+              balanceEl.className = 'ml-2 text-[11px] font-bold text-emerald-700';
+            } else if (diff > 0) {
+              balanceEl.textContent = `${assigned} / ${totalTarget} (${diff} bache)`;
+              balanceEl.className = 'ml-2 text-[11px] font-bold text-amber-600';
+            } else {
+              balanceEl.textContent = `${assigned} / ${totalTarget} (${Math.abs(diff)} zyada)`;
+              balanceEl.className = 'ml-2 text-[11px] font-bold text-rose-600';
+            }
+          }
+
+          function renderRows() {
+            refreshBalance();
+            container.innerHTML = '';
+            modalColorRows.forEach((row, idx) => {
+              const div = document.createElement('div');
+              div.className = 'flex items-center gap-2';
+              div.innerHTML = `
+                <input type="text" list="m-color-suggestions" value="${escapeHtml(row.color)}" placeholder="Color (Black, Blue)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold" data-mcr-name="${idx}" />
+                <input type="number" value="${row.qty}" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-center" data-mcr-qty="${idx}" />
+                ${modalColorRows.length > 1 ? `<button type="button" data-mcr-del="${idx}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+              `;
+              div.querySelector(`[data-mcr-name="${idx}"]`).addEventListener('input', (e) => {
+                modalColorRows[idx].color = e.target.value;
+              });
+              div.querySelector(`[data-mcr-qty="${idx}"]`).addEventListener('input', (e) => {
+                modalColorRows[idx].qty = parseInt(e.target.value, 10) || 0;
+                refreshBalance();
+              });
+              const delBtn = div.querySelector(`[data-mcr-del="${idx}"]`);
+              if (delBtn) {
+                delBtn.addEventListener('click', () => {
+                  modalColorRows.splice(idx, 1);
+                  renderRows();
+                  lucide.createIcons();
+                });
+              }
+              container.appendChild(div);
+            });
+            lucide.createIcons();
+          }
+
+          renderRows();
+
+          const catSelect = body.querySelector('#m-add-cat');
+          const newCatBox = body.querySelector('#m-new-cat-box');
+          const newCatInput = body.querySelector('#m-new-cat-input');
+
+          body.querySelector('#m-toggle-new-cat').addEventListener('click', () => {
+            newCatBox.classList.toggle('hidden');
+            if (!newCatBox.classList.contains('hidden')) newCatInput.focus();
+          });
+
+          body.querySelector('#m-save-new-cat').addEventListener('click', () => {
+            const raw = newCatInput.value.trim();
+            if (!raw) {
+              showToast('Category ka naam likho', 'error');
+              return;
+            }
+            const match = db.categories.find((c) => c.toLowerCase() === raw.toLowerCase());
+            if (match) {
+              catSelect.value = match;
+              newCatBox.classList.add('hidden');
+              newCatInput.value = '';
+              showToast(`"${match}" pehle se hai — select kar diya!`, 'info');
+              return;
+            }
+            db.categories.push(raw);
+            db.logs.unshift({
+              time: nowTimestamp(),
+              type: 'ADDCAT',
+              category: raw,
+              brand: '',
+              model: '',
+              variant: '',
+              color: '',
+              change: 0,
+              newQty: 0,
+              note: 'Staff added category'
+            });
+            saveState();
+            catSelect.innerHTML = db.categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            catSelect.value = raw;
+            newCatBox.classList.add('hidden');
+            newCatInput.value = '';
+            renderCategoryPills();
+            lucide.createIcons();
+            showToast(`Category "${raw}" jud gayi!`, 'success');
+          });
+
+          const brandSelect = body.querySelector('#m-add-brand');
+          const newBrandBox = body.querySelector('#m-new-brand-box');
+          const newBrandInput = body.querySelector('#m-new-brand-input');
+
+          body.querySelector('#m-toggle-new-brand').addEventListener('click', () => {
+            newBrandBox.classList.toggle('hidden');
+            if (!newBrandBox.classList.contains('hidden')) newBrandInput.focus();
+          });
+
+          body.querySelector('#m-save-new-brand').addEventListener('click', () => {
+            const raw = newBrandInput.value.trim();
+            if (!raw) {
+              showToast('Brand ka naam likho', 'error');
+              return;
+            }
+            const match = db.brands.find((b) => b.toLowerCase() === raw.toLowerCase());
+            if (match) {
+              brandSelect.value = match;
+              newBrandBox.classList.add('hidden');
+              newBrandInput.value = '';
+              showToast(`"${match}" pehle se list me hai — select kar diya!`, 'info');
+              return;
+            }
+            db.brands.push(raw);
+            db.brands.sort((a, b) => a.localeCompare(b));
+            saveState();
+            brandSelect.innerHTML = db.brands.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            brandSelect.value = raw;
+            newBrandBox.classList.add('hidden');
+            newBrandInput.value = '';
+            showToast(`Naya brand "${raw}" jud gaya!`, 'success');
+          });
+
+          totalInput.addEventListener('input', () => {
+            const totalTarget = parseInt(totalInput.value, 10) || 0;
+            if (modalColorRows.length === 1) modalColorRows[0].qty = totalTarget;
+            renderRows();
+          });
+
+          body.querySelector('#m-btn-add-color-row').addEventListener('click', () => {
+            const totalTarget = parseInt(totalInput.value, 10) || 0;
+            const assigned = modalColorRows.reduce((sum, r) => sum + (parseInt(r.qty, 10) || 0), 0);
+            modalColorRows.push({ color: '', qty: Math.max(0, totalTarget - assigned) });
+            renderRows();
+          });
+
+          body.querySelector('#modal-form-add-model').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const category = body.querySelector('#m-add-cat').value;
+            const brand = body.querySelector('#m-add-brand').value.trim();
+            const model = body.querySelector('#m-add-model').value.trim();
+            const variant = body.querySelector('#m-add-variant').value.trim();
+
+            const colorsMap = {};
+            for (const r of modalColorRows) {
+              const cName = (r.color || '').trim() || 'Standard';
+              const qVal = parseInt(r.qty, 10);
+              if (isNaN(qVal)) {
+                showToast('Sahi ginti likho', 'error');
+                return;
+              }
+              colorsMap[cName] = (colorsMap[cName] || 0) + qVal;
+            }
+
+            const existing = db.stock.find((s) => modelKey(s.category, s.brand, s.model, s.variant) === modelKey(category, brand, model, variant));
+            if (existing) {
+              existing.hidden = false;
+              Object.entries(colorsMap).forEach(([col, q]) => {
+                const existingKey = Object.keys(existing.colors).find((c) => c.toLowerCase() === col.toLowerCase()) || col;
+                existing.colors[existingKey] = (existing.colors[existingKey] || 0) + q;
+                db.logs.unshift({
+                  time: nowTimestamp(),
+                  type: 'ADD',
+                  category,
+                  brand: existing.brand,
+                  model: existing.model,
+                  variant: existing.variant,
+                  color: existingKey,
+                  change: q,
+                  newQty: existing.colors[existingKey],
+                  note: 'Staff added color'
+                });
+              });
+              saveState();
+              closeModal();
+              renderAll();
+              showToast(`${existing.model} me colors update ho gaye!`, 'success');
+              return;
+            }
+
+            db.stock.unshift({
+              id: 'id_' + Date.now(),
+              category,
+              brand,
+              model,
+              variant,
+              colors: colorsMap
+            });
+            Object.entries(colorsMap).forEach(([col, q]) => {
+              db.logs.unshift({
+                time: nowTimestamp(),
+                type: 'ADD',
+                category,
+                brand,
+                model,
+                variant,
+                color: col,
+                change: q,
+                newQty: q,
+                note: 'Staff opening stock'
+              });
+            });
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`${brand} ${model} (${Object.keys(colorsMap).length} colors) jud gaya!`, 'success');
+          });
+        });
+      }
+
+      function openStaffColorUpdateModal(item) {
+        let rows = Object.entries(item.colors || {}).map(([c, q]) => ({ color: c, qty: Number(q || 0) }));
+        if (rows.length === 0) rows = [{ color: 'Standard', qty: 0 }];
+        const originalTotal = getModelTotal(item);
+
+        openModal(`${item.brand} ${item.model} — Colors Update`, (body) => {
+          body.innerHTML = `
+            <div class="flex items-center justify-between text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <span>${escapeHtml(item.category)} • ${escapeHtml(item.variant)}</span>
+              <span id="sc-total-badge" class="font-bold text-slate-900">Kul: ${originalTotal} pcs</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Yahan se staff naya color jod sakta hai ya maujooda stock ko alag-alag colors me baant sakta hai.</p>
+            <datalist id="sc-color-suggestions">
+              <option value="Black"></option>
+              <option value="White"></option>
+              <option value="Blue"></option>
+              <option value="Silver"></option>
+              <option value="Grey"></option>
+              <option value="Titanium"></option>
+              <option value="Gold"></option>
+              <option value="Green"></option>
+              <option value="Purple"></option>
+            </datalist>
+            <div id="sc-rows" class="space-y-2 max-h-60 overflow-y-auto pr-0.5"></div>
+            <div class="flex gap-2 pt-1">
+              <button type="button" id="sc-add-row" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">+ Aur Color</button>
+              <button type="button" id="sc-save" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Colors Save Karo</button>
+            </div>
+          `;
+
+          const rowsEl = body.querySelector('#sc-rows');
+          const totalBadge = body.querySelector('#sc-total-badge');
+
+          function updateBadge() {
+            const sum = rows.reduce((s, r) => s + (parseInt(r.qty, 10) || 0), 0);
+            totalBadge.textContent = `Kul: ${sum} pcs (Pehle: ${originalTotal})`;
+          }
+
+          function renderRows() {
+            rowsEl.innerHTML = '';
+            rows.forEach((r, idx) => {
+              const div = document.createElement('div');
+              div.className = 'flex items-center gap-2';
+              div.innerHTML = `
+                <input type="text" list="sc-color-suggestions" value="${escapeHtml(r.color)}" placeholder="Color (jaise Black, Blue)" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold" data-sc-name="${idx}" />
+                <input type="number" value="${r.qty}" class="w-20 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-center" data-sc-qty="${idx}" />
+                ${rows.length > 1 ? `<button type="button" data-sc-del="${idx}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
+              `;
+              div.querySelector(`[data-sc-name="${idx}"]`).addEventListener('input', (e) => {
+                rows[idx].color = e.target.value;
+              });
+              div.querySelector(`[data-sc-qty="${idx}"]`).addEventListener('input', (e) => {
+                rows[idx].qty = parseInt(e.target.value, 10) || 0;
+                updateBadge();
+              });
+              const delBtn = div.querySelector(`[data-sc-del="${idx}"]`);
+              if (delBtn) {
+                delBtn.addEventListener('click', () => {
+                  rows.splice(idx, 1);
+                  renderRows();
+                  updateBadge();
+                  lucide.createIcons();
+                });
+              }
+              rowsEl.appendChild(div);
+            });
+            lucide.createIcons();
+          }
+
+          renderRows();
+          updateBadge();
+
+          body.querySelector('#sc-add-row').addEventListener('click', () => {
+            rows.push({ color: '', qty: 0 });
+            renderRows();
+          });
+
+          body.querySelector('#sc-save').addEventListener('click', () => {
+            const newColors = {};
+            for (const r of rows) {
+              const cName = (r.color || '').trim();
+              if (!cName) {
+                showToast('Har color ka naam likho', 'error');
+                return;
+              }
+              const qVal = parseInt(r.qty, 10);
+              if (isNaN(qVal)) {
+                showToast('Sahi ginti likho', 'error');
+                return;
+              }
+              newColors[cName] = (newColors[cName] || 0) + qVal;
+            }
+
+            const oldColors = item.colors || {};
+            const allKeys = new Set([...Object.keys(oldColors), ...Object.keys(newColors)]);
+            allKeys.forEach((col) => {
+              const oldQ = Number(oldColors[col] || 0);
+              const newQ = Number(newColors[col] || 0);
+              if (oldQ !== newQ) {
+                const diff = newQ - oldQ;
+                db.logs.unshift({
+                  time: nowTimestamp(),
+                  type: oldColors[col] === undefined ? 'ADD' : (diff > 0 ? 'IN' : 'OUT'),
+                  category: item.category,
+                  brand: item.brand,
+                  model: item.model,
+                  variant: item.variant,
+                  color: col,
+                  change: diff,
+                  newQty: newQ,
+                  note: 'Staff color update'
+                });
+              }
+            });
+
+            item.colors = newColors;
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`${item.model} ke colors update ho gaye!`, 'success');
+          });
+        });
+      }
+
+      function openCustomInOutModal(item, initialColor) {
+        const cols = Object.keys(item.colors || {});
+        const defaultCol = initialColor && cols.includes(initialColor) ? initialColor : (cols[0] || 'Standard');
+        openModal(`${item.brand} ${item.model}`, (body) => {
+          body.innerHTML = `
+            <p class="text-xs text-slate-500">${escapeHtml(item.category)} • ${escapeHtml(item.variant)} • Kul Stock: <span class="font-bold text-slate-800">${getModelTotal(item)}</span></p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Color Chuno</label>
+              <div class="flex flex-wrap gap-1.5" id="m-color-pills">
+                ${cols.map((c) => `
+                  <button type="button" data-mcol="${escapeHtml(c)}" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                    c === defaultCol ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }">
+                    <span class="w-2.5 h-2.5 rounded-full border border-slate-300" style="background-color:${getColorHex(c)}"></span>
+                    <span>${escapeHtml(c)} (${item.colors[c]})</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="m-type-in" class="py-2 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600">+ Maal Aaya (IN)</button>
+              <button type="button" id="m-type-out" class="py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200">− Item Bika (OUT)</button>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Ginti (Qty)</label>
+              <input id="m-qty" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-700">Date (Updated till: ${escapeHtml(db.lastUpdatedDate)})</label>
+                <span class="text-[10px] font-bold ${db.allowBackdate ? 'text-emerald-600' : 'text-indigo-600'}">${db.allowBackdate ? 'Dealer Backdate ON' : 'Open: ' + getStaffDateBounds().min + ' → ' + getTodayPrefix()}</span>
+              </div>
+              <input id="m-entry-date" type="date" min="${getStaffDateBounds().min}" max="${getStaffDateBounds().max}" value="${getTodayPrefix()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Note (Optional)</label>
+              <input id="m-note" type="text" placeholder="Jaise: Doosri dukan se bika / Distributor bill" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">IMEI (Optional, ek se zyada ho to comma lagao)</label>
+              <div class="flex gap-2">
+                <input id="m-imei" type="text" inputmode="numeric" placeholder="15 digit IMEI" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                ${'BarcodeDetector' in window ? '<button type="button" id="m-scan" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">📷 Scan</button>' : ''}
+              </div>
+            </div>
+            <button type="button" id="m-save" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Save Karo</button>
+          `;
+          let selectedCol = defaultCol;
+          let selectedType = 'IN';
+          const scanBtn = body.querySelector('#m-scan');
+          if (scanBtn) scanBtn.addEventListener('click', () => scanImei((code) => {
+            const el = body.querySelector('#m-imei');
+            el.value = el.value.trim() ? el.value.trim() + ', ' + code : code;
+          }));
+          const btnIn = body.querySelector('#m-type-in');
+          const btnOut = body.querySelector('#m-type-out');
+
+          body.querySelectorAll('[data-mcol]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              selectedCol = btn.dataset.mcol;
+              body.querySelectorAll('[data-mcol]').forEach((b) => {
+                const active = b.dataset.mcol === selectedCol;
+                b.className = `px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                  active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`;
+              });
+            });
+          });
+
+          btnIn.addEventListener('click', () => {
+            selectedType = 'IN';
+            btnIn.className = 'py-2 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600';
+            btnOut.className = 'py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200';
+          });
+          btnOut.addEventListener('click', () => {
+            selectedType = 'OUT';
+            btnOut.className = 'py-2 rounded-xl text-xs font-bold border bg-rose-600 text-white border-rose-600';
+            btnIn.className = 'py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200';
+          });
+          body.querySelector('#m-save').addEventListener('click', () => {
+            const q = parseInt(body.querySelector('#m-qty').value, 10);
+            let note = body.querySelector('#m-note').value.trim();
+            const imeis = (body.querySelector('#m-imei').value.match(/\d{14,16}/g) || []);
+            if (body.querySelector('#m-imei').value.trim() && !imeis.length) {
+              showToast('IMEI 15 digit ka hona chahiye', 'error');
+              return;
+            }
+            if (imeis.length) note = (note ? note + ' ' : '') + 'IMEI: ' + imeis.join(', ');
+            if (!q || q < 1) {
+              showToast('Sahi ginti likho', 'error');
+              return;
+            }
+            const dateEl = body.querySelector('#m-entry-date');
+            const bounds = getStaffDateBounds();
+            let chosenDate = dateEl ? dateEl.value : getTodayPrefix();
+            if (chosenDate < bounds.min || chosenDate > bounds.max) {
+              showToast(`Sirf ${bounds.min} se ${bounds.max} tak ki date allowed hai`, 'error');
+              return;
+            }
+            closeModal();
+            applyInOut(item, selectedCol, selectedType, q, note, chosenDate);
+          });
+        });
+      }
+
+      async function scanImei(onCode) {
+        let stream = null, stop = false;
+        const ov = document.createElement('div');
+        ov.className = 'fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center gap-3 p-4';
+        ov.innerHTML = `<video playsinline muted class="w-full max-w-md rounded-xl"></video>
+          <p class="text-white text-xs">Box/phone ka IMEI barcode camera ke saamne rakho</p>
+          <button type="button" class="px-5 py-2 rounded-xl bg-white text-slate-900 text-sm font-bold">Band Karo</button>`;
+        document.body.appendChild(ov);
+        const close = () => { stop = true; if (stream) stream.getTracks().forEach((t) => t.stop()); ov.remove(); };
+        ov.querySelector('button').addEventListener('click', close);
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          const v = ov.querySelector('video');
+          v.srcObject = stream;
+          await v.play();
+          const det = new BarcodeDetector();
+          const loop = async () => {
+            if (stop) return;
+            try {
+              const codes = await det.detect(v);
+              for (const c of codes) {
+                const m = String(c.rawValue || '').match(/\d{15}/);
+                if (m) { close(); onCode(m[0]); showToast('IMEI mil gaya: ' + m[0], 'success'); return; }
+              }
+            } catch (e) {}
+            setTimeout(loop, 250);
+          };
+          loop();
+        } catch (e) {
+          close();
+          showToast('Camera nahi khula. IMEI haath se likho.', 'error');
+        }
+      }
+
+      function loadXlsx() {
+        return new Promise((res, rej) => {
+          if (window.XLSX) return res(window.XLSX);
+          const sc = document.createElement('script');
+          sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+          sc.onload = () => res(window.XLSX);
+          sc.onerror = rej;
+          document.head.appendChild(sc);
+        });
+      }
+      async function downloadFullReport() {
+        showToast('Latest data la rahe hain...', 'info');
+        try { await syncNow(); } catch (e) {}
+        let X;
+        try { X = await loadXlsx(); } catch (e) { downloadExcelCsv(); return; }
+        const sorted = [...db.stock].sort((a, b) => a.category.localeCompare(b.category) || a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model));
+        const stockRows = [['Category', 'Brand', 'Model', 'Variant', 'Color', 'Qty', 'Hidden']];
+        const modelRows = [['Category', 'Brand', 'Model', 'Variant', 'Colors', 'Total Qty']];
+        const catTot = {}, brandTot = {};
+        let grand = 0;
+        sorted.forEach((m) => {
+          const t = getModelTotal(m);
+          grand += t;
+          catTot[m.category] = (catTot[m.category] || 0) + t;
+          const bk = `${m.category}|${m.brand}`;
+          brandTot[bk] = (brandTot[bk] || 0) + t;
+          modelRows.push([m.category, m.brand, m.model, m.variant, Object.entries(m.colors || {}).map(([c, q]) => `${c}: ${q}`).join(' | '), t]);
+          Object.entries(m.colors || {}).forEach(([c, q]) => stockRows.push([m.category, m.brand, m.model, m.variant, c, Number(q || 0), m.hidden ? 'Haan' : '']));
+        });
+        modelRows.push(['', '', '', '', 'GRAND TOTAL', grand]);
+        const sumRows = [['Mobile World Stock Report', ''], ['Date', nowTimestamp()], ['Kul Stock (pcs)', grand], [], ['Category', 'Qty']];
+        Object.keys(catTot).sort().forEach((c) => sumRows.push([c, catTot[c]]));
+        sumRows.push([], ['Category', 'Brand', 'Qty']);
+        Object.keys(brandTot).sort().forEach((k) => { const [c, b] = k.split('|'); sumRows.push([c, b, brandTot[k]]); });
+        const logRows = [['Time', 'Type', 'Category', 'Brand', 'Model', 'Variant', 'Color', 'Change', 'New Qty', 'Note']];
+        db.logs.forEach((l) => logRows.push([l.time, l.type, l.category, l.brand, l.model, l.variant, l.color, Number(l.change || 0), Number(l.newQty || 0), l.note || '']));
+        const wb = X.utils.book_new();
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(sumRows), 'Summary');
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(modelRows), 'Model-wise');
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(stockRows), 'Color-wise');
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(logRows), 'Sabhi Entries');
+        X.writeFile(wb, `Mobile_World_Stock_Report_${getTodayPrefix()}.xlsx`);
+        showToast('Poori Stock Report download ho gayi!', 'success');
+      }
+      function buildReportCard() {
+        return `
+          <button type="button" id="btn-full-report" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-2xs">
+            <i data-lucide="download" class="w-4 h-4"></i><span>Poori Stock Report Download (Excel)</span>
+          </button>`;
+      }
+
+      function buildImeiCard() {
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900">IMEI Dhoondo</h3>
+            <div class="flex gap-2">
+              <input id="imei-search" type="text" inputmode="numeric" placeholder="IMEI ya uske aakhri 4-6 digit" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              <button type="button" id="btn-imei-search" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Dhoondo</button>
+            </div>
+            <div id="imei-result"></div>
+          </div>`;
+      }
+      function runImeiSearch(q) {
+        q = String(q || '').replace(/\D/g, '');
+        const box = document.getElementById('imei-result');
+        if (!box) return;
+        if (q.length < 4) { box.innerHTML = '<p class="text-[11px] text-rose-600">Kam se kam 4 digit likho</p>'; return; }
+        const hits = db.logs.filter((l) => /IMEI:/.test(l.note || '') && String(l.note).replace(/[^\d,]/g, ' ').split(/[ ,]+/).some((x) => x.length >= 14 && x.endsWith(q) || x === q));
+        box.innerHTML = hits.length
+          ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${hits.map((l) => `<div class="px-3 py-1.5 text-xs"><span class="font-bold ${l.type === 'OUT' ? 'text-rose-600' : 'text-emerald-600'}">${escapeHtml(l.type)}</span> • ${escapeHtml(String(l.time).slice(0, 16))} • ${escapeHtml(l.brand)} ${escapeHtml(l.model)} ${escapeHtml(l.variant)} (${escapeHtml(l.color)})<br><span class="text-slate-500">${escapeHtml(l.note)}</span></div>`).join('')}</div>`
+          : '<p class="text-[11px] text-slate-500">Is IMEI ki koi entry nahi mili.</p>';
+      }
+
+      function buildA4PrintSheet() {
+        const ps = document.getElementById('print-sheet');
+        if (!ps) return;
+        const sorted = [...db.stock].sort((a, b) => {
+          const c = a.category.localeCompare(b.category);
+          if (c !== 0) return c;
+          return a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model);
+        });
+        let grandTotal = 0;
+        const rowsHtml = sorted.map((item, idx) => {
+          const tot = getModelTotal(item);
+          grandTotal += tot;
+          const colorsStr = Object.entries(item.colors || {}).map(([c, q]) => `${c}: ${q}`).join(', ');
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${escapeHtml(item.category)}</td>
+              <td>${escapeHtml(item.brand)}</td>
+              <td style="font-weight:600;">${escapeHtml(item.model)}</td>
+              <td>${escapeHtml(item.variant)}</td>
+              <td>${escapeHtml(colorsStr)}</td>
+              <td style="text-align:right;font-weight:700;">${tot}</td>
+            </tr>
+          `;
+        }).join('');
+
+        ps.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px;border-bottom:2px solid #0f172a;padding-bottom:6px;">
+            <div>
+              <h1 style="font-size:16px;font-weight:800;margin:0;">MOBILE WORLD — STOCK SHEET (A4)</h1>
+              <p style="font-size:11px;margin:2px 0 0 0;color:#334155;">Pratap Bazaar, Chheharta, Amritsar • Owner: Rohit Saini</p>
+            </div>
+            <div style="text-align:right;font-size:11px;">
+              <div><strong>Date:</strong> ${escapeHtml(nowTimestamp())}</div>
+              <div><strong>Models:</strong> ${sorted.length} | <strong>Kul Stock:</strong> ${grandTotal} pcs</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:28px;text-align:center;">#</th>
+                <th>Category</th>
+                <th>Brand</th>
+                <th>Model</th>
+                <th>Variant</th>
+                <th>Colors Breakdown</th>
+                <th style="width:65px;text-align:right;">Total Qty</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="6" style="text-align:right;font-weight:800;background:#e2e8f0;">GRAND TOTAL</td>
+                <td style="text-align:right;font-weight:800;background:#e2e8f0;">${grandTotal}</td>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+      }
+
+      function downloadExcelCsv() {
+        const sorted = [...db.stock].sort((a, b) => {
+          const c = a.category.localeCompare(b.category);
+          if (c !== 0) return c;
+          return a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model);
+        });
+        const escCsv = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+        const lines = [['Sr', 'Category', 'Brand', 'Model', 'Variant', 'Colors Breakdown', 'Total Qty'].map(escCsv).join(',')];
+        let grandTotal = 0;
+        sorted.forEach((item, idx) => {
+          const tot = getModelTotal(item);
+          grandTotal += tot;
+          const colorsStr = Object.entries(item.colors || {}).map(([c, q]) => `${c}: ${q}`).join(' | ');
+          lines.push([idx + 1, item.category, item.brand, item.model, item.variant, colorsStr, tot].map(escCsv).join(','));
+        });
+        lines.push(['', '', '', '', '', 'GRAND TOTAL', grandTotal].map(escCsv).join(','));
+
+        const csvContent = '\uFEFF' + lines.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Mobile_World_Stock_${getTodayPrefix()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Excel (.csv) file download ho gayi!', 'success');
+      }
+
+      // ---------------- HIDDEN / DEACTIVATED MODELS (STAFF ACCESSIBLE) ----------------
+      function renderHidden() {
+        const hiddenModels = db.stock.filter((m) => m.hidden);
+        viewHidden.innerHTML = `
+          <div class="bg-slate-100 border border-slate-200 rounded-xl p-3 flex items-start gap-2.5">
+            <i data-lucide="eye-off" class="w-4 h-4 text-slate-600 shrink-0 mt-0.5"></i>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              Yahan saare hide kiye hue models hain. Kisi bhi model par <span class="font-bold text-indigo-700">Unhide</span> dabane par wo turant wapas <span class="font-bold">Tally</span> aur <span class="font-bold">In/Out</span> list me dikhne lagega.
+            </p>
+          </div>
+          ${hiddenModels.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+              <i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-400 mx-auto"></i>
+              <p class="text-sm font-semibold text-slate-700">Koi hidden model nahi hai</p>
+              <p class="text-xs text-slate-500">0 stock wale models ko eye-off icon se hide karne par wo yahan dikhenge.</p>
+            </div>
+          ` : `
+            <div class="space-y-2">
+              ${hiddenModels.map((m) => {
+                const tot = getModelTotal(m);
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(m.category)}</span>
+                        <span class="text-[11px] font-bold text-indigo-600">${escapeHtml(m.brand)}</span>
+                        <span class="text-[11px] text-slate-500">${escapeHtml(m.variant)}</span>
+                      </div>
+                      <h3 class="text-sm font-bold text-slate-900 mt-0.5 truncate">${escapeHtml(m.model)}</h3>
+                      <p class="text-[11px] text-slate-500 mt-0.5">Stock: <span class="font-bold">${tot}</span> • 4-month history saved</p>
+                    </div>
+                    <button type="button" data-unhide-id="${escapeHtml(m.id)}" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                      <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                      <span>Unhide</span>
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        `;
+
+        viewHidden.querySelectorAll('[data-unhide-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const m = db.stock.find((x) => x.id === btn.dataset.unhideId);
+            if (!m) return;
+            m.hidden = false;
+            saveState();
+            renderAll();
+            showToast(`${m.model} unhide ho gaya — ab list me dikhega!`, 'success');
+          });
+        });
+      }
+
+      function buildWhatsAppText(mismatches = []) {
+        const today = getTodayPrefix();
+        let totalQty = 0;
+        let lowList = [];
+        db.stock.forEach((m) => {
+          if (m.hidden) return;
+          const t = getModelTotal(m);
+          totalQty += t;
+          if (db.lowStockLimit > 0 && t > 0 && t <= db.lowStockLimit) {
+            lowList.push(`${m.brand} ${m.model} (${t})`);
+          }
+        });
+        let inToday = 0;
+        let outToday = 0;
+        db.logs.forEach((l) => {
+          if (String(l.time).startsWith(today)) {
+            if (l.type === 'IN' || l.type === 'ADD') inToday += Math.max(0, l.change);
+            if (l.type === 'OUT') outToday += Math.abs(l.change);
+            if (l.type === 'UNDO') { if (l.change > 0) outToday -= l.change; else inToday += l.change; }
+          }
+        });
+        const lines = [
+          `*MOBILE WORLD — DAILY STOCK REPORT*`,
+          `Date: ${today}`,
+          `Kul Stock: ${totalQty} pcs`,
+          `Aaj Aaye (+): ${inToday} | Aaj Bike (-): ${outToday}`,
+          `Updated Till: ${db.lastUpdatedDate}`
+        ];
+        const net = {};
+        db.logs.forEach((l) => {
+          if (!String(l.time).startsWith(today)) return;
+          if (l.type !== 'IN' && l.type !== 'OUT' && l.type !== 'UNDO') return;
+          const k = `${l.brand} ${l.model} ${l.variant} (${l.color})`;
+          net[k] = net[k] || { inn: 0, out: 0 };
+          if (l.type === 'IN') net[k].inn += l.change;
+          if (l.type === 'OUT') net[k].out += Math.abs(l.change);
+          if (l.type === 'UNDO') { if (l.change > 0) net[k].out -= l.change; else net[k].inn += l.change; }
+        });
+        const soldL = Object.keys(net).filter((k) => net[k].out > 0).map((k) => `• ${k}: ${net[k].out}`);
+        const inL = Object.keys(net).filter((k) => net[k].inn > 0).map((k) => `• ${k}: ${net[k].inn}`);
+        if (soldL.length) lines.push('', '*Aaj Bike:*', ...soldL);
+        if (inL.length) lines.push('', '*Aaj Aaye:*', ...inL);
+        if (mismatches.length > 0) {
+          lines.push(`Tally Match Nahi (${mismatches.length}): ` + mismatches.map((x) => `${x.item.model} (${x.color})`).join(', '));
+        }
+        if (lowList.length > 0) {
+          lines.push(`Low Stock (${lowList.length}): ` + lowList.slice(0, 6).join(', '));
+        }
+        return lines.join('\n');
+      }
+
+      function sendWhatsAppSummary(mismatches = []) {
+        const text = buildWhatsAppText(mismatches);
+        const num = String(db.whatsappNumber || '917347342219').replace(/\D/g, '');
+        const url = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener');
+        showToast('WhatsApp summary ready!', 'success');
+      }
+
+      async function testGoogleSheetConnection(urlStr) {
+        const clean = (urlStr || '').trim();
+        if (!clean || !clean.startsWith('https://')) {
+          showToast('Sahi https:// /exec link daalo', 'error');
+          return false;
+        }
+        try {
+          const res = await fetch(`${clean}${clean.includes('?') ? '&' : '?'}action=ping`);
+          const data = await res.json();
+          if (data && data.ok) {
+            db.sheetUrl = clean;
+            saveState();
+            updateHeaderLock();
+            showToast('Google Sheet jud gaya!', 'success');
+            return true;
+          }
+          showToast('Sheet se sahi jawab nahi aaya', 'error');
+          return false;
+        } catch (err) {
+          showToast('Sheet link connect nahi ho paya (Demo Mode chal raha hai)', 'warn');
+          return false;
+        }
+      }
+
+      let ownerMonthOffset = 0;
+      function monthKey(off) {
+        const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      function buildMonthlyCard() {
+        const mk = monthKey(ownerMonthOffset);
+        const byModel = {}, byBrand = {};
+        let total = 0;
+        db.logs.forEach((l) => {
+          if (!String(l.time).startsWith(mk)) return;
+          let q = 0;
+          if (l.type === 'OUT') q = Math.abs(l.change);
+          else if (l.type === 'UNDO' && l.change > 0) q = -l.change;
+          else return;
+          const m = `${l.brand} ${l.model} ${l.variant}`;
+          byModel[m] = (byModel[m] || 0) + q;
+          byBrand[l.brand] = (byBrand[l.brand] || 0) + q;
+          total += q;
+        });
+        const top = Object.entries(byModel).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+        const brands = Object.entries(byBrand).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Mahine ki Bikri (${mk})</h3>
+              <div class="flex gap-1">
+                <button type="button" data-month="-1" class="mw-month px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">‹</button>
+                <button type="button" data-month="1" class="mw-month px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold" ${ownerMonthOffset >= 0 ? 'disabled' : ''}>›</button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600">Kul bike: <span class="font-extrabold text-slate-900">${total}</span> pcs</p>
+            ${brands.length ? `<div class="flex flex-wrap gap-1.5">${brands.map(([b, q]) => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold">${escapeHtml(b)}: ${q}</span>`).join('')}</div>` : '<p class="text-[11px] text-slate-400">Is mahine koi bikri nahi.</p>'}
+            ${top.length ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${top.map(([m, q], i) => `<div class="flex justify-between px-3 py-1.5 text-xs"><span>${i + 1}. ${escapeHtml(m)}</span><span class="font-bold">${q}</span></div>`).join('')}</div>` : ''}
+          </div>`;
+      }
+      function buildTallyHistoryCard() {
+        const rows = db.logs.filter((l) => l.type === 'TALLYDONE').slice(0, 15);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900">Tally History</h3>
+            ${rows.length ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${rows.map((l) => `<div class="px-3 py-1.5 text-xs flex justify-between gap-2"><span>${escapeHtml(String(l.time).slice(0, 16))} • ${escapeHtml(l.category)}${l.brand ? ' • ' + escapeHtml(l.brand) : ''}</span><span class="font-semibold ${/[1-9]\d* ✗/.test(l.note) ? 'text-rose-600' : 'text-emerald-600'}">${escapeHtml(l.note)}</span></div>`).join('')}</div>` : '<p class="text-[11px] text-slate-400">Abhi koi tally save nahi hui.</p>'}
+          </div>`;
+      }
+
+      // ---------------- OWNER PANEL ----------------
+      function renderOwner() {
+        if (!ownerUnlocked) {
+          viewOwner.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 max-w-sm mx-auto text-center space-y-4 shadow-2xs mt-4">
+              <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                <i data-lucide="lock" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Owner Section</h2>
+                <p class="text-xs text-slate-500 mt-1">4-Month Report, Model/Color jodne, Filter ON/OFF ya PIN badalne ke liye Owner PIN daalo.</p>
+              </div>
+              <form id="owner-pin-form" class="space-y-3">
+                <input id="owner-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Owner PIN likho..." class="w-full px-3.5 py-2.5 text-center text-base font-bold tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Unlock Owner Panel</button>
+              </form>
+            </div>
+          `;
+          viewOwner.querySelector('#owner-pin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const entered = viewOwner.querySelector('#owner-pin-input').value.trim();
+            if (!/^\d{4}$/.test(entered)) { showToast('Owner PIN 4 digit ka hai', 'error'); return; }
+            apiCall({ action: 'owner', ownerPin: entered }).then((r) => {
+              if (r && r.ok) {
+                ownerPin = entered;
+                ownerUnlocked = true;
+                updateHeaderLock();
+                renderOwner();
+                lucide.createIcons();
+                showToast('Owner panel unlock ho gaya', 'success');
+              } else {
+                showToast((r && r.error) || 'Owner PIN galat hai', 'error');
+              }
+            }).catch(() => showToast('Net problem, dobara try karo', 'error'));
+          });
+          return;
+        }
+
+        viewOwner.innerHTML = `
+          <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2 text-xs font-semibold text-emerald-900">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+              <span>Owner Mode Active (Rohit Saini)</span>
+            </div>
+            <button type="button" id="btn-lock-owner" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100">Lock Karo</button>
+          </div>
+
+          ${buildReportCard()}
+          ${buildImeiCard()}
+          ${buildMonthlyCard()}
+          ${buildTallyHistoryCard()}
+
+          <!-- 0. 4-Month Stock Report: Day-Wise & Model-Wise + Date Range (Owner Only) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="calendar-days" class="w-4 h-4 text-indigo-600"></i>
+                <span>4-Month Report (Sirf Owner)</span>
+              </h3>
+              <div class="inline-flex bg-slate-100 p-0.5 rounded-xl">
+                <button type="button" id="btn-mode-day" class="px-3 py-1 rounded-lg text-[11px] font-bold transition ${ownerReportMode === 'DAY' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">Date-Wise</button>
+                <button type="button" id="btn-mode-model" class="px-3 py-1 rounded-lg text-[11px] font-bold transition ${ownerReportMode === 'MODEL' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">Model-Wise</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Is Date Se (From)</label>
+                <input id="owner-from-date" type="date" min="${getDatePrefix(-120)}" max="${getDatePrefix(0)}" value="${escapeHtml(ownerFromDate)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Is Date Tak (To)</label>
+                <input id="owner-to-date" type="date" min="${getDatePrefix(-120)}" max="${getDatePrefix(0)}" value="${escapeHtml(ownerToDate)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" />
+              </div>
+            </div>
+
+            ${ownerReportMode === 'DAY' ? `
+              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                ${['ALL', 'IN', 'OUT', 'TALLY', 'ADD'].map((t) => `
+                  <button type="button" data-ownerlogfilter="${t}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                    ownerLogFilter === t ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }">${t}</button>
+                `).join('')}
+              </div>
+            ` : `
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Model Chuno:</label>
+                <select id="owner-model-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+                  ${db.stock.map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === ownerSelectedModelId ? 'selected' : ''}>${escapeHtml(m.category)} — ${escapeHtml(m.brand)} ${escapeHtml(m.model)} (${escapeHtml(m.variant)})${m.hidden ? ' [Hidden]' : ''} [Abhi: ${getModelTotal(m)}]</option>`).join('')}
+                </select>
+              </div>
+            `}
+
+            <div id="owner-day-summary"></div>
+          </div>
+
+          <!-- 3. Delete Model -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="trash-2" class="w-4 h-4 text-rose-600"></i>
+              <span>Model Hatao</span>
+            </h3>
+            <div class="flex gap-2">
+              <select id="del-model-select" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white min-w-0">
+                ${db.stock.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.category)} — ${escapeHtml(s.brand)} ${escapeHtml(s.model)} (${escapeHtml(s.variant)}) [Total: ${getModelTotal(s)}]</option>`).join('')}
+              </select>
+              <button type="button" id="btn-del-model" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0">Hatao</button>
+            </div>
+          </div>
+
+          <!-- 3b. Stock Export, A4 Print & 1-Tap WhatsApp (Owner Only) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="printer" class="w-4 h-4 text-indigo-600"></i>
+                  <span>A4 Print, Excel & WhatsApp Report</span>
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">A4 print, Excel (.csv) download, ya 1-tap WhatsApp summary bhejo.</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                <button type="button" id="btn-owner-wa" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  <span>WhatsApp</span>
+                </button>
+                <button type="button" id="btn-download-csv" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                  <span>Excel</span>
+                </button>
+                <button type="button" id="btn-print-a4" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
+                  <span>A4 Print</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <label class="text-[11px] font-semibold text-slate-600 shrink-0">WhatsApp No:</label>
+              <input id="owner-wa-number" type="tel" value="${escapeHtml(db.whatsappNumber)}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" />
+              <button type="button" id="btn-save-wa" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Save</button>
+            </div>
+          </div>
+
+          <!-- 3b2. Low Stock Alert & Google Sheet Sync -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i>
+                  <span>Low Stock Alert Limit</span>
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Isse kam ya barabar stock hone par "Low Stock" alert dikhega (0 = off).</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input id="owner-low-limit" type="number" min="0" max="50" value="${db.lowStockLimit}" class="w-16 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-center" />
+                <button type="button" id="btn-save-low-limit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Set</button>
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-slate-100">
+              <span class="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+                <i data-lucide="sheet" class="w-4 h-4 text-emerald-600"></i>
+                <span>Google Sheet se juda hai (sab phones par same stock)</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- 3c. Backdate Editing Toggle (Owner Only) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-600"></i>
+                <span>Backdate Editing</span>
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">${db.allowBackdate ? 'Abhi ON hai — 4 mahine tak kisi bhi pichli date me entry ho sakti hai.' : `Abhi OFF hai — staff sirf ${escapeHtml(db.lastUpdatedDate)} ke baad (max 7 din) ki dates edit kar sakta hai.`}</p>
+            </div>
+            <button type="button" id="btn-toggle-backdate" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+              db.allowBackdate
+                ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+            }">
+              ${db.allowBackdate ? 'ON (Band Karo)' : 'OFF (Chalu Karo)'}
+            </button>
+          </div>
+
+          <!-- 4. Filter Toggle -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
+                <span>Category / Brand Filter</span>
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">${db.showFilters ? 'Abhi chalu hai — Tally aur Aana-Jaana me filter dikh raha hai.' : 'Abhi band hai — bina filter ke poora stock ek saath dikhega.'}</p>
+            </div>
+            <button type="button" id="btn-toggle-filters" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+              db.showFilters
+                ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+            }">
+              ${db.showFilters ? 'ON (Band Karo)' : 'OFF (Chalu Karo)'}
+            </button>
+          </div>
+
+          <!-- 5. Change PIN & Reset Demo -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+              <h3 class="text-sm font-bold text-slate-900">Owner PIN Badlo</h3>
+              <form id="form-change-pin" class="flex gap-2">
+                <input id="new-pin-input" type="password" inputmode="numeric" minlength="4" maxlength="4" required placeholder="Naya Owner PIN (4 digit)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Save</button>
+              </form>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5 flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Shop (Staff) PIN Badlo</h3>
+                <p class="text-[11px] text-slate-500">App kholne wala PIN. Badalne ke baad staff ko naya PIN batao.</p>
+              </div>
+              <form id="form-change-shop-pin" class="flex gap-2">
+                <input id="new-shop-pin-input" type="password" inputmode="numeric" minlength="4" maxlength="4" required placeholder="Naya Shop PIN (4 digit)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Save</button>
+              </form>
+            </div>
+          </div>
+        `;
+
+        function renderOwnerDaySummary() {
+          const box = viewOwner.querySelector('#owner-day-summary');
+          if (!box) return;
+          const minDate4M = getDatePrefix(-120);
+          const minDate7D = getDatePrefix(-6);
+          const fromD = ownerFromDate <= ownerToDate ? ownerFromDate : ownerToDate;
+          const toD = ownerFromDate <= ownerToDate ? ownerToDate : ownerFromDate;
+          const badgeColors = {
+            IN: 'bg-emerald-100 text-emerald-700',
+            OUT: 'bg-rose-100 text-rose-700',
+            TALLY: 'bg-amber-100 text-amber-800',
+            ADD: 'bg-indigo-100 text-indigo-700',
+            DEL: 'bg-slate-200 text-slate-700',
+            ADDCAT: 'bg-purple-100 text-purple-700',
+            UNDO: 'bg-orange-100 text-orange-700',
+            TALLYDONE: 'bg-teal-100 text-teal-700'
+          };
+
+          let scopedLogs = [];
+          let modelColorChipsHtml = '';
+
+          if (ownerReportMode === 'DAY') {
+            scopedLogs = db.logs.filter((l) => {
+              const d = String(l.time).substring(0, 10);
+              return d >= fromD && d <= toD;
+            });
+          } else {
+            const target = db.stock.find((m) => m.id === ownerSelectedModelId) || db.stock[0];
+            if (target) {
+              ownerSelectedModelId = target.id;
+              const tk = modelKey(target.category, target.brand, target.model, target.variant);
+              scopedLogs = db.logs.filter((l) => {
+                const d = String(l.time).substring(0, 10);
+                if (d < fromD || d > toD) return false;
+                return modelKey(l.category, l.brand, l.model, l.variant) === tk;
+              });
+              modelColorChipsHtml = `
+                <div class="flex items-center gap-1.5 flex-wrap mb-3 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                  <span class="text-[11px] font-bold text-indigo-900 mr-1">Abhi Colors:</span>
+                  ${Object.entries(target.colors || {}).map(([c, q]) => `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold ${q < 0 ? 'text-rose-600' : 'text-slate-800'}">
+                      <span class="w-2.5 h-2.5 rounded-full border border-slate-300" style="background-color:${getColorHex(c)}"></span>
+                      <span>${escapeHtml(c)}: ${q}</span>
+                    </span>
+                  `).join('')}
+                </div>
+              `;
+            }
+          }
+
+          let inCount = 0;
+          let outCount = 0;
+          let net = 0;
+          scopedLogs.forEach((l) => {
+            if (l.type === 'IN' || l.type === 'ADD') inCount += Math.max(0, l.change);
+            if (l.type === 'OUT') outCount += Math.abs(l.change);
+            if (l.type === 'UNDO') { if (l.change > 0) outCount -= l.change; else inCount += l.change; }
+            net += Number(l.change || 0);
+          });
+          const filtered = ownerReportMode === 'DAY'
+            ? scopedLogs.filter((l) => ownerLogFilter === 'ALL' || l.type === ownerLogFilter)
+            : scopedLogs;
+
+          box.innerHTML = `
+            ${modelColorChipsHtml}
+            <div class="grid grid-cols-3 gap-2 mb-3">
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <p class="text-[10px] font-semibold text-emerald-700">Aaye (+ IN/Add)</p>
+                <p class="text-lg font-extrabold text-emerald-700">+${inCount}</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+                <p class="text-[10px] font-semibold text-rose-700">Bike (− OUT)</p>
+                <p class="text-lg font-extrabold text-rose-700">-${outCount}</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="text-[10px] font-semibold text-slate-600">Net Change</p>
+                <p class="text-lg font-extrabold ${net > 0 ? 'text-emerald-700' : net < 0 ? 'text-rose-700' : 'text-slate-800'}">${net > 0 ? '+' + net : net}</p>
+              </div>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto border border-slate-100 rounded-xl px-3">
+              ${filtered.length === 0 ? `<p class="text-xs text-slate-400 py-5 text-center">Is date range me koi entry nahi mili.</p>` : filtered.map((l) => {
+                const sign = l.change > 0 ? `+${l.change}` : `${l.change}`;
+                return `
+                  <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${badgeColors[l.type] || 'bg-slate-100 text-slate-700'}">${escapeHtml(l.type)}</span>
+                        <span class="font-bold text-slate-800 truncate">${escapeHtml(l.brand ? `${l.brand} ${l.model}` : l.category)}</span>
+                        ${l.variant ? `<span class="text-[10px] text-slate-500">${escapeHtml(l.variant)}</span>` : ''}
+                        ${l.color ? `<span class="text-[10px] text-indigo-600 font-semibold">• ${escapeHtml(l.color)}</span>` : ''}
+                      </div>
+                      <p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(l.time)} ${l.note ? `• ${escapeHtml(l.note)}` : ''}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <span class="font-extrabold ${l.change > 0 ? 'text-emerald-600' : l.change < 0 ? 'text-rose-600' : 'text-slate-600'}">${sign}</span>
+                      <span class="block text-[10px] text-slate-400">New: ${l.newQty}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        renderOwnerDaySummary();
+
+        viewOwner.querySelector('#btn-mode-day').addEventListener('click', () => {
+          ownerReportMode = 'DAY';
+          renderOwner();
+        });
+        viewOwner.querySelector('#btn-mode-model').addEventListener('click', () => {
+          ownerReportMode = 'MODEL';
+          renderOwner();
+        });
+
+        viewOwner.querySelector('#owner-from-date').addEventListener('change', (e) => {
+          ownerFromDate = e.target.value || getTodayPrefix();
+          renderOwnerDaySummary();
+        });
+        viewOwner.querySelector('#owner-to-date').addEventListener('change', (e) => {
+          ownerToDate = e.target.value || getTodayPrefix();
+          renderOwnerDaySummary();
+        });
+        const modelSelect = viewOwner.querySelector('#owner-model-select');
+        if (modelSelect) {
+          modelSelect.addEventListener('change', (e) => {
+            ownerSelectedModelId = e.target.value;
+            renderOwnerDaySummary();
+          });
+        }
+        viewOwner.querySelectorAll('[data-ownerlogfilter]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ownerLogFilter = btn.dataset.ownerlogfilter;
+            renderOwner();
+          });
+        });
+
+                viewOwner.querySelector('#btn-owner-wa').addEventListener('click', () => sendWhatsAppSummary([]));
+        viewOwner.querySelector('#btn-full-report').addEventListener('click', downloadFullReport);
+        viewOwner.querySelector('#btn-imei-search').addEventListener('click', () => runImeiSearch(viewOwner.querySelector('#imei-search').value));
+        viewOwner.querySelectorAll('.mw-month').forEach((b) => b.addEventListener('click', () => {
+          ownerMonthOffset = Math.min(0, ownerMonthOffset + Number(b.dataset.month));
+          renderOwner();
+          lucide.createIcons();
+        }));
+        viewOwner.querySelector('#btn-save-wa').addEventListener('click', () => {
+          const val = viewOwner.querySelector('#owner-wa-number').value.trim();
+          if (!val) return;
+          db.whatsappNumber = val;
+          saveState();
+          showToast('WhatsApp number save ho gaya!', 'success');
+        });
+        viewOwner.querySelector('#btn-save-low-limit').addEventListener('click', () => {
+          const v = Math.max(0, parseInt(viewOwner.querySelector('#owner-low-limit').value, 10) || 0);
+          db.lowStockLimit = v;
+          saveState();
+          renderAll();
+          showToast(v > 0 ? `Low Stock limit ${v} pcs set ho gayi` : 'Low Stock alert band ho gaya', 'success');
+        });
+        viewOwner.querySelector('#btn-print-a4').addEventListener('click', () => {
+          buildA4PrintSheet();
+          window.print();
+        });
+
+        viewOwner.querySelector('#btn-download-csv').addEventListener('click', () => {
+          downloadExcelCsv();
+        });
+
+        viewOwner.querySelector('#btn-toggle-backdate').addEventListener('click', () => {
+          db.allowBackdate = !db.allowBackdate;
+          saveState();
+          renderOwner();
+          showToast(db.allowBackdate ? 'Backdate editing chalu ho gayi' : 'Backdate editing band ho gayi (Sirf Aaj allowed)', 'info');
+        });
+
+        viewOwner.querySelector('#btn-toggle-filters').addEventListener('click', () => {
+          db.showFilters = !db.showFilters;
+          if (!db.showFilters) {
+            selectedCategory = 'ALL';
+            selectedBrand = 'ALL';
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+          }
+          saveState();
+          renderAll();
+          showToast(db.showFilters ? 'Filter chalu ho gaya' : 'Filter band ho gaya (Poora stock dikhega)', 'info');
+        });
+
+        viewOwner.querySelector('#btn-lock-owner').addEventListener('click', () => {
+          ownerUnlocked = false;
+          ownerPin = '';
+          updateHeaderLock();
+          renderOwner();
+          showToast('Owner panel lock ho gaya', 'info');
+        });
+
+        viewOwner.querySelector('#btn-del-model').addEventListener('click', () => {
+          const id = viewOwner.querySelector('#del-model-select').value;
+          const item = db.stock.find((s) => s.id === id);
+          if (!item) return;
+
+          openModal('Model Hataye?', (body) => {
+            body.innerHTML = `
+              <p class="text-xs text-slate-600">Kya aap sach me <span class="font-bold text-slate-900">${escapeHtml(item.brand)} ${escapeHtml(item.model)} (${escapeHtml(item.variant)})</span> ko uske saare colors ke saath hatana chahte ho?</p>
+              <div class="flex gap-2 pt-2">
+                <button type="button" id="m-cancel" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Nahi</button>
+                <button type="button" id="m-confirm" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Haan, Hatao</button>
+              </div>
+            `;
+            body.querySelector('#m-cancel').addEventListener('click', closeModal);
+            body.querySelector('#m-confirm').addEventListener('click', () => {
+              const total = getModelTotal(item);
+              db.stock = db.stock.filter((s) => s.id !== id);
+              db.logs.unshift({
+                time: nowTimestamp(),
+                type: 'DEL',
+                category: item.category,
+                brand: item.brand,
+                model: item.model,
+                variant: item.variant,
+                color: 'All Colors',
+                change: -total,
+                newQty: 0,
+                note: 'Owner deleted model'
+              });
+              saveState();
+              closeModal();
+              renderAll();
+              showToast(`${item.model} hata diya gaya`, 'info');
+            });
+          });
+        });
+
+        viewOwner.querySelector('#form-change-pin').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nextPin = viewOwner.querySelector('#new-pin-input').value.trim();
+          if (!/^\d{4}$/.test(nextPin)) {
+            showToast('PIN 4 digit ka rakho', 'error');
+            return;
+          }
+          apiCall({ action: 'setpin', which: 'owner', ownerPin: ownerPin, newPin: nextPin }).then((r) => {
+            if (r && r.ok) { ownerPin = nextPin; renderOwner(); lucide.createIcons(); showToast('Naya Owner PIN save ho gaya', 'success'); }
+            else showToast((r && r.error) || 'PIN save nahi hua', 'error');
+          }).catch(() => showToast('Net problem, dobara try karo', 'error'));
+        });
+        viewOwner.querySelector('#form-change-shop-pin').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nextPin = viewOwner.querySelector('#new-shop-pin-input').value.trim();
+          if (!/^\d{4}$/.test(nextPin)) {
+            showToast('PIN 4 digit ka rakho', 'error');
+            return;
+          }
+          apiCall({ action: 'setpin', which: 'shop', ownerPin: ownerPin, newPin: nextPin }).then((r) => {
+            if (r && r.ok) { shopPin = nextPin; sessionStorage.setItem('mwst_pin', nextPin); renderOwner(); lucide.createIcons(); showToast('Naya Shop PIN save ho gaya', 'success'); }
+            else showToast((r && r.error) || 'PIN save nahi hua', 'error');
+          }).catch(() => showToast('Net problem, dobara try karo', 'error'));
+        });
+
+      }
+
+      // Global Event Listeners
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-owner-header').addEventListener('click', () => {
+        activeTab = 'owner';
+        renderAll();
+      });
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        if (activeTab === 'tally') renderTally();
+        if (activeTab === 'inout') renderInOut();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderAll();
+      });
+
+      function renderAll() {
+        updateHeaderLock();
+        renderTabs();
+        renderCategoryPills();
+        renderBrandPills();
+        if (activeTab === 'tally') renderTally();
+        if (activeTab === 'inout') renderInOut();
+        if (activeTab === 'hidden') renderHidden();
+        if (activeTab === 'owner') renderOwner();
+        lucide.createIcons();
+      }
+
+      renderAll();
+      syncNow();
+    })();
+  </script>
+<script>
+(function () {
+  var dealer = location.pathname.indexOf('/dealer') > -1;
+  var st = document.createElement('style');
+  if (!dealer) st.textContent = '#btn-owner-header,[data-tab="owner"]{display:none!important}';
+  document.head.appendChild(st);
+  var sub = document.querySelector('header p.text-\\[11px\\]') ;
+  document.querySelectorAll('p').forEach(function (p) { if (p.textContent.trim() === 'Pratap Bazaar, Chheharta • Stock Tally') p.textContent = 'Pratap Bazaar, Chheharta • ' + (dealer ? 'Dealer' : 'Staff'); });
+})();
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{scope:'./'});</script>
+</body>
+</html>

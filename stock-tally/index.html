@@ -514,7 +514,7 @@
         clearTimeout(syncTimer);
         syncTimer = setTimeout(syncNow, 300);
       }
-      setInterval(() => { if (!document.hidden) syncNow(); }, 30000);
+      setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
 
       let db = loadState();
@@ -2765,6 +2765,16 @@
       syncNow();
     })();
   </script>
+<script>
+(function () {
+  var dealer = location.pathname.indexOf('/dealer') > -1;
+  var st = document.createElement('style');
+  if (!dealer) st.textContent = '#btn-owner-header,[data-tab="owner"]{display:none!important}';
+  document.head.appendChild(st);
+  var sub = document.querySelector('header p.text-\\[11px\\]') ;
+  document.querySelectorAll('p').forEach(function (p) { if (p.textContent.trim() === 'Pratap Bazaar, Chheharta • Stock Tally') p.textContent = 'Pratap Bazaar, Chheharta • ' + (dealer ? 'Dealer' : 'Staff'); });
+})();
+</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{scope:'./'});</script>
 </body>
 </html>
