@@ -96,6 +96,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <span id="mode-badge-text">Sync...</span>
         </span>
+        <button id="btn-dealer-sync" type="button" onclick="window.mwDealerSync && window.mwDealerSync()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">🔄 Sync</button>
         <button id="btn-owner-header" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
           <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400" id="header-lock-icon"></i>
           <span id="header-lock-label">Owner</span>
@@ -524,10 +525,18 @@
         es.onmessage = (ev) => {
           let msg = '';
           try { msg = JSON.parse(ev.data).message || ''; } catch (e) {}
-          if (msg !== DEVICE_ID) syncNow();
+          if (msg === DEVICE_ID) return;
+          syncNow();
         };
       } catch (e) {}
       setInterval(() => { if (!document.hidden) syncNow(); }, 60000);
+      window.mwDealerSync = function () {
+        showToast('Sab phones se data mangwa rahe hain...', 'info');
+        try { fetch(LIVE_TOPIC, { method: 'POST', body: 'SYNCREQ' }); } catch (e) {}
+        syncNow();
+        setTimeout(syncNow, 3000);
+        setTimeout(() => { syncNow(); showToast('Sync ho gaya ✔', 'success'); }, 6000);
+      };
       document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
 
       let db = loadState();
@@ -2782,7 +2791,7 @@
 (function () {
   var dealer = location.pathname.indexOf('/dealer') > -1;
   var st = document.createElement('style');
-  if (!dealer) st.textContent = '#btn-owner-header,[data-tab="owner"]{display:none!important}';
+  if (!dealer) st.textContent = '#btn-owner-header,#btn-dealer-sync,[data-tab="owner"]{display:none!important}';
   document.head.appendChild(st);
   var sub = document.querySelector('header p.text-\\[11px\\]') ;
   document.querySelectorAll('p').forEach(function (p) { if (p.textContent.trim() === 'Pratap Bazaar, Chheharta • Stock Tally') p.textContent = 'Pratap Bazaar, Chheharta • ' + (dealer ? 'Dealer' : 'Staff'); });
