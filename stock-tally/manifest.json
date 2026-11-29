@@ -1,0 +1,30 @@
+{
+ "id": "/app/stock-tally/",
+ "name": "MW Stock Tally",
+ "short_name": "Stock Tally",
+ "start_url": "/app/stock-tally/",
+ "scope": "/app/stock-tally/",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#0f172a",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
