@@ -1891,6 +1891,57 @@
         }
       }
 
+      function loadXlsx() {
+        return new Promise((res, rej) => {
+          if (window.XLSX) return res(window.XLSX);
+          const sc = document.createElement('script');
+          sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+          sc.onload = () => res(window.XLSX);
+          sc.onerror = rej;
+          document.head.appendChild(sc);
+        });
+      }
+      async function downloadFullReport() {
+        showToast('Latest data la rahe hain...', 'info');
+        try { await syncNow(); } catch (e) {}
+        let X;
+        try { X = await loadXlsx(); } catch (e) { downloadExcelCsv(); return; }
+        const sorted = [...db.stock].sort((a, b) => a.category.localeCompare(b.category) || a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model));
+        const stockRows = [['Category', 'Brand', 'Model', 'Variant', 'Color', 'Qty', 'Hidden']];
+        const modelRows = [['Category', 'Brand', 'Model', 'Variant', 'Colors', 'Total Qty']];
+        const catTot = {}, brandTot = {};
+        let grand = 0;
+        sorted.forEach((m) => {
+          const t = getModelTotal(m);
+          grand += t;
+          catTot[m.category] = (catTot[m.category] || 0) + t;
+          const bk = `${m.category}|${m.brand}`;
+          brandTot[bk] = (brandTot[bk] || 0) + t;
+          modelRows.push([m.category, m.brand, m.model, m.variant, Object.entries(m.colors || {}).map(([c, q]) => `${c}: ${q}`).join(' | '), t]);
+          Object.entries(m.colors || {}).forEach(([c, q]) => stockRows.push([m.category, m.brand, m.model, m.variant, c, Number(q || 0), m.hidden ? 'Haan' : '']));
+        });
+        modelRows.push(['', '', '', '', 'GRAND TOTAL', grand]);
+        const sumRows = [['Mobile World Stock Report', ''], ['Date', nowTimestamp()], ['Kul Stock (pcs)', grand], [], ['Category', 'Qty']];
+        Object.keys(catTot).sort().forEach((c) => sumRows.push([c, catTot[c]]));
+        sumRows.push([], ['Category', 'Brand', 'Qty']);
+        Object.keys(brandTot).sort().forEach((k) => { const [c, b] = k.split('|'); sumRows.push([c, b, brandTot[k]]); });
+        const logRows = [['Time', 'Type', 'Category', 'Brand', 'Model', 'Variant', 'Color', 'Change', 'New Qty', 'Note']];
+        db.logs.forEach((l) => logRows.push([l.time, l.type, l.category, l.brand, l.model, l.variant, l.color, Number(l.change || 0), Number(l.newQty || 0), l.note || '']));
+        const wb = X.utils.book_new();
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(sumRows), 'Summary');
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(modelRows), 'Model-wise');
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(stockRows), 'Color-wise');
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(logRows), 'Sabhi Entries');
+        X.writeFile(wb, `Mobile_World_Stock_Report_${getTodayPrefix()}.xlsx`);
+        showToast('Poori Stock Report download ho gayi!', 'success');
+      }
+      function buildReportCard() {
+        return `
+          <button type="button" id="btn-full-report" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-2xs">
+            <i data-lucide="download" class="w-4 h-4"></i><span>Poori Stock Report Download (Excel)</span>
+          </button>`;
+      }
+
       function buildImeiCard() {
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
@@ -2234,6 +2285,7 @@
             <button type="button" id="btn-lock-owner" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100">Lock Karo</button>
           </div>
 
+          ${buildReportCard()}
           ${buildImeiCard()}
           ${buildMonthlyCard()}
           ${buildTallyHistoryCard()}
@@ -2547,6 +2599,7 @@
         });
 
                 viewOwner.querySelector('#btn-owner-wa').addEventListener('click', () => sendWhatsAppSummary([]));
+        viewOwner.querySelector('#btn-full-report').addEventListener('click', downloadFullReport);
         viewOwner.querySelector('#btn-imei-search').addEventListener('click', () => runImeiSearch(viewOwner.querySelector('#imei-search').value));
         viewOwner.querySelectorAll('.mw-month').forEach((b) => b.addEventListener('click', () => {
           ownerMonthOffset = Math.min(0, ownerMonthOffset + Number(b.dataset.month));
