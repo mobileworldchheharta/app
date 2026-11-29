@@ -496,6 +496,7 @@
             db = applyDelta(lastSynced, pending);
             persistLocal();
             setSyncBadge('Synced ✓');
+            if (push) pingLive();
             const after = JSON.stringify(db.stock) + JSON.stringify(db.logs.length);
             if ((before !== after || push) && canAutoRender()) renderAll();
             else if (before !== after && activeTab !== 'owner') renderAll();
@@ -514,7 +515,19 @@
         clearTimeout(syncTimer);
         syncTimer = setTimeout(syncNow, 300);
       }
-      setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
+      const LIVE_TOPIC = 'https://ntfy.sh/mwst-ee9ef818ca9e7149a441';
+      const DEVICE_ID = localStorage.getItem('mwst_dev') || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+      localStorage.setItem('mwst_dev', DEVICE_ID);
+      function pingLive() { try { fetch(LIVE_TOPIC, { method: 'POST', body: DEVICE_ID }); } catch (e) {} }
+      try {
+        const es = new EventSource(LIVE_TOPIC + '/sse');
+        es.onmessage = (ev) => {
+          let msg = '';
+          try { msg = JSON.parse(ev.data).message || ''; } catch (e) {}
+          if (msg !== DEVICE_ID) syncNow();
+        };
+      } catch (e) {}
+      setInterval(() => { if (!document.hidden) syncNow(); }, 60000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
 
       let db = loadState();

@@ -690,7 +690,26 @@
         syncBusy = false;
       }
     }
-    setInterval(() => { if (!document.hidden) syncFromSheet(true); }, 15000);
+    // Live update: save hote hi baaki phones ko turant signal (sirf "update hua", koi data nahi)
+    const LIVE_TOPIC = 'https://ntfy.sh/mwbb-1c182e8b74077efea843';
+    const DEVICE_ID = localStorage.getItem('bb_dev') || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+    localStorage.setItem('bb_dev', DEVICE_ID);
+    let liveWaiting = false;
+    function pingLive() { try { fetch(LIVE_TOPIC, { method: 'POST', body: DEVICE_ID }); } catch (e) {} }
+    function startLive() {
+      try {
+        const es = new EventSource(LIVE_TOPIC + '/sse');
+        es.onmessage = (ev) => {
+          let msg = '';
+          try { msg = JSON.parse(ev.data).message || ''; } catch (e) {}
+          if (msg === DEVICE_ID) return;
+          if (uiBusy() || pendingPosts > 0) { liveWaiting = true; return; }
+          syncFromSheet(true);
+        };
+      } catch (e) {}
+    }
+    startLive();
+    setInterval(() => { if (!document.hidden && (liveWaiting || Date.now() % 60000 < 5000)) { liveWaiting = false; syncFromSheet(true); } }, 5000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromSheet(true); });
     window.addEventListener('focus', () => syncFromSheet(true));
 
@@ -707,6 +726,8 @@
         if (data && data.pinError) { pinFail(data); return; }
         if (data && !data.ok) {
           showToast('Sheet error: ' + (data.error || 'Unknown error'));
+        } else if (data && data.ok) {
+          pingLive();
         }
       } catch (err) {
         showToast('Sheet par save nahi ho paya (offline ya URL check karein)');
