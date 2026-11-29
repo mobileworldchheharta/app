@@ -887,7 +887,7 @@
       reader.onload = function (ev) {
         const img = new Image();
         img.onload = function () {
-          const maxDim = 900;
+          const maxDim = 1000;
           let w = img.width;
           let h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -904,7 +904,9 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          callback(canvas.toDataURL('image/jpeg', 0.78));
+          let q = 0.62, out = canvas.toDataURL('image/jpeg', q);
+          while (out.length > 200000 && q > 0.35) { q -= 0.08; out = canvas.toDataURL('image/jpeg', q); }
+          callback(out);
         };
         img.src = ev.target.result;
       };
@@ -1310,5 +1312,69 @@
     if (scriptUrl) syncFromSheet();
   </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){});}</script>
+
+<script>
+// In-app camera: photo inputs open the app's own camera, then normal compression runs.
+(function () {
+  let bypass = false;
+  function openCam(input) {
+    let stream = null;
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px';
+    ov.innerHTML = '<video playsinline muted autoplay style="width:100%;max-width:560px;max-height:70vh;border-radius:12px;background:#111"></video>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">' +
+      '<button data-a="shot" style="padding:14px 26px;border-radius:999px;background:#fff;color:#111;font-weight:700;font-size:16px;border:0">📸 Photo Lo</button>' +
+      '<button data-a="flip" style="padding:14px 18px;border-radius:999px;background:#334155;color:#fff;font-weight:700;border:0">🔄</button>' +
+      '<button data-a="gal" style="padding:14px 18px;border-radius:999px;background:#334155;color:#fff;font-weight:700;border:0">🖼 Gallery</button>' +
+      '<button data-a="close" style="padding:14px 18px;border-radius:999px;background:#e11d48;color:#fff;font-weight:700;border:0">✕</button></div>';
+    document.body.appendChild(ov);
+    const v = ov.querySelector('video');
+    let facing = 'environment';
+    const stop = () => { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; };
+    const close = () => { stop(); ov.remove(); };
+    const start = async () => {
+      stop();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false });
+        v.srcObject = stream;
+        await v.play();
+      } catch (e) {
+        close();
+        alert('Camera nahi khula. Phone ki setting mein camera permission do. Abhi gallery khul rahi hai.');
+        bypass = true; input.click(); bypass = false;
+      }
+    };
+    ov.addEventListener('click', (e) => {
+      const a = e.target.closest('button') && e.target.closest('button').dataset.a;
+      if (a === 'close') close();
+      if (a === 'flip') { facing = facing === 'environment' ? 'user' : 'environment'; start(); }
+      if (a === 'gal') { close(); bypass = true; input.click(); bypass = false; }
+      if (a === 'shot' && v.videoWidth) {
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0);
+        c.toBlob((blob) => {
+          close();
+          if (!blob) return;
+          const f = new File([blob], 'photo_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+          const dt = new DataTransfer();
+          dt.items.add(f);
+          input.files = dt.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }, 'image/jpeg', 0.9);
+      }
+    });
+    start();
+  }
+  document.addEventListener('click', (e) => {
+    const input = e.target.closest('input[type="file"]') || (e.target.closest('label') && e.target.closest('label').querySelector('input[type="file"]'));
+    if (!input || bypass) return;
+    if (!/image/.test(input.accept || '')) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    e.preventDefault();
+    openCam(input);
+  }, true);
+})();
+</script>
 </body>
 </html>
