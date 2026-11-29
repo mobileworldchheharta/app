@@ -1790,10 +1790,22 @@
               <label class="block text-xs font-semibold text-slate-700 mb-1">Note (Optional)</label>
               <input id="m-note" type="text" placeholder="Jaise: Doosri dukan se bika / Distributor bill" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">IMEI (Optional, ek se zyada ho to comma lagao)</label>
+              <div class="flex gap-2">
+                <input id="m-imei" type="text" inputmode="numeric" placeholder="15 digit IMEI" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                ${'BarcodeDetector' in window ? '<button type="button" id="m-scan" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">📷 Scan</button>' : ''}
+              </div>
+            </div>
             <button type="button" id="m-save" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Save Karo</button>
           `;
           let selectedCol = defaultCol;
           let selectedType = 'IN';
+          const scanBtn = body.querySelector('#m-scan');
+          if (scanBtn) scanBtn.addEventListener('click', () => scanImei((code) => {
+            const el = body.querySelector('#m-imei');
+            el.value = el.value.trim() ? el.value.trim() + ', ' + code : code;
+          }));
           const btnIn = body.querySelector('#m-type-in');
           const btnOut = body.querySelector('#m-type-out');
 
@@ -1821,7 +1833,13 @@
           });
           body.querySelector('#m-save').addEventListener('click', () => {
             const q = parseInt(body.querySelector('#m-qty').value, 10);
-            const note = body.querySelector('#m-note').value.trim();
+            let note = body.querySelector('#m-note').value.trim();
+            const imeis = (body.querySelector('#m-imei').value.match(/\d{14,16}/g) || []);
+            if (body.querySelector('#m-imei').value.trim() && !imeis.length) {
+              showToast('IMEI 15 digit ka hona chahiye', 'error');
+              return;
+            }
+            if (imeis.length) note = (note ? note + ' ' : '') + 'IMEI: ' + imeis.join(', ');
             if (!q || q < 1) {
               showToast('Sahi ginti likho', 'error');
               return;
@@ -1837,6 +1855,62 @@
             applyInOut(item, selectedCol, selectedType, q, note, chosenDate);
           });
         });
+      }
+
+      async function scanImei(onCode) {
+        let stream = null, stop = false;
+        const ov = document.createElement('div');
+        ov.className = 'fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center gap-3 p-4';
+        ov.innerHTML = `<video playsinline muted class="w-full max-w-md rounded-xl"></video>
+          <p class="text-white text-xs">Box/phone ka IMEI barcode camera ke saamne rakho</p>
+          <button type="button" class="px-5 py-2 rounded-xl bg-white text-slate-900 text-sm font-bold">Band Karo</button>`;
+        document.body.appendChild(ov);
+        const close = () => { stop = true; if (stream) stream.getTracks().forEach((t) => t.stop()); ov.remove(); };
+        ov.querySelector('button').addEventListener('click', close);
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          const v = ov.querySelector('video');
+          v.srcObject = stream;
+          await v.play();
+          const det = new BarcodeDetector();
+          const loop = async () => {
+            if (stop) return;
+            try {
+              const codes = await det.detect(v);
+              for (const c of codes) {
+                const m = String(c.rawValue || '').match(/\d{15}/);
+                if (m) { close(); onCode(m[0]); showToast('IMEI mil gaya: ' + m[0], 'success'); return; }
+              }
+            } catch (e) {}
+            setTimeout(loop, 250);
+          };
+          loop();
+        } catch (e) {
+          close();
+          showToast('Camera nahi khula. IMEI haath se likho.', 'error');
+        }
+      }
+
+      function buildImeiCard() {
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900">IMEI Dhoondo</h3>
+            <div class="flex gap-2">
+              <input id="imei-search" type="text" inputmode="numeric" placeholder="IMEI ya uske aakhri 4-6 digit" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              <button type="button" id="btn-imei-search" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Dhoondo</button>
+            </div>
+            <div id="imei-result"></div>
+          </div>`;
+      }
+      function runImeiSearch(q) {
+        q = String(q || '').replace(/\D/g, '');
+        const box = document.getElementById('imei-result');
+        if (!box) return;
+        if (q.length < 4) { box.innerHTML = '<p class="text-[11px] text-rose-600">Kam se kam 4 digit likho</p>'; return; }
+        const hits = db.logs.filter((l) => /IMEI:/.test(l.note || '') && String(l.note).replace(/[^\d,]/g, ' ').split(/[ ,]+/).some((x) => x.length >= 14 && x.endsWith(q) || x === q));
+        box.innerHTML = hits.length
+          ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${hits.map((l) => `<div class="px-3 py-1.5 text-xs"><span class="font-bold ${l.type === 'OUT' ? 'text-rose-600' : 'text-emerald-600'}">${escapeHtml(l.type)}</span> • ${escapeHtml(String(l.time).slice(0, 16))} • ${escapeHtml(l.brand)} ${escapeHtml(l.model)} ${escapeHtml(l.variant)} (${escapeHtml(l.color)})<br><span class="text-slate-500">${escapeHtml(l.note)}</span></div>`).join('')}</div>`
+          : '<p class="text-[11px] text-slate-500">Is IMEI ki koi entry nahi mili.</p>';
       }
 
       function buildA4PrintSheet() {
@@ -2160,6 +2234,7 @@
             <button type="button" id="btn-lock-owner" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100">Lock Karo</button>
           </div>
 
+          ${buildImeiCard()}
           ${buildMonthlyCard()}
           ${buildTallyHistoryCard()}
 
@@ -2472,6 +2547,7 @@
         });
 
                 viewOwner.querySelector('#btn-owner-wa').addEventListener('click', () => sendWhatsAppSummary([]));
+        viewOwner.querySelector('#btn-imei-search').addEventListener('click', () => runImeiSearch(viewOwner.querySelector('#imei-search').value));
         viewOwner.querySelectorAll('.mw-month').forEach((b) => b.addEventListener('click', () => {
           ownerMonthOffset = Math.min(0, ownerMonthOffset + Number(b.dataset.month));
           renderOwner();
