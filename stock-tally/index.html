@@ -430,7 +430,22 @@
       function askShopPin() {
         const p = (prompt('Stock App ka 4 digit PIN daalo') || '').trim();
         if (p) { shopPin = p; sessionStorage.setItem('mwst_pin', p); }
+        if (p && !staffName()) askStaffName();
         return Boolean(p);
+      }
+      function staffName() { return (localStorage.getItem('mwst_name') || '').trim(); }
+      function askStaffName() {
+        const n = (prompt('Aapka naam likho (har entry par dikhega)', staffName()) || '').trim();
+        if (n) localStorage.setItem('mwst_name', n.slice(0, 20));
+      }
+      function tagNewLogs() {
+        const n = staffName();
+        (db.logs || []).forEach((l) => {
+          if (!l.sid && !l._by) {
+            l._by = n || '-';
+            if (n) l.note = n + ': ' + (l.note || '');
+          }
+        });
       }
       async function apiCall(body) {
         const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: shopPin }, body)) });
@@ -494,6 +509,7 @@
         }
       }
       function saveState() {
+        tagNewLogs();
         persistLocal();
         clearTimeout(syncTimer);
         syncTimer = setTimeout(syncNow, 300);
@@ -997,6 +1013,10 @@
           showToast('Pehle kam se kam ek color check karo', 'warn');
           return;
         }
+        db.logs.unshift({
+          time: nowTimestamp(), type: 'TALLYDONE', category: selectedCategory === 'ALL' ? 'Sabhi' : selectedCategory, brand: selectedBrand === 'ALL' ? '' : selectedBrand,
+          model: 'Tally', variant: '', color: '', change: 0, newQty: 0, note: `${checkedCount} check, ${mismatches.length} ✗`
+        });
 
         catItems.forEach((item) => {
           Object.keys(item.colors || {}).forEach((col) => delete tallyDraft[`${item.id}::${col}`]);
@@ -1050,6 +1070,18 @@
         const bounds = getStaffDateBounds();
         const nextDayToLock = addDaysToDate(db.lastUpdatedDate, 1);
         const canAdvanceLock = nextDayToLock <= getTodayPrefix();
+
+        const tools = document.createElement('div');
+        tools.className = 'flex gap-2';
+        tools.innerHTML = `
+          <button type="button" id="btn-undo-last" class="flex-1 py-2 rounded-xl bg-white border border-rose-300 text-rose-700 text-xs font-bold">↩ Meri Aakhri Entry Undo</button>
+          <button type="button" id="btn-closing-wa" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Aaj ki Closing (WhatsApp)</button>
+          <button type="button" id="btn-my-name" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">👤 ${escapeHtml(staffName() || 'Naam')}</button>
+        `;
+        tools.querySelector('#btn-undo-last').addEventListener('click', undoLastEntry);
+        tools.querySelector('#btn-closing-wa').addEventListener('click', () => sendWhatsAppSummary([]));
+        tools.querySelector('#btn-my-name').addEventListener('click', () => { askStaffName(); renderAll(); });
+        viewInout.appendChild(tools);
 
         const banner = document.createElement('div');
         banner.className = 'bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2';
@@ -1202,6 +1234,33 @@
           card.querySelector('[data-act="pick-color"]').addEventListener('click', () => openCustomInOutModal(item, colorEntries[0] ? colorEntries[0][0] : 'Standard'));
           viewInout.appendChild(card);
         });
+      }
+
+      function undoLastEntry() {
+        const me = staffName() || '-';
+        const cutoff = Date.now() - 15 * 60 * 1000;
+        const undone = new Set(db.logs.filter((l) => l.type === 'UNDO').map((l) => String(l.note || '').split('#ref:')[1] || ''));
+        const last = db.logs.find((l) => {
+          if (l.type !== 'IN' && l.type !== 'OUT') return false;
+          const by = l._by || (String(l.note || '').split(':')[0]);
+          if (by !== me) return false;
+          const t = new Date(String(l.time).replace(' ', 'T')).getTime();
+          return t >= cutoff;
+        });
+        const ref = last ? `${last.time}|${last.model}|${last.color}|${last.change}` : '';
+        if (!last || undone.has(ref)) { showToast('15 minute ke andar aapki koi entry nahi mili', 'warn'); return; }
+        const item = db.stock.find((s) => s.category === last.category && s.brand === last.brand && s.model === last.model && s.variant === last.variant);
+        if (!item) { showToast('Model ab list mein nahi hai', 'error'); return; }
+        if (!confirm(`Undo karein? ${last.model} (${last.color}) ${last.change > 0 ? '+' + last.change : last.change}`)) return;
+        const newQty = Number(item.colors[last.color] || 0) - Number(last.change || 0);
+        item.colors[last.color] = newQty;
+        db.logs.unshift({
+          time: nowTimestamp(), type: 'UNDO', category: item.category, brand: item.brand, model: item.model, variant: item.variant,
+          color: last.color, change: -Number(last.change || 0), newQty, note: `Galat entry wapas #ref:${ref}`
+        });
+        saveState();
+        renderAll();
+        showToast('Entry undo ho gayi', 'success');
       }
 
       function applyInOut(item, colorName, type, qty, note, entryDate) {
@@ -1944,6 +2003,7 @@
           if (String(l.time).startsWith(today)) {
             if (l.type === 'IN' || l.type === 'ADD') inToday += Math.max(0, l.change);
             if (l.type === 'OUT') outToday += Math.abs(l.change);
+            if (l.type === 'UNDO') { if (l.change > 0) outToday -= l.change; else inToday += l.change; }
           }
         });
         const lines = [
@@ -1953,8 +2013,22 @@
           `Aaj Aaye (+): ${inToday} | Aaj Bike (-): ${outToday}`,
           `Updated Till: ${db.lastUpdatedDate}`
         ];
+        const net = {};
+        db.logs.forEach((l) => {
+          if (!String(l.time).startsWith(today)) return;
+          if (l.type !== 'IN' && l.type !== 'OUT' && l.type !== 'UNDO') return;
+          const k = `${l.brand} ${l.model} ${l.variant} (${l.color})`;
+          net[k] = net[k] || { inn: 0, out: 0 };
+          if (l.type === 'IN') net[k].inn += l.change;
+          if (l.type === 'OUT') net[k].out += Math.abs(l.change);
+          if (l.type === 'UNDO') { if (l.change > 0) net[k].out -= l.change; else net[k].inn += l.change; }
+        });
+        const soldL = Object.keys(net).filter((k) => net[k].out > 0).map((k) => `• ${k}: ${net[k].out}`);
+        const inL = Object.keys(net).filter((k) => net[k].inn > 0).map((k) => `• ${k}: ${net[k].inn}`);
+        if (soldL.length) lines.push('', '*Aaj Bike:*', ...soldL);
+        if (inL.length) lines.push('', '*Aaj Aaye:*', ...inL);
         if (mismatches.length > 0) {
-          lines.push(`Tally Farak (${mismatches.length}): ` + mismatches.map((x) => `${x.item.model} ${x.oldQty}->${x.newQty}`).join(', '));
+          lines.push(`Tally Match Nahi (${mismatches.length}): ` + mismatches.map((x) => `${x.item.model} (${x.color})`).join(', '));
         }
         if (lowList.length > 0) {
           lines.push(`Low Stock (${lowList.length}): ` + lowList.slice(0, 6).join(', '));
@@ -1992,6 +2066,51 @@
           showToast('Sheet link connect nahi ho paya (Demo Mode chal raha hai)', 'warn');
           return false;
         }
+      }
+
+      let ownerMonthOffset = 0;
+      function monthKey(off) {
+        const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      function buildMonthlyCard() {
+        const mk = monthKey(ownerMonthOffset);
+        const byModel = {}, byBrand = {};
+        let total = 0;
+        db.logs.forEach((l) => {
+          if (!String(l.time).startsWith(mk)) return;
+          let q = 0;
+          if (l.type === 'OUT') q = Math.abs(l.change);
+          else if (l.type === 'UNDO' && l.change > 0) q = -l.change;
+          else return;
+          const m = `${l.brand} ${l.model} ${l.variant}`;
+          byModel[m] = (byModel[m] || 0) + q;
+          byBrand[l.brand] = (byBrand[l.brand] || 0) + q;
+          total += q;
+        });
+        const top = Object.entries(byModel).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+        const brands = Object.entries(byBrand).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Mahine ki Bikri (${mk})</h3>
+              <div class="flex gap-1">
+                <button type="button" data-month="-1" class="mw-month px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">‹</button>
+                <button type="button" data-month="1" class="mw-month px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold" ${ownerMonthOffset >= 0 ? 'disabled' : ''}>›</button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600">Kul bike: <span class="font-extrabold text-slate-900">${total}</span> pcs</p>
+            ${brands.length ? `<div class="flex flex-wrap gap-1.5">${brands.map(([b, q]) => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold">${escapeHtml(b)}: ${q}</span>`).join('')}</div>` : '<p class="text-[11px] text-slate-400">Is mahine koi bikri nahi.</p>'}
+            ${top.length ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${top.map(([m, q], i) => `<div class="flex justify-between px-3 py-1.5 text-xs"><span>${i + 1}. ${escapeHtml(m)}</span><span class="font-bold">${q}</span></div>`).join('')}</div>` : ''}
+          </div>`;
+      }
+      function buildTallyHistoryCard() {
+        const rows = db.logs.filter((l) => l.type === 'TALLYDONE').slice(0, 15);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900">Tally History</h3>
+            ${rows.length ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${rows.map((l) => `<div class="px-3 py-1.5 text-xs flex justify-between gap-2"><span>${escapeHtml(String(l.time).slice(0, 16))} • ${escapeHtml(l.category)}${l.brand ? ' • ' + escapeHtml(l.brand) : ''}</span><span class="font-semibold ${/[1-9]\d* ✗/.test(l.note) ? 'text-rose-600' : 'text-emerald-600'}">${escapeHtml(l.note)}</span></div>`).join('')}</div>` : '<p class="text-[11px] text-slate-400">Abhi koi tally save nahi hui.</p>'}
+          </div>`;
       }
 
       // ---------------- OWNER PANEL ----------------
@@ -2040,6 +2159,9 @@
             </div>
             <button type="button" id="btn-lock-owner" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100">Lock Karo</button>
           </div>
+
+          ${buildMonthlyCard()}
+          ${buildTallyHistoryCard()}
 
           <!-- 0. 4-Month Stock Report: Day-Wise & Model-Wise + Date Range (Owner Only) -->
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
@@ -2225,7 +2347,9 @@
             TALLY: 'bg-amber-100 text-amber-800',
             ADD: 'bg-indigo-100 text-indigo-700',
             DEL: 'bg-slate-200 text-slate-700',
-            ADDCAT: 'bg-purple-100 text-purple-700'
+            ADDCAT: 'bg-purple-100 text-purple-700',
+            UNDO: 'bg-orange-100 text-orange-700',
+            TALLYDONE: 'bg-teal-100 text-teal-700'
           };
 
           let scopedLogs = [];
@@ -2266,6 +2390,7 @@
           scopedLogs.forEach((l) => {
             if (l.type === 'IN' || l.type === 'ADD') inCount += Math.max(0, l.change);
             if (l.type === 'OUT') outCount += Math.abs(l.change);
+            if (l.type === 'UNDO') { if (l.change > 0) outCount -= l.change; else inCount += l.change; }
             net += Number(l.change || 0);
           });
           const filtered = ownerReportMode === 'DAY'
@@ -2347,6 +2472,11 @@
         });
 
                 viewOwner.querySelector('#btn-owner-wa').addEventListener('click', () => sendWhatsAppSummary([]));
+        viewOwner.querySelectorAll('.mw-month').forEach((b) => b.addEventListener('click', () => {
+          ownerMonthOffset = Math.min(0, ownerMonthOffset + Number(b.dataset.month));
+          renderOwner();
+          lucide.createIcons();
+        }));
         viewOwner.querySelector('#btn-save-wa').addEventListener('click', () => {
           const val = viewOwner.querySelector('#owner-wa-number').value.trim();
           if (!val) return;
