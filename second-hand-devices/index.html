@@ -659,25 +659,44 @@
       }
     }
 
-    async function syncFromSheet() {
-      if (!scriptUrl) return;
+    let pendingPosts = 0, syncBusy = false;
+    function uiBusy() {
+      const ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
+      return Array.from(document.querySelectorAll('[id$="Modal"]')).some((m) => !m.classList.contains('hidden'));
+    }
+    async function syncFromSheet(silent) {
+      if (!scriptUrl || syncBusy) return;
+      if (silent && (pendingPosts > 0 || uiBusy() || !sessionStorage.getItem('bb_pin'))) return;
+      syncBusy = true;
       try {
         const res = await fetch(scriptUrl + (scriptUrl.indexOf('?') > -1 ? '&' : '?') + 'pin=' + encodeURIComponent(getPin()));
         const data = await res.json();
         if (data && data.pinError) { pinFail(data); return; }
         if (data && data.ok && Array.isArray(data.entries)) {
-          entries = data.entries;
-          saveEntries();
-          renderEntries();
-          showToast('Google Sheet se data sync ho gaya!');
+          if (silent && pendingPosts > 0) return;
+          const changed = JSON.stringify(data.entries) !== JSON.stringify(entries);
+          if (changed) {
+            entries = data.entries;
+            saveEntries();
+            if (!(silent && uiBusy())) renderEntries();
+          }
+          if (!silent) showToast('Google Sheet se data sync ho gaya!');
+          else if (changed) showToast('Naya data aa gaya ✔');
         }
       } catch (err) {
-        showToast('Sheet sync fail hua — local data dikh raha hai');
+        if (!silent) showToast('Sheet sync fail hua — local data dikh raha hai');
+      } finally {
+        syncBusy = false;
       }
     }
+    setInterval(() => { if (!document.hidden) syncFromSheet(true); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromSheet(true); });
+    window.addEventListener('focus', () => syncFromSheet(true));
 
     async function postToSheet(payload) {
       if (!scriptUrl) return;
+      pendingPosts++;
       try {
         const res = await fetch(scriptUrl, {
           method: 'POST',
@@ -691,6 +710,9 @@
         }
       } catch (err) {
         showToast('Sheet par save nahi ho paya (offline ya URL check karein)');
+      } finally {
+        pendingPosts = Math.max(0, pendingPosts - 1);
+        if (pendingPosts === 0) setTimeout(() => syncFromSheet(true), 1500);
       }
     }
 
