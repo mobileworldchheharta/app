@@ -1957,11 +1957,112 @@
         X.writeFile(wb, `Mobile_World_Stock_Report_${getTodayPrefix()}.xlsx`);
         showToast('Poori Stock Report download ho gayi!', 'success');
       }
+      async function downloadStockFormat() {
+        let X;
+        try { X = await loadXlsx(); } catch (e) { showToast('Excel library load nahi hui, net check karo', 'error'); return; }
+        const rows = [['Category', 'Brand', 'Model', 'Variant', 'Color', 'Qty']];
+        [...db.stock].sort((a, b) => a.category.localeCompare(b.category) || a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model)).forEach((m) => {
+          Object.entries(m.colors || {}).forEach(([c, q]) => rows.push([m.category, m.brand, m.model, m.variant || '', c, Number(q || 0)]));
+        });
+        const wb = X.utils.book_new();
+        const ws = X.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 18 }, { wch: 16 }, { wch: 26 }, { wch: 14 }, { wch: 14 }, { wch: 8 }];
+        X.utils.book_append_sheet(wb, ws, 'Stock');
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Categories', 'Brands']].concat(Array.from({ length: Math.max(db.categories.length, db.brands.length) }, (_, i) => [db.categories[i] || '', db.brands[i] || '']))), 'Lists');
+        X.writeFile(wb, `Mobile_World_Stock_Upload_${getTodayPrefix()}.xlsx`);
+        showToast('Abhi ka stock Excel mein aa gaya. Badal ke wapas Upload karo.', 'success');
+      }
+      async function uploadStockExcel(file) {
+        let X;
+        try { X = await loadXlsx(); } catch (e) { showToast('Excel library load nahi hui, net check karo', 'error'); return; }
+        try { await syncNow(); } catch (e) {}
+        const buf = await file.arrayBuffer();
+        const wb = X.read(buf, { type: 'array' });
+        const sh = wb.Sheets['Stock'] || wb.Sheets[wb.SheetNames.find((n) => n !== 'Kaise Bharein' && n !== 'Lists')];
+        if (!sh) { showToast('"Stock" sheet nahi mili', 'error'); return; }
+        const raw = X.utils.sheet_to_json(sh, { header: 1, defval: '' });
+        const head = (raw[0] || []).map((h) => String(h).trim().toLowerCase());
+        const ix = (n) => head.indexOf(n);
+        const ci = ix('category'), bi = ix('brand'), mi = ix('model'), vi = ix('variant'), coi = ix('color'), qi = ix('qty');
+        if (ci < 0 || bi < 0 || mi < 0 || qi < 0) { showToast('Columns Category, Brand, Model, Qty zaroori hain', 'error'); return; }
+        const examples = new Set(['Mobiles|Samsung|Galaxy A55 5G|8/128GB|Blue|4', 'Mobiles|Samsung|Galaxy A55 5G|8/128GB|Black|2', 'LED TV|LG|Smart HD LED|32"|Black|5']);
+        const target = {};
+        let bad = 0, lines = 0;
+        raw.slice(1).forEach((r) => {
+          const cat = String(r[ci] || '').trim(), br = String(r[bi] || '').trim(), mo = String(r[mi] || '').trim();
+          if (!cat && !br && !mo) return;
+          const va = vi >= 0 ? String(r[vi] || '').trim() : '';
+          const co = (coi >= 0 ? String(r[coi] || '').trim() : '') || 'Standard';
+          const q = parseInt(r[qi], 10);
+          if (!cat || !br || !mo || isNaN(q)) { bad++; return; }
+          if (examples.has([cat, br, mo, va, co, q].join('|'))) return;
+          const k = [cat, br, mo, va].join('|').toLowerCase();
+          target[k] = target[k] || { category: cat, brand: br, model: mo, variant: va, colors: {} };
+          target[k].colors[co] = (target[k].colors[co] || 0) + q;
+          lines++;
+        });
+        if (!lines) { showToast('Sheet mein koi sahi line nahi mili', 'error'); return; }
+        const zeroMissing = confirm(`${lines} lines mili${bad ? ', ' + bad + ' adhuri lines chhod di' : ''}.\n\nJo model/color sheet mein NAHI hain, unka stock 0 kar dein?\n\nOK = haan 0 karo, Cancel = unhe waise hi rehne do`);
+        const ts = nowTimestamp();
+        let changes = 0, added = 0;
+        const seen = new Set();
+        Object.values(target).forEach((t) => {
+          const k = [t.category, t.brand, t.model, t.variant].join('|').toLowerCase();
+          let item = db.stock.find((s) => [s.category, s.brand, s.model, s.variant || ''].join('|').toLowerCase() === k);
+          if (!item) {
+            item = { id: 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), category: t.category, brand: t.brand, model: t.model, variant: t.variant, colors: {} };
+            db.stock.push(item);
+            added++;
+          }
+          seen.add(item.id);
+          if (!db.categories.includes(t.category)) db.categories.push(t.category);
+          if (!db.brands.includes(t.brand)) db.brands.push(t.brand);
+          Object.entries(t.colors).forEach(([c, q]) => {
+            const old = Number(item.colors[c] || 0);
+            if (old !== q || !(c in item.colors)) {
+              item.colors[c] = q;
+              db.logs.unshift({ time: ts, type: 'UPLOAD', category: item.category, brand: item.brand, model: item.model, variant: item.variant, color: c, change: q - old, newQty: q, note: 'Excel upload' });
+              changes++;
+            }
+          });
+          if (zeroMissing) Object.keys(item.colors).forEach((c) => {
+            if (!(c in t.colors) && Number(item.colors[c] || 0) !== 0) {
+              const old = Number(item.colors[c] || 0);
+              item.colors[c] = 0;
+              db.logs.unshift({ time: ts, type: 'UPLOAD', category: item.category, brand: item.brand, model: item.model, variant: item.variant, color: c, change: -old, newQty: 0, note: 'Excel upload (sheet mein nahi)' });
+              changes++;
+            }
+          });
+        });
+        if (zeroMissing) db.stock.forEach((item) => {
+          if (seen.has(item.id)) return;
+          Object.keys(item.colors).forEach((c) => {
+            const old = Number(item.colors[c] || 0);
+            if (old !== 0) {
+              item.colors[c] = 0;
+              db.logs.unshift({ time: ts, type: 'UPLOAD', category: item.category, brand: item.brand, model: item.model, variant: item.variant, color: c, change: -old, newQty: 0, note: 'Excel upload (sheet mein nahi)' });
+              changes++;
+            }
+          });
+        });
+        saveState();
+        renderAll();
+        showToast(`Upload ho gaya ✔ ${added} naye model, ${changes} badlav. Staff app mein turant dikhega.`, 'success');
+      }
+
       function buildReportCard() {
         return `
           <button type="button" id="btn-full-report" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-2xs">
             <i data-lucide="download" class="w-4 h-4"></i><span>Poori Stock Report Download (Excel)</span>
-          </button>`;
+          </button>
+          <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-2xs space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900">Excel se Stock Update</h3>
+            <p class="text-[11px] text-slate-500">1) Abhi ka stock Excel mein lo, 2) usme Qty badlo ya naye model jodo, 3) wapas Upload karo. Staff app turant update ho jayega.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-stock-format" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">⬇ Excel Lo</button>
+              <label class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold text-center cursor-pointer">⬆ Excel Upload<input id="stock-upload-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" /></label>
+            </div>
+          </div>`;
       }
 
       function buildImeiCard() {
@@ -2498,7 +2599,8 @@
             DEL: 'bg-slate-200 text-slate-700',
             ADDCAT: 'bg-purple-100 text-purple-700',
             UNDO: 'bg-orange-100 text-orange-700',
-            TALLYDONE: 'bg-teal-100 text-teal-700'
+            TALLYDONE: 'bg-teal-100 text-teal-700',
+            UPLOAD: 'bg-sky-100 text-sky-700'
           };
 
           let scopedLogs = [];
@@ -2622,6 +2724,12 @@
 
                 viewOwner.querySelector('#btn-owner-wa').addEventListener('click', () => sendWhatsAppSummary([]));
         viewOwner.querySelector('#btn-full-report').addEventListener('click', downloadFullReport);
+        viewOwner.querySelector('#btn-stock-format').addEventListener('click', downloadStockFormat);
+        viewOwner.querySelector('#stock-upload-input').addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (f) uploadStockExcel(f);
+        });
         viewOwner.querySelector('#btn-imei-search').addEventListener('click', () => runImeiSearch(viewOwner.querySelector('#imei-search').value));
         viewOwner.querySelectorAll('.mw-month').forEach((b) => b.addEventListener('click', () => {
           ownerMonthOffset = Math.min(0, ownerMonthOffset + Number(b.dataset.month));
