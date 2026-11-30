@@ -163,7 +163,7 @@
         </button>
         <button id="btn-submit-tally" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition flex items-center gap-1.5">
           <i data-lucide="check-check" class="w-4 h-4"></i>
-          <span>Tally Save Karo</span>
+          <span>Submit Karo</span>
         </button>
       </div>
     </div>
@@ -1076,6 +1076,11 @@
           showToast('Pehle kam se kam ek color check karo', 'warn');
           return;
         }
+        const lockDay = getWorkDate();
+        if (!IS_DEALER) {
+          if (!confirm(`${lockDay} ka tally Submit karein?\nSubmit ke baad ${lockDay} aur usse pehle ki entries aap nahi badal paoge, sirf Owner badal sakta hai.`)) return;
+          if (!db.submittedTill || lockDay > db.submittedTill) db.submittedTill = lockDay;
+        }
         db.logs.unshift({
           time: nowTimestamp(), type: 'TALLYDONE', category: selectedCategory === 'ALL' ? 'Sabhi' : selectedCategory, brand: selectedBrand === 'ALL' ? '' : selectedBrand,
           model: 'Tally', variant: '', color: '', change: 0, newQty: 0, note: `${checkedCount} check, ${mismatches.length} ✗`
@@ -1166,17 +1171,9 @@
           <p class="text-xs font-bold text-slate-800 mb-2">📅 Entry kis din ki hai? <span class="${isPast ? 'text-rose-700' : 'text-indigo-700'}">${escapeHtml(wd)}</span></p>
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${chips}</div>
           ${isPast ? `<p class="text-[11px] font-bold text-rose-700 mt-2">Dhyan do: ab saari IN/OUT ${escapeHtml(prettyDay(wd))} (${escapeHtml(wd)}) ki date mein jayengi.</p>` : ''}
-          ${bounds.closed ? `<p class="text-xs font-bold text-slate-600 mt-2">🔒 Aaj submit ho chuka. Ab entry sirf Owner kar sakta hai.</p>` : (!IS_DEALER ? `<button type="button" id="btn-submit-day" class="w-full mt-2 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">📤 ${escapeHtml(prettyDay(wd))} (${escapeHtml(wd)}) ki entries Submit karo</button>` : '')}
+          ${bounds.closed ? `<p class="text-xs font-bold text-slate-600 mt-2">🔒 Aaj submit ho chuka. Ab entry sirf Owner kar sakta hai.</p>` : ''}
           ${IS_DEALER && db.submittedTill ? `<p class="text-[11px] text-slate-500 mt-2">Staff ne ${escapeHtml(db.submittedTill)} tak submit kiya hai. Aap koi bhi date badal sakte ho.</p>` : ''}
         `;
-        const subBtn = dateBar.querySelector('#btn-submit-day');
-        if (subBtn) subBtn.addEventListener('click', () => {
-          if (!confirm(`${wd} ki saari entries submit karein?\nSubmit ke baad ${wd} aur usse pehle ki entries aap nahi badal paoge, sirf Owner badal sakta hai.`)) return;
-          if (!db.submittedTill || wd > db.submittedTill) db.submittedTill = wd;
-          saveState();
-          renderAll();
-          showToast(`${wd} submit ho gaya 🔒`, 'success');
-        });
         dateBar.querySelectorAll('[data-wd]').forEach((b) => b.addEventListener('click', () => { setWorkDate(b.dataset.wd); renderAll(); }));
         viewInout.appendChild(dateBar);
 
