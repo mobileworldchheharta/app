@@ -918,7 +918,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[11px] font-bold uppercase tracking-wide text-indigo-600">${escapeHtml(item.brand)}</span>
                   <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${colorEntries.length} color${colorEntries.length === 1 ? '' : 's'}</span>
-                  ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold">Low Stock</span>` : ''}
+                  ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span title="Low Stock" class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-200"></span>` : ''}
                   ${anyMismatch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">Farak</span>` : allChecked ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">Sahi ✓</span>` : ''}
                 </div>
                 <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}</h3>
@@ -1258,7 +1258,7 @@
                   <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(item.category)}</span>
                   <span class="text-[11px] font-bold text-indigo-600">${escapeHtml(item.brand)}</span>
                   <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${colorEntries.length} color${colorEntries.length === 1 ? '' : 's'}</span>
-                  ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold">Low Stock</span>` : ''}
+                  ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span title="Low Stock" class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-200"></span>` : ''}
                   ${hasNeg ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">-ve</span>` : ''}
                 </div>
                 <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}</h3>
