@@ -642,14 +642,11 @@
         const q = searchQuery.trim().toLowerCase();
         const filtered = getScopeStock(cat, brand).filter((item) => {
           if (!q) return true;
-          const colorNames = Object.keys(item.colors || {}).join(' ').toLowerCase();
-          return (
-            item.brand.toLowerCase().includes(q) ||
-            item.model.toLowerCase().includes(q) ||
-            item.variant.toLowerCase().includes(q) ||
-            colorNames.includes(q) ||
-            item.category.toLowerCase().includes(q)
-          );
+          // Poora naam ek saath dhoondo: "infinix hot 60i 4/128" jaisa kuch bhi likho, har shabd kahin bhi mile to dikhao
+          const norm = (x) => String(x || '').toLowerCase().replace(/\s+/g, ' ');
+          const hay = norm([item.brand, item.model, item.variant, item.category, Object.keys(item.colors || {}).join(' ')].join(' '));
+          const hayTight = hay.replace(/[\s\-]/g, '');
+          return q.split(/\s+/).filter(Boolean).every((w) => hay.includes(w) || hayTight.includes(w.replace(/-/g, '')));
         });
         const finalFiltered = lowStockOnly
           ? filtered.filter((item) => {
@@ -675,8 +672,8 @@
 
       function renderCategoryPills() {
         categoryPills.innerHTML = '';
-        const cats = ['ALL', ...db.categories];
-        if (selectedCategory !== 'ALL' && !db.categories.includes(selectedCategory)) {
+        const cats = ['ALL', ...db.categories, ...Array.from(new Set(db.stock.filter((i) => !i.hidden).map((i) => i.category))).filter((c) => c && !db.categories.includes(c))];
+        if (selectedCategory !== 'ALL' && !cats.includes(selectedCategory)) {
           selectedCategory = 'ALL';
         }
 
