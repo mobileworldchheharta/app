@@ -1199,7 +1199,7 @@
             </div>
             <div class="${isOpen ? '' : 'hidden '}space-y-1.5 pt-2 border-t border-slate-100" data-io-rows>
               <div class="flex items-center justify-end gap-1.5 pb-1">
-                <button type="button" data-act="edit-colors" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">+ Color Update</button>
+                <button type="button" data-act="edit-colors" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">🎨 Color Baanto</button>
                 <button type="button" data-act="pick-color" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">+ / − Modal</button>
               </div>
             </div>
@@ -1661,7 +1661,7 @@
               <span>${escapeHtml(item.category)} • ${escapeHtml(item.variant)}</span>
               <span id="sc-total-badge" class="font-bold text-slate-900">Kul: ${originalTotal} pcs</span>
             </div>
-            <p class="text-[11px] text-slate-500">Yahan se staff naya color jod sakta hai ya maujooda stock ko alag-alag colors me baant sakta hai.</p>
+            <p class="text-[11px] text-slate-500">"Color baaki" ki Qty asli colors mein baanto. Kul ginti same rahi to ye bikri ya maal-aaya nahi ginega. "Color baaki" 0 hote hi hat jayega.</p>
             <datalist id="sc-color-suggestions">
               <option value="Black"></option>
               <option value="White"></option>
@@ -1743,7 +1743,10 @@
               newColors[cName] = (newColors[cName] || 0) + qVal;
             }
 
+            Object.keys(newColors).forEach((c) => { if (newColors[c] === 0 && /^color baaki$/i.test(c)) delete newColors[c]; });
             const oldColors = item.colors || {};
+            const newTotal = Object.values(newColors).reduce((s, q) => s + Number(q || 0), 0);
+            const isSplit = newTotal === originalTotal;
             const allKeys = new Set([...Object.keys(oldColors), ...Object.keys(newColors)]);
             allKeys.forEach((col) => {
               const oldQ = Number(oldColors[col] || 0);
@@ -1752,7 +1755,7 @@
                 const diff = newQ - oldQ;
                 db.logs.unshift({
                   time: nowTimestamp(),
-                  type: oldColors[col] === undefined ? 'ADD' : (diff > 0 ? 'IN' : 'OUT'),
+                  type: isSplit ? 'COLOR' : (oldColors[col] === undefined ? 'ADD' : (diff > 0 ? 'IN' : 'OUT')),
                   category: item.category,
                   brand: item.brand,
                   model: item.model,
@@ -1760,7 +1763,7 @@
                   color: col,
                   change: diff,
                   newQty: newQ,
-                  note: 'Staff color update'
+                  note: isSplit ? 'Color baanta (bikri nahi)' : 'Staff color update'
                 });
               }
             });
@@ -1769,7 +1772,7 @@
             saveState();
             closeModal();
             renderAll();
-            showToast(`${item.model} ke colors update ho gaye!`, 'success');
+            showToast(isSplit ? `${item.model}: colors baant diye, kul ${newTotal} pcs` : `${item.model} ke colors update ho gaye!`, 'success');
           });
         });
       }
@@ -2444,7 +2447,7 @@
 
             ${ownerReportMode === 'DAY' ? `
               <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                ${['ALL', 'IN', 'OUT', 'TALLY', 'ADD'].map((t) => `
+                ${['ALL', 'IN', 'OUT', 'TALLY', 'ADD', 'COLOR'].map((t) => `
                   <button type="button" data-ownerlogfilter="${t}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
                     ownerLogFilter === t ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }">${t}</button>
