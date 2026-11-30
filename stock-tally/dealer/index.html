@@ -2413,19 +2413,20 @@
 
       let ownerMonthOffset = 0;
       let ownerMonthBrand = '';
-      let ownerMonthRange = 1;
+      const _d10 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      let ownerSalesTo = _d10(new Date());
+      let ownerSalesFrom = ownerSalesTo.slice(0, 8) + '01';
       function monthKey(off) {
         const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       }
       function buildMonthlyCard() {
-        const mk = monthKey(ownerMonthOffset);
-        const mks = Array.from({ length: ownerMonthRange }, (_, k) => monthKey(ownerMonthOffset - k));
-        const label = ownerMonthRange > 1 ? `${mks[mks.length - 1]} se ${mk}` : mk;
+        if (ownerSalesFrom > ownerSalesTo) { const t = ownerSalesFrom; ownerSalesFrom = ownerSalesTo; ownerSalesTo = t; }
         const byModel = {}, byBrand = {}, brandModels = {};
         let total = 0;
         db.logs.forEach((l) => {
-          if (!mks.some((x) => String(l.time).startsWith(x))) return;
+          const ld = String(l.time).slice(0, 10);
+          if (ld < ownerSalesFrom || ld > ownerSalesTo) return;
           let q = 0;
           if (l.type === 'OUT') q = Math.abs(l.change);
           else if (l.type === 'UNDO' && l.change > 0) q = -l.change;
@@ -2448,16 +2449,10 @@
         const maxB = brands.length ? brands[0][1] : 1;
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-slate-900">${ownerMonthRange > 1 ? '3 Mahine ki Bikri' : 'Mahine ki Bikri'} <span class="text-[11px] text-slate-500 font-semibold">(${label})</span></h3>
-              <div class="flex gap-1">
-                <button type="button" data-month="-1" class="mw-month px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">‹</button>
-                <button type="button" data-month="1" class="mw-month px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold" ${ownerMonthOffset >= 0 ? 'disabled' : ''}>›</button>
-              </div>
-            </div>
-            <div class="flex gap-1.5">
-              <button type="button" data-mrange="1" class="mw-mrange flex-1 py-1.5 rounded-lg text-xs font-bold ${ownerMonthRange === 1 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">1 Mahina</button>
-              <button type="button" data-mrange="3" class="mw-mrange flex-1 py-1.5 rounded-lg text-xs font-bold ${ownerMonthRange === 3 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">Pichle 3 Mahine</button>
+            <h3 class="text-sm font-bold text-slate-900">Bikri Report</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Se (From)<input type="date" id="mw-sales-from" value="${ownerSalesFrom}" max="${_d10(new Date())}" class="mt-0.5 w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 normal-case" /></label>
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Tak (To)<input type="date" id="mw-sales-to" value="${ownerSalesTo}" max="${_d10(new Date())}" class="mt-0.5 w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 normal-case" /></label>
             </div>
             <p class="text-xs text-slate-600">Kul bike: <span class="font-extrabold text-slate-900">${total}</span> pcs</p>
             ${brands.length ? `
@@ -2486,7 +2481,7 @@
             </select>
             ${sel ? `<div class="flex justify-between px-3 py-2 rounded-xl bg-indigo-50 text-xs"><span class="font-bold text-indigo-800">${escapeHtml(sel)} kul bikri</span><span class="font-extrabold text-indigo-800">${byBrand[sel]} pcs</span></div>` : ''}
             ${list.length ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${list.map(([m, q], i) => `<div class="flex justify-between gap-2 px-3 py-1.5 text-xs"><span>${i + 1}. ${escapeHtml(m)}</span><span class="font-bold">${q}</span></div>`).join('')}</div>` : ''}
-            ` : '<p class="text-[11px] text-slate-400">Is mahine koi bikri nahi.</p>'}
+            ` : '<p class="text-[11px] text-slate-400">In dates mein koi bikri nahi.</p>'}
           </div>`;
       }
       function buildTallyHistoryCard() {
@@ -2888,20 +2883,20 @@
           if (f) uploadStockExcel(f);
         });
         viewOwner.querySelector('#btn-imei-search').addEventListener('click', () => runImeiSearch(viewOwner.querySelector('#imei-search').value));
-        viewOwner.querySelectorAll('.mw-mrange').forEach((b) => b.addEventListener('click', () => {
-          ownerMonthRange = Number(b.dataset.mrange) || 1; renderOwner(); lucide.createIcons();
-        }));
+        ['mw-sales-from', 'mw-sales-to'].forEach((id) => {
+          const el = viewOwner.querySelector('#' + id);
+          if (el) el.addEventListener('change', () => {
+            if (!el.value) return;
+            if (id === 'mw-sales-from') ownerSalesFrom = el.value; else ownerSalesTo = el.value;
+            renderOwner(); lucide.createIcons();
+          });
+        });
         viewOwner.querySelectorAll('.mw-mbrand').forEach((b) => b.addEventListener('click', () => {
           ownerMonthBrand = ownerMonthBrand === b.dataset.mbrand ? '' : b.dataset.mbrand;
           renderOwner(); lucide.createIcons();
         }));
         const mwSel = viewOwner.querySelector('#mw-month-brand');
         if (mwSel) mwSel.addEventListener('change', () => { ownerMonthBrand = mwSel.value; renderOwner(); lucide.createIcons(); });
-        viewOwner.querySelectorAll('.mw-month').forEach((b) => b.addEventListener('click', () => {
-          ownerMonthOffset = Math.min(0, ownerMonthOffset + Number(b.dataset.month));
-          renderOwner();
-          lucide.createIcons();
-        }));
         viewOwner.querySelector('#btn-save-wa').addEventListener('click', () => {
           const val = viewOwner.querySelector('#owner-wa-number').value.trim();
           if (!val) return;
