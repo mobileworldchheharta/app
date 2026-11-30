@@ -215,12 +215,17 @@
 
       function getStaffDateBounds() {
         const today = getTodayPrefix();
-        if (db.allowBackdate) {
-          return { min: getDatePrefix(-120), max: today, lockedTill: db.lastUpdatedDate };
+        if (IS_DEALER || db.allowBackdate) {
+          return { min: getDatePrefix(-120), max: today, lockedTill: db.submittedTill || '' };
         }
-        // Staff pichle 7 din (aaj samet) mein se koi bhi date chun sakta hai
-        return { min: getDatePrefix(-6), max: today, lockedTill: db.lastUpdatedDate };
+        // Staff: pichle 7 din, par jo din Submit ho chuka (submittedTill) wo band
+        let minAllowed = getDatePrefix(-6);
+        const sub = db.submittedTill || '';
+        if (sub && addDaysToDate(sub, 1) > minAllowed) minAllowed = addDaysToDate(sub, 1);
+        return { min: minAllowed, max: today, lockedTill: sub, closed: minAllowed > today };
       }
+      const IS_DEALER = location.pathname.indexOf('/dealer') > -1;
+      function isDaySubmitted(d) { return !IS_DEALER && Boolean(db.submittedTill) && d <= db.submittedTill; }
 
       // In/Out ki "Entry ki Date" — sab IN/OUT isi date mein jayengi
       function getWorkDate() {
@@ -370,7 +375,7 @@
 
       // ---------------- GOOGLE SHEET SYNC ----------------
       const API_URL = 'https://script.google.com/macros/s/AKfycbzDw7XMX7mnqMQ4TmPR17k3dhA7KvMt2ql4CfXSfQGJmfgsyhWgqiX_ncMc1E68Ag8zmg/exec';
-      const CFG_KEYS = ['showFilters', 'allowBackdate', 'lowStockLimit', 'whatsappNumber', 'lastUpdatedDate'];
+      const CFG_KEYS = ['showFilters', 'allowBackdate', 'lowStockLimit', 'whatsappNumber', 'lastUpdatedDate', 'submittedTill'];
       let lastSynced = null;
       try { lastSynced = JSON.parse(localStorage.getItem(STORAGE_KEY + '_base') || 'null'); } catch (e) {}
       let shopPin = sessionStorage.getItem('mwst_pin') || '';
@@ -1127,7 +1132,7 @@
 
         const bounds = getStaffDateBounds();
         const nextDayToLock = addDaysToDate(db.lastUpdatedDate, 1);
-        const canAdvanceLock = nextDayToLock <= getTodayPrefix();
+        const canAdvanceLock = false;
 
         const tools = document.createElement('div');
         tools.className = 'flex gap-2';
@@ -1151,11 +1156,27 @@
           if (d < bounds.min) break;
           chips += `<button type="button" data-wd="${d}" class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold ${d === wd ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${prettyDay(d)}</button>`;
         }
+        if (!IS_DEALER) {
+          for (let i = 0; i <= 3; i++) {
+            const d = getDatePrefix(-i);
+            if (isDaySubmitted(d)) chips += `<span class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-200 text-slate-400">🔒 ${prettyDay(d)}</span>`;
+          }
+        }
         dateBar.innerHTML = `
           <p class="text-xs font-bold text-slate-800 mb-2">📅 Entry kis din ki hai? <span class="${isPast ? 'text-rose-700' : 'text-indigo-700'}">${escapeHtml(wd)}</span></p>
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${chips}</div>
           ${isPast ? `<p class="text-[11px] font-bold text-rose-700 mt-2">Dhyan do: ab saari IN/OUT ${escapeHtml(prettyDay(wd))} (${escapeHtml(wd)}) ki date mein jayengi.</p>` : ''}
+          ${bounds.closed ? `<p class="text-xs font-bold text-slate-600 mt-2">🔒 Aaj submit ho chuka. Ab entry sirf Owner kar sakta hai.</p>` : (!IS_DEALER ? `<button type="button" id="btn-submit-day" class="w-full mt-2 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">📤 ${escapeHtml(prettyDay(wd))} (${escapeHtml(wd)}) ki entries Submit karo</button>` : '')}
+          ${IS_DEALER && db.submittedTill ? `<p class="text-[11px] text-slate-500 mt-2">Staff ne ${escapeHtml(db.submittedTill)} tak submit kiya hai. Aap koi bhi date badal sakte ho.</p>` : ''}
         `;
+        const subBtn = dateBar.querySelector('#btn-submit-day');
+        if (subBtn) subBtn.addEventListener('click', () => {
+          if (!confirm(`${wd} ki saari entries submit karein?\nSubmit ke baad ${wd} aur usse pehle ki entries aap nahi badal paoge, sirf Owner badal sakta hai.`)) return;
+          if (!db.submittedTill || wd > db.submittedTill) db.submittedTill = wd;
+          saveState();
+          renderAll();
+          showToast(`${wd} submit ho gaya 🔒`, 'success');
+        });
         dateBar.querySelectorAll('[data-wd]').forEach((b) => b.addEventListener('click', () => { setWorkDate(b.dataset.wd); renderAll(); }));
         viewInout.appendChild(dateBar);
 
@@ -1322,6 +1343,7 @@
           const t = l._at || new Date(String(l.time).replace(' ', 'T')).getTime();
           return t >= cutoff;
         });
+        if (last && isDaySubmitted(String(last.time).slice(0, 10))) { showToast('Ye din submit ho chuka — Undo sirf Owner kar sakta hai', 'error'); return; }
         const ref = last ? `${last.time}|${last.model}|${last.color}|${last.change}` : '';
         if (!last || undone.has(ref)) { showToast('15 minute ke andar aapki koi entry nahi mili', 'warn'); return; }
         const item = db.stock.find((s) => s.category === last.category && s.brand === last.brand && s.model === last.model && s.variant === last.variant);
@@ -1342,6 +1364,11 @@
         item = db.stock.find((s) => s.id === item.id) || item;
         const q = Math.abs(parseInt(qty, 10) || 0);
         if (!q) return;
+        const tgtDate = entryDate || getWorkDate();
+        if (isDaySubmitted(tgtDate) || getStaffDateBounds().closed) {
+          showToast(`${tgtDate} submit ho chuka hai — ab sirf Owner (Dealer app) badal sakta hai`, 'error');
+          return;
+        }
         const delta = type === 'IN' ? q : -q;
         const cur = Number(item.colors[colorName] || 0);
         const newQty = cur + delta;
