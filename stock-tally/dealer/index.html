@@ -438,12 +438,17 @@
         Object.keys(db).forEach((k) => { delete db[k]; });
         Object.assign(db, n);
       }
+      // Color update wali purani entries bikri/aamad nahi hain — unhe COLOR maano
+      function fixColorLogs(logs) {
+        (logs || []).forEach((l) => { if (l && (l.type === 'IN' || l.type === 'OUT' || l.type === 'ADD') && /color update/i.test(String(l.note || ''))) l.type = 'COLOR'; });
+        return logs;
+      }
       function fromServer(S) {
         const n = Object.assign({}, DEFAULT_DATA, S.config || {});
         n.categories = S.categories || [];
         n.brands = S.brands || [];
         n.stock = (S.stock || []).map((i) => ({ id: i.id, category: i.category, brand: i.brand, model: i.model, variant: i.variant, hidden: Boolean(i.hidden), colors: i.colors || {} }));
-        n.logs = S.logs || [];
+        n.logs = fixColorLogs(S.logs || []);
         n.sheetUrl = 'linked';
         return n;
       }
@@ -1773,7 +1778,7 @@
                 const diff = newQ - oldQ;
                 db.logs.unshift({
                   time: nowTimestamp(),
-                  type: isSplit ? 'COLOR' : (oldColors[col] === undefined ? 'ADD' : (diff > 0 ? 'IN' : 'OUT')),
+                  type: 'COLOR',
                   category: item.category,
                   brand: item.brand,
                   model: item.model,
@@ -1781,7 +1786,7 @@
                   color: col,
                   change: diff,
                   newQty: newQ,
-                  note: isSplit ? 'Color baanta (bikri nahi)' : 'Staff color update'
+                  note: isSplit ? 'Color baanta (bikri nahi)' : 'Color update (bikri nahi)'
                 });
               }
             });
@@ -2906,6 +2911,7 @@
       });
 
       function renderAll() {
+        fixColorLogs(db.logs);
         updateHeaderLock();
         renderTabs();
         renderCategoryPills();
