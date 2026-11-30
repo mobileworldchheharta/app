@@ -2412,13 +2412,14 @@
       }
 
       let ownerMonthOffset = 0;
+      let ownerMonthBrand = '';
       function monthKey(off) {
         const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       }
       function buildMonthlyCard() {
         const mk = monthKey(ownerMonthOffset);
-        const byModel = {}, byBrand = {};
+        const byModel = {}, byBrand = {}, brandModels = {};
         let total = 0;
         db.logs.forEach((l) => {
           if (!String(l.time).startsWith(mk)) return;
@@ -2426,15 +2427,24 @@
           if (l.type === 'OUT') q = Math.abs(l.change);
           else if (l.type === 'UNDO' && l.change > 0) q = -l.change;
           else return;
-          const m = `${l.brand} ${l.model} ${l.variant}`;
+          const b = l.brand || 'Other';
+          const m = `${b} ${l.model} ${l.variant}`.trim();
+          const mb = `${l.model} ${l.variant}`.trim();
           byModel[m] = (byModel[m] || 0) + q;
-          byBrand[l.brand] = (byBrand[l.brand] || 0) + q;
+          byBrand[b] = (byBrand[b] || 0) + q;
+          (brandModels[b] = brandModels[b] || {})[mb] = (brandModels[b][mb] || 0) + q;
           total += q;
         });
-        const top = Object.entries(byModel).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
         const brands = Object.entries(byBrand).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]);
+        if (ownerMonthBrand && !byBrand[ownerMonthBrand]) ownerMonthBrand = '';
+        const sel = ownerMonthBrand;
+        const list = sel
+          ? Object.entries(brandModels[sel] || {}).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1])
+          : Object.entries(byModel).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+        const pct = (q) => (total > 0 ? Math.round((q * 100) / total) : 0);
+        const maxB = brands.length ? brands[0][1] : 1;
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold text-slate-900">Mahine ki Bikri (${mk})</h3>
               <div class="flex gap-1">
@@ -2443,8 +2453,22 @@
               </div>
             </div>
             <p class="text-xs text-slate-600">Kul bike: <span class="font-extrabold text-slate-900">${total}</span> pcs</p>
-            ${brands.length ? `<div class="flex flex-wrap gap-1.5">${brands.map(([b, q]) => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold">${escapeHtml(b)}: ${q}</span>`).join('')}</div>` : '<p class="text-[11px] text-slate-400">Is mahine koi bikri nahi.</p>'}
-            ${top.length ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${top.map(([m, q], i) => `<div class="flex justify-between px-3 py-1.5 text-xs"><span>${i + 1}. ${escapeHtml(m)}</span><span class="font-bold">${q}</span></div>`).join('')}</div>` : ''}
+            ${brands.length ? `
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Brand-wise</p>
+              ${brands.map(([b, q]) => `
+                <button type="button" data-mbrand="${escapeHtml(b)}" class="mw-mbrand w-full text-left">
+                  <div class="flex justify-between text-xs"><span class="font-semibold ${sel === b ? 'text-indigo-700' : 'text-slate-800'}">${escapeHtml(b)}</span><span class="font-bold">${q} <span class="text-slate-400 font-semibold">(${pct(q)}%)</span></span></div>
+                  <div class="h-1.5 rounded-full bg-slate-100 mt-0.5"><div class="h-1.5 rounded-full ${sel === b ? 'bg-indigo-600' : 'bg-indigo-300'}" style="width:${Math.max(4, Math.round((q * 100) / maxB))}%"></div></div>
+                </button>`).join('')}
+            </div>
+            <select id="mw-month-brand" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+              <option value="">Sabhi Brands (Top 10 Models)</option>
+              ${brands.map(([b, q]) => `<option value="${escapeHtml(b)}" ${sel === b ? 'selected' : ''}>${escapeHtml(b)} (${q})</option>`).join('')}
+            </select>
+            ${sel ? `<div class="flex justify-between px-3 py-2 rounded-xl bg-indigo-50 text-xs"><span class="font-bold text-indigo-800">${escapeHtml(sel)} kul bikri</span><span class="font-extrabold text-indigo-800">${byBrand[sel]} pcs</span></div>` : ''}
+            ${list.length ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">${list.map(([m, q], i) => `<div class="flex justify-between gap-2 px-3 py-1.5 text-xs"><span>${i + 1}. ${escapeHtml(m)}</span><span class="font-bold">${q}</span></div>`).join('')}</div>` : ''}
+            ` : '<p class="text-[11px] text-slate-400">Is mahine koi bikri nahi.</p>'}
           </div>`;
       }
       function buildTallyHistoryCard() {
@@ -2846,6 +2870,12 @@
           if (f) uploadStockExcel(f);
         });
         viewOwner.querySelector('#btn-imei-search').addEventListener('click', () => runImeiSearch(viewOwner.querySelector('#imei-search').value));
+        viewOwner.querySelectorAll('.mw-mbrand').forEach((b) => b.addEventListener('click', () => {
+          ownerMonthBrand = ownerMonthBrand === b.dataset.mbrand ? '' : b.dataset.mbrand;
+          renderOwner(); lucide.createIcons();
+        }));
+        const mwSel = viewOwner.querySelector('#mw-month-brand');
+        if (mwSel) mwSel.addEventListener('change', () => { ownerMonthBrand = mwSel.value; renderOwner(); lucide.createIcons(); });
         viewOwner.querySelectorAll('.mw-month').forEach((b) => b.addEventListener('click', () => {
           ownerMonthOffset = Math.min(0, ownerMonthOffset + Number(b.dataset.month));
           renderOwner();
