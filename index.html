@@ -197,27 +197,6 @@
         <p class="tagline">Aapki apni mobile dukaan — har phone, best price, easy EMI</p>
       </header>
 
-      <!-- ===== Google Rating (ek baar) ===== -->
-      <section class="card" id="rate-card" hidden style="text-align:center">
-        <h2>⭐ Google pe rating dein</h2>
-        <p style="margin:6px 0 12px">Aapki 5 star rating se dukaan ko bahut madad milti hai 🙏</p>
-        <a class="btn btn-orange" id="rate-btn" href="https://search.google.com/local/writereview?placeid=ChIJWUe9wjRlGTkRNufJO95aopc" target="_blank" rel="noopener" style="display:block;width:100%;text-decoration:none">⭐⭐⭐⭐⭐ Rating Dein</a>
-      </section>
-      <script>
-        (function () {
-          var K = 'mw_google_rated', card = document.getElementById('rate-card');
-          if (!card) return;
-          try { if (localStorage.getItem(K)) { card.remove(); return; } } catch (e) {}
-          card.hidden = false;
-          function gone() { if (card.parentNode) card.remove(); }
-          document.getElementById('rate-btn').addEventListener('click', function () {
-            try { localStorage.setItem(K, '1'); } catch (e) {}
-            document.addEventListener('visibilitychange', function () { if (!document.hidden) gone(); });
-            window.addEventListener('focus', gone);
-            setTimeout(gone, 1500);
-          });
-        })();
-      </script>
 
 
 
@@ -310,6 +289,28 @@
         </div>
         <p class="credit">Mobile World, Chheharta — aapki apni dukaan ❤️</p>
       </footer>
+
+      <!-- ===== Google Rating (ek baar) ===== -->
+      <section class="card" id="rate-card" hidden style="text-align:center">
+        <h2>⭐ Google pe rating dein</h2>
+        <p style="margin:6px 0 12px">Aapki 5 star rating se dukaan ko bahut madad milti hai 🙏</p>
+        <a class="btn btn-orange" id="rate-btn" href="https://search.google.com/local/writereview?placeid=ChIJWUe9wjRlGTkRNufJO95aopc" target="_blank" rel="noopener" style="display:block;width:100%;text-decoration:none">⭐⭐⭐⭐⭐ Rating Dein</a>
+      </section>
+      <script>
+        (function () {
+          var K = 'mw_google_rated', card = document.getElementById('rate-card');
+          if (!card) return;
+          try { if (localStorage.getItem(K)) { card.remove(); return; } } catch (e) {}
+          card.hidden = false;
+          function gone() { if (card.parentNode) card.remove(); }
+          document.getElementById('rate-btn').addEventListener('click', function () {
+            try { localStorage.setItem(K, '1'); } catch (e) {}
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) gone(); });
+            window.addEventListener('focus', gone);
+            setTimeout(gone, 1500);
+          });
+        })();
+      </script>
 
     </div>
 
