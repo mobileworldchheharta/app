@@ -316,6 +316,12 @@
       DEFAULT_DATA.logs = [];
       delete DEFAULT_DATA.pin;
 
+      function fullName(it) {
+        const b = String(it.brand || '').trim(), m = String(it.model || '').trim(), v = String(it.variant || '').trim();
+        const head = (m.toLowerCase().startsWith(b.toLowerCase()) || /^2nd hand/i.test(m)) ? '' : b;
+        const body = /^\d+(\.\d+)?\s*("|inch)$/i.test(v) ? `${v} ${m}` : `${m} ${v}`;
+        return `${head} ${body}`.replace(/\s+/g, ' ').trim();
+      }
       function getModelTotal(item) {
         return Object.values(item.colors || {}).reduce((sum, q) => sum + Number(q || 0), 0);
       }
@@ -876,7 +882,7 @@
                   ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold">Low Stock</span>` : ''}
                   ${anyMismatch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">Farak</span>` : allChecked ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">Sahi ✓</span>` : ''}
                 </div>
-                <h3 class="text-sm font-bold text-slate-900 mt-0.5 truncate">${escapeHtml(item.model)}</h3>
+                <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}</h3>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <div class="text-right">
@@ -1186,7 +1192,7 @@
                   ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold">Low Stock</span>` : ''}
                   ${hasNeg ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">-ve</span>` : ''}
                 </div>
-                <h3 class="text-sm font-bold text-slate-900 mt-0.5 truncate">${escapeHtml(item.model)}</h3>
+                <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}</h3>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <div class="text-right">
@@ -2215,7 +2221,7 @@
                         <span class="text-[11px] font-bold text-indigo-600">${escapeHtml(m.brand)}</span>
                         <span class="text-[11px] text-slate-500">${escapeHtml(m.variant)}</span>
                       </div>
-                      <h3 class="text-sm font-bold text-slate-900 mt-0.5 truncate">${escapeHtml(m.model)}</h3>
+                      <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(m))}</h3>
                       <p class="text-[11px] text-slate-500 mt-0.5">Stock: <span class="font-bold">${tot}</span> • 4-month history saved</p>
                     </div>
                     <button type="button" data-unhide-id="${escapeHtml(m.id)}" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
