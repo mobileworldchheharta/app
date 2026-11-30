@@ -776,14 +776,16 @@
         if (db.lowStockLimit > 0 && (lowCount > 0 || lowStockOnly)) {
           const lowBtn = document.createElement('button');
           lowBtn.type = 'button';
+          lowBtn.title = 'Low Stock';
+          lowBtn.setAttribute('aria-label', 'Low Stock');
           lowBtn.className = `shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 ${
             lowStockOnly
-              ? 'bg-amber-500 text-slate-950 border-amber-500'
-              : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+              ? 'bg-rose-600 text-white border-rose-600'
+              : 'bg-rose-50 text-rose-600 border-rose-300 hover:bg-rose-100'
           }`;
           lowBtn.innerHTML = lowStockOnly
-            ? `<i data-lucide="x" class="w-3 h-3"></i><span>Sirf Low Stock dikh raha — hatao</span>`
-            : `<i data-lucide="alert-triangle" class="w-3 h-3"></i><span>Low Stock (${lowCount})</span>`;
+            ? `<i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i><i data-lucide="x" class="w-3 h-3"></i>`
+            : `<i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i><span>${lowCount}</span>`;
           lowBtn.addEventListener('click', () => {
             lowStockOnly = !lowStockOnly;
             renderAll();
@@ -1146,9 +1148,9 @@
         const tools = document.createElement('div');
         tools.className = 'flex gap-2';
         tools.innerHTML = `
-          <button type="button" id="btn-undo-last" class="flex-1 py-2 rounded-xl bg-white border border-rose-300 text-rose-700 text-xs font-bold">↩ Meri Aakhri Entry Undo</button>
-          <button type="button" id="btn-closing-wa" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Aaj ki Closing (WhatsApp)</button>
-          <button type="button" id="btn-my-name" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">👤 ${escapeHtml(staffName() || 'Naam')}</button>
+          <button type="button" id="btn-undo-last" title="Undo" aria-label="Undo" class="w-11 h-10 flex items-center justify-center rounded-xl bg-white border border-rose-300 text-rose-700"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+          <button type="button" id="btn-closing-wa" title="WhatsApp" aria-label="WhatsApp" class="w-11 h-10 flex items-center justify-center rounded-xl bg-[#25D366] text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43a9.4 9.4 0 0 1 9.43 9.44c0 5.2-4.23 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.72C5.8.72.7 5.8.7 12.06c0 2 .52 3.95 1.52 5.67L.6 23.5l5.9-1.55a11.3 11.3 0 0 0 5.54 1.41h.01c6.25 0 11.34-5.09 11.35-11.34 0-3.03-1.18-5.88-3.32-8.02z"/></svg></button>
+          <button type="button" id="btn-my-name" class="ml-auto px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">👤 ${escapeHtml(staffName() || 'Naam')}</button>
         `;
         tools.querySelector('#btn-undo-last').addEventListener('click', undoLastEntry);
         tools.querySelector('#btn-closing-wa').addEventListener('click', () => sendWhatsAppSummary([]));
