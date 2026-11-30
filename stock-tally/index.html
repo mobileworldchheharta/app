@@ -931,9 +931,9 @@
                   <span class="text-lg font-extrabold ${totalQty < 0 ? 'text-rose-600' : modelZero ? 'text-slate-400' : 'text-slate-800'}">${totalQty}</span>
                 </div>
                 ${modelZero ? `<button type="button" data-action="hide-model" title="Model Hide Karo" class="p-1.5 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-700 transition"><i data-lucide="eye-off" class="w-3.5 h-3.5"></i></button>` : ''}
-                <button type="button" data-action="all-ok" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                <button type="button" data-action="all-ok" title="Sahi" aria-label="Sahi" class="w-9 h-9 flex items-center justify-center rounded-lg text-lg font-extrabold transition ${
                   allChecked && !anyMismatch ? 'bg-emerald-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'
-                }">✓ Sahi</button>
+                }">✓</button>
                 <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
               </div>
             </div>
