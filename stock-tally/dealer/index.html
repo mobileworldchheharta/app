@@ -425,6 +425,19 @@
         n.logs = d.logs.concat(n.logs || []);
         return n;
       }
+      // Sync ke baad naya data purane objects mein hi bharo, taaki khule form (Color Baanto, In/Out) ka item hamesha live rahe
+      function adoptState(n) {
+        const old = {};
+        (db.stock || []).forEach((i) => { old[i.id] = i; });
+        n.stock = (n.stock || []).map((i) => {
+          const o = old[i.id];
+          if (!o) return i;
+          Object.keys(o).forEach((k) => { delete o[k]; });
+          return Object.assign(o, i);
+        });
+        Object.keys(db).forEach((k) => { delete db[k]; });
+        Object.assign(db, n);
+      }
       function fromServer(S) {
         const n = Object.assign({}, DEFAULT_DATA, S.config || {});
         n.categories = S.categories || [];
@@ -492,7 +505,7 @@
             if (data && data.ownerError) { ownerPin = ''; ownerUnlocked = false; }
             showToast((data && data.error) || 'Sheet me save nahi hua', 'error');
             if (push && lastSynced) {
-              db = applyDelta(lastSynced, diffState(sentSnap, db));
+              adoptState(applyDelta(lastSynced, diffState(sentSnap, db)));
               persistLocal();
               renderAll();
             }
@@ -500,7 +513,7 @@
           } else {
             const pending = diffState(sentSnap, db);
             lastSynced = fromServer(data.state);
-            db = applyDelta(lastSynced, pending);
+            adoptState(applyDelta(lastSynced, pending));
             persistLocal();
             setSyncBadge('Synced ✓');
             if (push) pingLive();
@@ -1751,7 +1764,7 @@
             Object.keys(newColors).forEach((c) => { if (newColors[c] === 0 && /^color baaki$/i.test(c)) delete newColors[c]; });
             const oldColors = item.colors || {};
             const newTotal = Object.values(newColors).reduce((s, q) => s + Number(q || 0), 0);
-            const isSplit = newTotal === originalTotal;
+            const isSplit = newTotal === Object.values(oldColors).reduce((t, q) => t + Number(q || 0), 0);
             const allKeys = new Set([...Object.keys(oldColors), ...Object.keys(newColors)]);
             allKeys.forEach((col) => {
               const oldQ = Number(oldColors[col] || 0);
