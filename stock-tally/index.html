@@ -2454,6 +2454,17 @@
             </div>
             <p class="text-xs text-slate-600">Kul bike: <span class="font-extrabold text-slate-900">${total}</span> pcs</p>
             ${brands.length ? `
+            ${(() => {
+              const pal = ['#4f46e5', '#e11d48', '#059669', '#f59e0b', '#0ea5e9', '#7c3aed', '#db2777', '#65a30d', '#ea580c', '#475569'];
+              let acc = 0;
+              const segs = brands.map(([bn, q], k) => { const st = acc; acc += (q * 100) / total; return `${pal[k % pal.length]} ${st.toFixed(2)}% ${acc.toFixed(2)}%`; });
+              return `<div class="flex items-center gap-4">
+                <div class="relative w-28 h-28 shrink-0 rounded-full" style="background:conic-gradient(${segs.join(',')})">
+                  <div class="absolute inset-[22%] rounded-full bg-white flex flex-col items-center justify-center"><span class="text-base font-extrabold text-slate-900 leading-none">${total}</span><span class="text-[9px] text-slate-500 font-semibold">pcs</span></div>
+                </div>
+                <div class="flex-1 space-y-1 min-w-0">${brands.map(([bn, q], k) => `<div class="flex items-center gap-1.5 text-[11px]"><span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${pal[k % pal.length]}"></span><span class="truncate font-semibold text-slate-700">${escapeHtml(bn)}</span><span class="ml-auto font-bold text-slate-900">${pct(q)}%</span></div>`).join('')}</div>
+              </div>`;
+            })()}
             <div class="space-y-1.5">
               <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Brand-wise</p>
               ${brands.map(([b, q]) => `
