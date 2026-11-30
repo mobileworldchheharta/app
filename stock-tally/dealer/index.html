@@ -215,7 +215,7 @@
 
       function getStaffDateBounds() {
         const today = getTodayPrefix();
-        if (IS_DEALER || db.allowBackdate) {
+        if (ownerOn() || db.allowBackdate) {
           return { min: getDatePrefix(-120), max: today, lockedTill: db.submittedTill || '' };
         }
         // Staff: pichle 7 din, par jo din Submit ho chuka (submittedTill) wo band
@@ -225,7 +225,9 @@
         return { min: minAllowed, max: today, lockedTill: sub, closed: minAllowed > today };
       }
       const IS_DEALER = location.pathname.indexOf('/dealer') > -1;
-      function isDaySubmitted(d) { return !IS_DEALER && Boolean(db.submittedTill) && d <= db.submittedTill; }
+      // Owner ki taakat sirf Dealer app + Owner PIN unlock ke baad
+      function ownerOn() { try { return IS_DEALER && ownerUnlocked; } catch (e) { return false; } }
+      function isDaySubmitted(d) { return !ownerOn() && Boolean(db.submittedTill) && d <= db.submittedTill; }
 
       // In/Out ki "Entry ki Date" — sab IN/OUT isi date mein jayengi
       function getWorkDate() {
@@ -378,8 +380,10 @@
       const CFG_KEYS = ['showFilters', 'allowBackdate', 'lowStockLimit', 'whatsappNumber', 'lastUpdatedDate', 'submittedTill'];
       let lastSynced = null;
       try { lastSynced = JSON.parse(localStorage.getItem(STORAGE_KEY + '_base') || 'null'); } catch (e) {}
-      let shopPin = sessionStorage.getItem('mwst_pin') || '';
-      let ownerPin = '';
+      // Dealer app: PIN sirf ek baar, phir isi phone par yaad (localStorage)
+      const PIN_STORE = location.pathname.indexOf('/dealer') > -1 ? localStorage : sessionStorage;
+      let shopPin = PIN_STORE.getItem('mwst_pin') || '';
+      let ownerPin = location.pathname.indexOf('/dealer') > -1 ? (localStorage.getItem('mwst_opin') || '') : '';
       let syncing = false, syncAgain = false, syncTimer = null;
 
       function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
@@ -473,8 +477,8 @@
       }
       function askShopPin() {
         const p = (prompt('Stock App ka 4 digit PIN daalo') || '').trim();
-        if (p) { shopPin = p; sessionStorage.setItem('mwst_pin', p); }
-        if (p && !staffName()) askStaffName();
+        if (p) { shopPin = p; PIN_STORE.setItem('mwst_pin', p); }
+        if (p && !staffName()) { if (IS_DEALER) localStorage.setItem('mwst_name', 'Owner'); else askStaffName(); }
         return Boolean(p);
       }
       function staffName() { return (localStorage.getItem('mwst_name') || '').trim(); }
@@ -520,13 +524,13 @@
           if (!data || !data.ok) {
             db.logs.forEach((l) => { delete l._sent; });
             if (data && data.pinError) {
-              shopPin = ''; sessionStorage.removeItem('mwst_pin');
+              shopPin = ''; PIN_STORE.removeItem('mwst_pin');
               alert((data.error || 'Galat PIN') + ' Dobara PIN daalo.');
               syncing = false;
               location.reload();
               return;
             }
-            if (data && data.ownerError) { ownerPin = ''; ownerUnlocked = false; }
+            if (data && data.ownerError) { ownerPin = ''; ownerUnlocked = false; try { localStorage.removeItem('mwst_opin'); } catch (e) {} }
             showToast((data && data.error) || 'Sheet me save nahi hua', 'error');
             if (push && lastSynced) {
               adoptState(applyDelta(lastSynced, diffState(sentSnap, db)));
@@ -588,7 +592,7 @@
       let selectedBrand = 'ALL';
       let searchQuery = '';
       let lowStockOnly = false;
-      let ownerUnlocked = false;
+      let ownerUnlocked = Boolean(ownerPin);
       let ownerReportMode = 'DAY';
       let ownerFromDate = getTodayPrefix();
       let ownerToDate = getTodayPrefix();
@@ -1077,7 +1081,7 @@
           return;
         }
         const lockDay = getWorkDate();
-        if (!IS_DEALER) {
+        if (!ownerOn()) {
           if (!confirm(`${lockDay} ka tally Submit karein?\nSubmit ke baad ${lockDay} aur usse pehle ki entries aap nahi badal paoge, sirf Owner badal sakta hai.`)) return;
           if (!db.submittedTill || lockDay > db.submittedTill) db.submittedTill = lockDay;
         }
@@ -1161,7 +1165,7 @@
           if (d < bounds.min) break;
           chips += `<button type="button" data-wd="${d}" class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold ${d === wd ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${prettyDay(d)}</button>`;
         }
-        if (!IS_DEALER) {
+        if (!ownerOn()) {
           for (let i = 0; i <= 3; i++) {
             const d = getDatePrefix(-i);
             if (isDaySubmitted(d)) chips += `<span class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-200 text-slate-400">🔒 ${prettyDay(d)}</span>`;
@@ -1172,7 +1176,7 @@
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${chips}</div>
           ${isPast ? `<p class="text-[11px] font-bold text-rose-700 mt-2">Dhyan do: ab saari IN/OUT ${escapeHtml(prettyDay(wd))} (${escapeHtml(wd)}) ki date mein jayengi.</p>` : ''}
           ${bounds.closed ? `<p class="text-xs font-bold text-slate-600 mt-2">🔒 Aaj submit ho chuka. Ab entry sirf Owner kar sakta hai.</p>` : ''}
-          ${IS_DEALER && db.submittedTill ? `<p class="text-[11px] text-slate-500 mt-2">Staff ne ${escapeHtml(db.submittedTill)} tak submit kiya hai. Aap koi bhi date badal sakte ho.</p>` : ''}
+          ${ownerOn() && db.submittedTill ? `<p class="text-[11px] text-slate-500 mt-2">Staff ne ${escapeHtml(db.submittedTill)} tak submit kiya hai. Aap koi bhi date badal sakte ho.</p>` : ''}
         `;
         dateBar.querySelectorAll('[data-wd]').forEach((b) => b.addEventListener('click', () => { setWorkDate(b.dataset.wd); renderAll(); }));
         viewInout.appendChild(dateBar);
@@ -2476,6 +2480,7 @@
               if (r && r.ok) {
                 ownerPin = entered;
                 ownerUnlocked = true;
+                if (IS_DEALER) { try { localStorage.setItem('mwst_opin', entered); } catch (e) {} }
                 updateHeaderLock();
                 renderOwner();
                 lucide.createIcons();
@@ -2891,6 +2896,7 @@
         viewOwner.querySelector('#btn-lock-owner').addEventListener('click', () => {
           ownerUnlocked = false;
           ownerPin = '';
+          try { localStorage.removeItem('mwst_opin'); } catch (e) {}
           updateHeaderLock();
           renderOwner();
           showToast('Owner panel lock ho gaya', 'info');
@@ -2941,7 +2947,7 @@
             return;
           }
           apiCall({ action: 'setpin', which: 'owner', ownerPin: ownerPin, newPin: nextPin }).then((r) => {
-            if (r && r.ok) { ownerPin = nextPin; renderOwner(); lucide.createIcons(); showToast('Naya Owner PIN save ho gaya', 'success'); }
+            if (r && r.ok) { ownerPin = nextPin; if (IS_DEALER) { try { localStorage.setItem('mwst_opin', nextPin); } catch (e) {} } renderOwner(); lucide.createIcons(); showToast('Naya Owner PIN save ho gaya', 'success'); }
             else showToast((r && r.error) || 'PIN save nahi hua', 'error');
           }).catch(() => showToast('Net problem, dobara try karo', 'error'));
         });
@@ -2953,7 +2959,7 @@
             return;
           }
           apiCall({ action: 'setpin', which: 'shop', ownerPin: ownerPin, newPin: nextPin }).then((r) => {
-            if (r && r.ok) { shopPin = nextPin; sessionStorage.setItem('mwst_pin', nextPin); renderOwner(); lucide.createIcons(); showToast('Naya Shop PIN save ho gaya', 'success'); }
+            if (r && r.ok) { shopPin = nextPin; PIN_STORE.setItem('mwst_pin', nextPin); renderOwner(); lucide.createIcons(); showToast('Naya Shop PIN save ho gaya', 'success'); }
             else showToast((r && r.error) || 'PIN save nahi hua', 'error');
           }).catch(() => showToast('Net problem, dobara try karo', 'error'));
         });
