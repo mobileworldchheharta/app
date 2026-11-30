@@ -218,11 +218,25 @@
         if (db.allowBackdate) {
           return { min: getDatePrefix(-120), max: today, lockedTill: db.lastUpdatedDate };
         }
-        const weekAgo = getDatePrefix(-6);
-        const nextUnfinished = addDaysToDate(db.lastUpdatedDate || today, 1);
-        let minAllowed = nextUnfinished > weekAgo ? nextUnfinished : weekAgo;
-        if (minAllowed > today) minAllowed = today;
-        return { min: minAllowed, max: today, lockedTill: db.lastUpdatedDate };
+        // Staff pichle 7 din (aaj samet) mein se koi bhi date chun sakta hai
+        return { min: getDatePrefix(-6), max: today, lockedTill: db.lastUpdatedDate };
+      }
+
+      // In/Out ki "Entry ki Date" — sab IN/OUT isi date mein jayengi
+      function getWorkDate() {
+        const b = getStaffDateBounds();
+        let d = '';
+        try { d = sessionStorage.getItem('mwst_workdate') || ''; } catch (e) {}
+        if (!d || d < b.min || d > b.max) d = b.max;
+        return d;
+      }
+      function setWorkDate(d) { try { sessionStorage.setItem('mwst_workdate', d); } catch (e) {} }
+      function prettyDay(d) {
+        const t = getTodayPrefix();
+        if (d === t) return 'Aaj';
+        if (d === getDatePrefix(-1)) return 'Kal';
+        const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return `${parseInt(d.slice(8), 10)} ${m[parseInt(d.slice(5, 7), 10) - 1]}`;
       }
 
       function nowTimestamp() {
@@ -1127,6 +1141,24 @@
         tools.querySelector('#btn-my-name').addEventListener('click', () => { askStaffName(); renderAll(); });
         viewInout.appendChild(tools);
 
+        const wd = getWorkDate();
+        const dateBar = document.createElement('div');
+        const isPast = wd !== getTodayPrefix();
+        dateBar.className = `rounded-xl p-3 border-2 ${isPast ? 'bg-rose-50 border-rose-400' : 'bg-white border-indigo-300'}`;
+        let chips = '';
+        for (let i = 0; i <= 6; i++) {
+          const d = getDatePrefix(-i);
+          if (d < bounds.min) break;
+          chips += `<button type="button" data-wd="${d}" class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold ${d === wd ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${prettyDay(d)}</button>`;
+        }
+        dateBar.innerHTML = `
+          <p class="text-xs font-bold text-slate-800 mb-2">📅 Entry kis din ki hai? <span class="${isPast ? 'text-rose-700' : 'text-indigo-700'}">${escapeHtml(wd)}</span></p>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${chips}</div>
+          ${isPast ? `<p class="text-[11px] font-bold text-rose-700 mt-2">Dhyan do: ab saari IN/OUT ${escapeHtml(prettyDay(wd))} (${escapeHtml(wd)}) ki date mein jayengi.</p>` : ''}
+        `;
+        dateBar.querySelectorAll('[data-wd]').forEach((b) => b.addEventListener('click', () => { setWorkDate(b.dataset.wd); renderAll(); }));
+        viewInout.appendChild(dateBar);
+
         const banner = document.createElement('div');
         banner.className = 'bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2';
         banner.innerHTML = `
@@ -1287,7 +1319,7 @@
           if (l.type !== 'IN' && l.type !== 'OUT') return false;
           const by = l._by || (String(l.note || '').split(':')[0]);
           if (by !== me) return false;
-          const t = new Date(String(l.time).replace(' ', 'T')).getTime();
+          const t = l._at || new Date(String(l.time).replace(' ', 'T')).getTime();
           return t >= cutoff;
         });
         const ref = last ? `${last.time}|${last.model}|${last.color}|${last.change}` : '';
@@ -1316,11 +1348,13 @@
         item.colors[colorName] = newQty;
         let ts = nowTimestamp();
         const bounds = getStaffDateBounds();
+        if (!entryDate) entryDate = getWorkDate();
         if (entryDate && entryDate >= bounds.min && entryDate <= bounds.max && entryDate < getTodayPrefix()) {
           ts = `${entryDate} ${ts.substring(11)}`;
         }
         db.logs.unshift({
           time: ts,
+          _at: Date.now(),
           type,
           category: item.category,
           brand: item.brand,
@@ -1832,7 +1866,7 @@
                 <label class="block text-xs font-semibold text-slate-700">Date (Updated till: ${escapeHtml(db.lastUpdatedDate)})</label>
                 <span class="text-[10px] font-bold ${db.allowBackdate ? 'text-emerald-600' : 'text-indigo-600'}">${db.allowBackdate ? 'Dealer Backdate ON' : 'Open: ' + getStaffDateBounds().min + ' → ' + getTodayPrefix()}</span>
               </div>
-              <input id="m-entry-date" type="date" min="${getStaffDateBounds().min}" max="${getStaffDateBounds().max}" value="${getTodayPrefix()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white" />
+              <input id="m-entry-date" type="date" min="${getStaffDateBounds().min}" max="${getStaffDateBounds().max}" value="${getWorkDate()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Note (Optional)</label>
