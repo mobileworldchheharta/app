@@ -2003,6 +2003,16 @@
         }
       }
 
+      function saveXlsx(X, wb, name) {
+        // Sahi MIME ke saath save, taaki phone pe Excel/Sheets se khule
+        const data = X.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 60000);
+      }
       function loadXlsx() {
         return new Promise((res, rej) => {
           if (window.XLSX) return res(window.XLSX);
@@ -2044,7 +2054,7 @@
         X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(modelRows), 'Model-wise');
         X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(stockRows), 'Color-wise');
         X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(logRows), 'Sabhi Entries');
-        X.writeFile(wb, `Mobile_World_Stock_Report_${getTodayPrefix()}.xlsx`);
+        saveXlsx(X, wb, `Mobile_World_Stock_Report_${getTodayPrefix()}.xlsx`);
         showToast('Poori Stock Report download ho gayi!', 'success');
       }
       async function downloadStockFormat() {
@@ -2059,7 +2069,7 @@
         ws['!cols'] = [{ wch: 18 }, { wch: 16 }, { wch: 26 }, { wch: 14 }, { wch: 14 }, { wch: 8 }, { wch: 22 }];
         X.utils.book_append_sheet(wb, ws, 'Stock');
         X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Categories', 'Brands']].concat(Array.from({ length: Math.max(db.categories.length, db.brands.length) }, (_, i) => [db.categories[i] || '', db.brands[i] || '']))), 'Lists');
-        X.writeFile(wb, `Mobile_World_Stock_Upload_${getTodayPrefix()}.xlsx`);
+        saveXlsx(X, wb, `Mobile_World_Stock_Upload_${getTodayPrefix()}.xlsx`);
         showToast('Abhi ka stock Excel mein aa gaya. Badal ke wapas Upload karo.', 'success');
       }
       async function uploadStockExcel(file) {
