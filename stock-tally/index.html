@@ -921,7 +921,7 @@
                   <span class="text-[11px] font-bold uppercase tracking-wide text-indigo-600">${escapeHtml(item.brand)}</span>
                   <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${colorEntries.length} color${colorEntries.length === 1 ? '' : 's'}</span>
                   ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span title="Low Stock" class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-200"></span>` : ''}
-                  ${anyMismatch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">Farak</span>` : allChecked ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">Sahi ✓</span>` : ''}
+                  ${anyMismatch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">Farak</span>` : allChecked ? `<span title="Sahi" class="inline-flex w-4 h-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">✓</span>` : ''}
                 </div>
                 <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}</h3>
               </div>
@@ -977,7 +977,7 @@
                     <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(col)}</span>
                     <span class="text-[11px] font-semibold ${sysQty < 0 ? 'text-rose-600' : 'text-slate-500'}">(Sys: ${sysQty})</span>
                   </div>
-                  ${isMismatch ? `<span class="text-[10px] font-bold text-rose-600">Match nahi ✗</span>` : isChecked ? `<span class="text-[10px] font-bold text-emerald-600">Sahi ✓</span>` : ''}
+                  ${isMismatch ? `<span class="text-[10px] font-bold text-rose-600">Match nahi ✗</span>` : isChecked ? `<span title="Sahi" class="text-sm font-extrabold text-emerald-600">✓</span>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
