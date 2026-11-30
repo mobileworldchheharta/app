@@ -2026,7 +2026,7 @@
           lines++;
         });
         if (!lines) { showToast('Sheet mein koi sahi line nahi mili', 'error'); return; }
-        const zeroMissing = relative ? false : confirm(`${lines} lines mili${bad ? ', ' + bad + ' adhuri lines chhod di' : ''}.\n\nJo model/color sheet mein NAHI hain, unka stock 0 kar dein?\n\nOK = haan 0 karo, Cancel = unhe waise hi rehne do`);
+        const zeroMissing = relative ? false : confirm(`${lines} lines mili${bad ? ', ' + bad + ' adhuri lines chhod di' : ''}.\n\nSheet wale models ke purane colors hata kar sheet ke colors lagenge.\n\nJo MODEL sheet mein bilkul NAHI hain, unka stock 0 kar dein?\n\nOK = haan 0 karo, Cancel = unhe waise hi rehne do`);
         const ts = nowTimestamp();
         let changes = 0, added = 0;
         const seen = new Set();
@@ -2051,7 +2051,8 @@
               changes++;
             }
           });
-          if (zeroMissing) Object.keys(item.colors).forEach((c) => {
+          // Sheet wale model ke jo colors sheet mein nahi, wo 0 (sheet hi final) — sirf normal upload mein
+          if (!relative) Object.keys(item.colors).forEach((c) => {
             if (!(c in t.colors) && Number(item.colors[c] || 0) !== 0) {
               const old = Number(item.colors[c] || 0);
               item.colors[c] = 0;
