@@ -1289,6 +1289,7 @@
       }
 
       function applyInOut(item, colorName, type, qty, note, entryDate) {
+        item = db.stock.find((s) => s.id === item.id) || item;
         const q = Math.abs(parseInt(qty, 10) || 0);
         if (!q) return;
         const delta = type === 'IN' ? q : -q;
@@ -1731,6 +1732,7 @@
           });
 
           body.querySelector('#sc-save').addEventListener('click', () => {
+            item = db.stock.find((s) => s.id === item.id) || item;
             const newColors = {};
             for (const r of rows) {
               const cName = (r.color || '').trim();
