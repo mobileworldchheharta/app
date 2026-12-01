@@ -699,6 +699,25 @@
           .replace(/"/g, '&quot;');
       }
 
+      const catTap = { cat: '', n: 0, t: 0 };
+      function renameCategory(oldName) {
+        if (!ownerOn()) { showToast('Category ka naam sirf Owner badal sakta hai', 'error'); return; }
+        const nn = (prompt(`"${oldName}" ka naya naam likho`, oldName) || '').trim();
+        if (!nn || nn === oldName) return;
+        const clash = db.categories.find((c) => c !== oldName && c.toLowerCase() === nn.toLowerCase())
+          || db.stock.find((i) => i.category !== oldName && String(i.category || '').toLowerCase() === nn.toLowerCase());
+        if (clash) { showToast(`"${nn}" naam ki category pehle se hai`, 'error'); return; }
+        const ix = db.categories.indexOf(oldName);
+        if (ix >= 0) db.categories[ix] = nn; else db.categories.push(nn);
+        let n = 0;
+        db.stock.forEach((i) => { if (i.category === oldName) { i.category = nn; n += 1; } });
+        db.logs.unshift({ time: nowTimestamp(), type: 'ADDCAT', category: nn, brand: '', model: '', variant: '', color: '', change: 0, newQty: 0, note: `Category naam badla: ${oldName} → ${nn}` });
+        if (selectedCategory === oldName) selectedCategory = nn;
+        saveState();
+        renderAll();
+        showToast(`"${oldName}" ab "${nn}" hai (${n} model)`, 'success');
+      }
+
       function renderCategoryPills() {
         categoryPills.innerHTML = '';
         const cats = ['ALL', ...db.categories, ...Array.from(new Set(db.stock.filter((i) => !i.hidden).map((i) => i.category))).filter((c) => c && !db.categories.includes(c))];
@@ -722,6 +741,10 @@
             isActive ? 'bg-indigo-500 text-white' : 'bg-slate-200 text-slate-600'
           }">${count}</span>`;
           btn.addEventListener('click', () => {
+            const now = Date.now();
+            if (cat !== 'ALL' && catTap.cat === cat && now - catTap.t < 700) catTap.n += 1; else catTap.n = 1;
+            catTap.cat = cat; catTap.t = now;
+            if (cat !== 'ALL' && catTap.n >= 3) { catTap.n = 0; renameCategory(cat); return; }
             selectedCategory = cat;
             selectedBrand = 'ALL';
             renderAll();
