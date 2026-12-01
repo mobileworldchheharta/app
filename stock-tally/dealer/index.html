@@ -760,6 +760,31 @@
         categoryPills.appendChild(addCatBtn);
       }
 
+      const brTap = { br: '', n: 0, t: 0 };
+      function renameBrand(oldName) {
+        if (!ownerOn()) { showToast('Brand ka naam sirf Owner badal sakta hai', 'error'); return; }
+        const cat = selectedCategory;
+        const where = cat === 'ALL' ? 'sabhi categories' : `"${cat}"`;
+        const nn = (prompt(`${where} mein "${oldName}" ka naya naam likho`, oldName) || '').trim();
+        if (!nn || nn === oldName) return;
+        const inScope = (i) => i.brand === oldName && (cat === 'ALL' || i.category === cat);
+        const k = (i, b) => [i.category, b, i.model, i.variant].map((x) => String(x || '').toLowerCase()).join('|');
+        const existing = new Set(db.stock.filter((i) => !inScope(i)).map((i) => k(i, i.brand)));
+        const clash = db.stock.find((i) => inScope(i) && existing.has(k(i, nn)));
+        if (clash) { showToast(`"${nn}" mein "${clash.model} ${clash.variant || ''}" pehle se hai, naam nahi badla`, 'error'); return; }
+        const same = db.brands.find((b) => b.toLowerCase() === nn.toLowerCase());
+        const finalName = same || nn;
+        let n = 0;
+        db.stock.forEach((i) => { if (inScope(i)) { i.brand = finalName; n += 1; } });
+        if (!db.brands.includes(finalName)) { db.brands.push(finalName); db.brands.sort((a, b) => a.localeCompare(b)); }
+        if (!db.stock.some((i) => i.brand === oldName)) db.brands = db.brands.filter((b) => b !== oldName);
+        db.logs.unshift({ time: nowTimestamp(), type: 'ADDCAT', category: cat === 'ALL' ? 'Sabhi' : cat, brand: finalName, model: '', variant: '', color: '', change: 0, newQty: 0, note: `Brand naam badla: ${oldName} → ${finalName}` });
+        if (selectedBrand === oldName) selectedBrand = finalName;
+        saveState();
+        renderAll();
+        showToast(`"${oldName}" ab "${finalName}" hai (${n} model)`, 'success');
+      }
+
       function renderBrandPills() {
         brandPills.innerHTML = '';
         const catItems = getScopeStock(selectedCategory, 'ALL');
@@ -787,6 +812,10 @@
             isActive ? 'text-slate-300' : 'text-slate-400'
           }">(${count})</span>`;
           btn.addEventListener('click', () => {
+            const now = Date.now();
+            if (br !== 'ALL' && brTap.br === br && now - brTap.t < 700) brTap.n += 1; else brTap.n = 1;
+            brTap.br = br; brTap.t = now;
+            if (br !== 'ALL' && brTap.n >= 3) { brTap.n = 0; renameBrand(br); return; }
             selectedBrand = br;
             renderAll();
           });
