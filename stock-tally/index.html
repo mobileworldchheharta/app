@@ -240,10 +240,11 @@
       function setWorkDate(d) { try { sessionStorage.setItem('mwst_workdate', d); } catch (e) {} }
       function prettyDay(d) {
         const t = getTodayPrefix();
-        if (d === t) return 'Aaj';
-        if (d === getDatePrefix(-1)) return 'Kal';
         const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        return `${parseInt(d.slice(8), 10)} ${m[parseInt(d.slice(5, 7), 10) - 1]}`;
+        const dm = `${parseInt(d.slice(8), 10)} ${m[parseInt(d.slice(5, 7), 10) - 1]}`;
+        if (d === t) return `Aaj (${dm})`;
+        if (d === getDatePrefix(-1)) return `Kal (${dm})`;
+        return dm;
       }
 
       function nowTimestamp() {
@@ -1176,7 +1177,7 @@
         dateBar.innerHTML = `
           <p class="text-xs font-bold text-slate-800 mb-2">📅 Entry kis din ki hai? <span class="${isPast ? 'text-rose-700' : 'text-indigo-700'}">${escapeHtml(wd)}</span></p>
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${chips}</div>
-          ${isPast ? `<p class="text-[11px] font-bold text-rose-700 mt-2">Dhyan do: ab saari IN/OUT ${escapeHtml(prettyDay(wd))} (${escapeHtml(wd)}) ki date mein jayengi.</p>` : ''}
+          ${isPast ? `<p class="text-[11px] font-bold text-rose-700 mt-2">Dhyan do: ab saari IN/OUT ${escapeHtml(prettyDay(wd))} ki date mein jayengi.</p>` : ''}
           ${bounds.closed ? `<p class="text-xs font-bold text-slate-600 mt-2">🔒 Aaj submit ho chuka. Ab entry sirf Owner kar sakta hai.</p>` : ''}
           ${ownerOn() && db.submittedTill ? `<p class="text-[11px] text-slate-500 mt-2">Staff ne ${escapeHtml(db.submittedTill)} tak submit kiya hai. Aap koi bhi date badal sakte ho.</p>` : ''}
         `;
