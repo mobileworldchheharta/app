@@ -238,6 +238,34 @@
         return d;
       }
       function setWorkDate(d) { try { sessionStorage.setItem('mwst_workdate', d); } catch (e) {} }
+      // Pehli entry se pehle staff ko din chunna zaroori (har baar app khulne par, aur har naye din)
+      function dateChosen() { try { return sessionStorage.getItem('mwst_dateok') === getTodayPrefix(); } catch (e) { return true; } }
+      function ensureDateChosen(cb) {
+        if (ownerOn() || dateChosen()) { cb(); return; }
+        const b = getStaffDateBounds();
+        if (b.closed) { cb(); return; }
+        const days = [];
+        for (let i = 0; i <= 2; i++) { const d = getDatePrefix(-i); if (d >= b.min && !isDaySubmitted(d)) days.push(d); }
+        if (days.length <= 1) { try { sessionStorage.setItem('mwst_dateok', getTodayPrefix()); } catch (e) {} if (days[0]) setWorkDate(days[0]); cb(); return; }
+        openModal('📅 Ye entry kis din ki hai?', (body) => {
+          body.innerHTML = `
+            <p class="text-xs text-slate-600 mb-3">Dhyan se chuno. Jo din chunoge, saari IN/OUT usi din mein jayengi.</p>
+            <div class="space-y-2">${days.map((d, i) => `<button type="button" data-d="${d}" class="w-full py-3 rounded-xl text-sm font-extrabold border-2 ${i === 0 ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-rose-50 text-rose-700 border-rose-300'}">${escapeHtml(prettyDay(d))}</button>`).join('')}</div>
+          `;
+          body.querySelectorAll('[data-d]').forEach((btn) => btn.addEventListener('click', () => {
+            setWorkDate(btn.dataset.d);
+            try { sessionStorage.setItem('mwst_dateok', getTodayPrefix()); } catch (e) {}
+            closeModal();
+            renderAll();
+            cb();
+          }));
+        });
+      }
+      function workTimestamp() {
+        const ts = nowTimestamp();
+        const wd = getWorkDate();
+        return wd && wd < getTodayPrefix() ? `${wd} ${ts.substring(11)}` : ts;
+      }
       function prettyDay(d) {
         const t = getTodayPrefix();
         const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1233,7 +1261,7 @@
           ${bounds.closed ? `<p class="text-xs font-bold text-slate-600 mt-2">🔒 Aaj submit ho chuka. Ab entry sirf Owner kar sakta hai.</p>` : ''}
           ${ownerOn() && db.submittedTill ? `<p class="text-[11px] text-slate-500 mt-2">Staff ne ${escapeHtml(db.submittedTill)} tak submit kiya hai. Aap koi bhi date badal sakte ho.</p>` : ''}
         `;
-        dateBar.querySelectorAll('[data-wd]').forEach((b) => b.addEventListener('click', () => { setWorkDate(b.dataset.wd); renderAll(); }));
+        dateBar.querySelectorAll('[data-wd]').forEach((b) => b.addEventListener('click', () => { setWorkDate(b.dataset.wd); try { sessionStorage.setItem('mwst_dateok', getTodayPrefix()); } catch (e) {} renderAll(); }));
         viewInout.appendChild(dateBar);
 
         const banner = document.createElement('div');
@@ -1259,7 +1287,7 @@
             </div>
           ` : ''}
         `;
-        banner.querySelector('#btn-staff-add-inout').addEventListener('click', openStaffAddModelModal);
+        banner.querySelector('#btn-staff-add-inout').addEventListener('click', () => ensureDateChosen(openStaffAddModelModal));
         const lockDayBtn = banner.querySelector('#btn-lock-next-day');
         if (lockDayBtn) {
           lockDayBtn.addEventListener('click', () => {
@@ -1375,15 +1403,15 @@
               </div>
             `;
 
-            row.querySelector('[data-act="out"]').addEventListener('click', () => applyInOut(item, col, 'OUT', 1, ''));
-            row.querySelector('[data-act="in"]').addEventListener('click', () => applyInOut(item, col, 'IN', 1, ''));
-            row.querySelector('[data-act="custom"]').addEventListener('click', () => openCustomInOutModal(item, col));
+            row.querySelector('[data-act="out"]').addEventListener('click', () => ensureDateChosen(() => applyInOut(item, col, 'OUT', 1, '')));
+            row.querySelector('[data-act="in"]').addEventListener('click', () => ensureDateChosen(() => applyInOut(item, col, 'IN', 1, '')));
+            row.querySelector('[data-act="custom"]').addEventListener('click', () => ensureDateChosen(() => openCustomInOutModal(item, col)));
 
             rowsBox.appendChild(row);
           });
 
           card.querySelector('[data-act="edit-colors"]').addEventListener('click', () => openStaffColorUpdateModal(item));
-          card.querySelector('[data-act="pick-color"]').addEventListener('click', () => openCustomInOutModal(item, colorEntries[0] ? colorEntries[0][0] : 'Standard'));
+          card.querySelector('[data-act="pick-color"]').addEventListener('click', () => ensureDateChosen(() => openCustomInOutModal(item, colorEntries[0] ? colorEntries[0][0] : 'Standard')));
           viewInout.appendChild(card);
         });
       }
@@ -1769,7 +1797,7 @@
             });
             Object.entries(colorsMap).forEach(([col, q]) => {
               db.logs.unshift({
-                time: nowTimestamp(),
+                time: workTimestamp(),
                 type: 'ADD',
                 category,
                 brand,
