@@ -32,7 +32,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px
 .tot b{font-size:20px;color:#0f2a4a}.tot .amt{font-size:34px;font-weight:800;color:#f97316;text-align:right}.tot small{display:block;font-size:13px;color:#475569;font-weight:400}
 .words{font-size:14px;color:#475569}
 ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
-.sign{display:flex;justify-content:space-between;margin-top:auto;padding-top:50px}
+.sign{display:flex;justify-content:flex-end;margin-top:auto;padding-top:50px}
 .sign div{width:38%;border-top:1.5px solid #475569;text-align:center;padding-top:6px;font-size:14px;color:#475569}
 .sign div:last-child{font-weight:800;color:#0f2a4a}
 .thx{text-align:center;color:#475569;font-size:14px;margin-top:14px}
@@ -99,7 +99,7 @@ function render(m){
  <li>No cash refund; shop warranty (if mentioned above) covers hardware defects only and excludes physical/liquid damage.</li>
  <li>The shop is not responsible for any internal part that has been previously replaced or is non-original (aftermarket).</li>
  <li>Once the shop warranty period (if any) expires, all future repair and service charges will be paid by the customer.</li></ol>
- <div class="sign"><div>Customer Signature</div><div>For Mobile World</div></div>
+ <div class="sign"><div>For Mobile World</div></div>
  <div class="thx">Thank you for shopping at Mobile World!</div></div>`;
  fit();}
 function fit(){const w=Math.min(window.innerWidth,840)-16,s=Math.min(1,w/794),el=$('memo');el.style.transform=`scale(${s})`;el.style.transformOrigin='top left';el.parentElement.style.height=(1123*s+10)+'px';el.style.marginLeft=s<1?'8px':'auto'}
