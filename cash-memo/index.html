@@ -1,23 +1,38 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MW Cash Memo</title><meta name="theme-color" content="#0f2a4a">
+<title>MW Cash Memo</title><meta name="theme-color" content="#111827">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f1f5f9;color:#0f172a}
-.top{background:#0f2a4a;color:#fff;padding:14px 16px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center}
-.top button{background:#f97316;border:0;color:#fff;font-weight:700;padding:8px 12px;border-radius:10px}
-.wrap{max-width:640px;margin:0 auto;padding:14px}
-.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid #e2e8f0}
-.card h3{margin:0 0 10px;color:#f97316;font-size:14px;letter-spacing:.5px}
-label{display:block;font-size:13px;color:#475569;margin:8px 0 4px}
-input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#0b0f17;color:#f9fafb;-webkit-tap-highlight-color:transparent}
+.top{background:#111827;padding:22px 18px 18px;border-bottom:1px solid #1f2937}
+.th{display:flex;justify-content:space-between;align-items:center}
+.th small{display:block;color:#9ca3af;font-size:13px}.th b{font-size:26px;font-weight:800}
+.top button{background:#22c55e;border:0;color:#04110a;font-weight:800;padding:10px 16px;border-radius:999px;font-size:15px}
+.stats{display:flex;gap:10px;margin-top:16px}.stats div{flex:1;background:#1f2937;border-radius:14px;padding:10px 14px}
+.stats span{display:block;color:#9ca3af;font-size:12px}.stats b{font-size:20px}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 110px}
+#view .wrap{padding-bottom:14px}
+.card{background:#111827;border-radius:20px;padding:16px;margin-bottom:12px;border:1px solid #1f2937}
+.card h3{margin:0 0 6px;color:#f9fafb;font-size:17px;display:flex;align-items:center;gap:10px}
+.card h3 i{font-style:normal;width:28px;height:28px;border-radius:50%;background:#14532d;color:#22c55e;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+label{display:block;font-size:12px;color:#9ca3af;margin:12px 0 5px}
+input,select{width:100%;padding:13px 14px;border:1.5px solid #1f2937;border-radius:14px;font-size:16px;background:#0b0f17;color:#f9fafb;outline:0;transition:border .15s}
+input:focus,select:focus{border-color:#22c55e;box-shadow:0 0 0 3px #22c55e22}
+input::placeholder{color:#6b7280}input[type=date]{color-scheme:dark}
 .row{display:flex;gap:10px}.row>div{flex:1}
-.btn{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:800;margin-top:8px}
-.b1{background:#0f2a4a;color:#fff}.b2{background:#f97316;color:#fff}.b3{background:#16a34a;color:#fff}.b4{background:#e2e8f0;color:#0f172a}
-.hist div{padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:14px;display:flex;justify-content:space-between;gap:8px}
-.hist button{border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1.5px solid #1f2937;background:#0b0f17;color:#f9fafb;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px}
+.chips button.on{background:#22c55e;border-color:#22c55e;color:#04110a}
+.btn{width:100%;padding:15px;border:0;border-radius:16px;font-size:16px;font-weight:800;margin-top:8px}
+.b1{background:#22c55e;color:#04110a}.b2{background:#f97316;color:#fff}.b3{background:#16a34a;color:#fff}.b4{background:#1f2937;color:#f9fafb}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#111827ee;backdrop-filter:blur(8px);border-top:1px solid #1f2937;padding:10px 14px 14px}
+.bar .btn{max-width:612px;display:block;margin:0 auto;font-size:18px}
+.hist h3 .sb{margin-left:auto;border:0;background:#1f2937;color:#22c55e;border-radius:999px;padding:7px 14px;font-weight:800;font-size:13px}
+#sync{font-size:11px;font-weight:600;display:block;margin:0 0 8px}
+.hist #hist>div{padding:12px;margin-top:8px;background:#0b0f17;border:1px solid #1f2937;border-radius:14px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d1d5db}
+.hist #hist b{color:#22c55e}
+.hist #hist button{border:0;background:#1f2937;color:#f9fafb;border-radius:10px;padding:8px 12px;font-weight:700}
 #view{display:none}
 /* memo */
 .memo{width:794px;min-height:1123px;background:#fff;margin:0 auto;padding:28px;font-family:Arial,Helvetica,sans-serif;color:#0f172a;display:flex;flex-direction:column}
@@ -39,27 +54,27 @@ ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
 .scale{overflow:auto}
 @media print{@page{size:A4;margin:0}body{background:#fff}.noprint{display:none!important}#view{display:block!important}.scale{overflow:visible}.memo{transform:none!important;margin:0;width:210mm;min-height:297mm;padding:10mm}}
 </style></head><body>
-<div class="top noprint"><span>MW Cash Memo</span><button id="newBtn" style="display:none" onclick="newMemo()">+ New</button></div>
+<div class="top noprint"><div class="th"><div><small>Mobile World</small><b>Cash Memo</b></div><button id="newBtn" style="display:none" onclick="newMemo()">+ New</button></div><div class="stats"><div><span>Aaj ke Memo</span><b id="stC">0</b></div><div><span>Aaj ki Sale</span><b id="stS">₹0</b></div></div></div>
 
 <div id="form" class="wrap noprint">
- <div class="card"><h3>CUSTOMER</h3>
+ <div class="card"><h3><i>C</i>Customer</h3>
   <label>Name *</label><input id="name">
   <label>Mobile *</label><input id="mobile" type="tel" inputmode="numeric" maxlength="10">
   <label>Address</label><input id="addr" placeholder="Chheharta, Amritsar">
  </div>
- <div class="card"><h3>DEVICE</h3>
+ <div class="card"><h3><i>D</i>Device</h3>
   <label>Brand / Model *</label><input id="model" placeholder="Redmi 13 (8GB / 128GB)">
   <label>Colour</label><input id="color">
   <label>IMEI</label><input id="imei" inputmode="numeric" maxlength="15">
   <label>Warranty (khaali chhodo to raseed pe nahi aayega)</label><input id="warranty" placeholder="e.g. 3 Months Shop Warranty">
  </div>
- <div class="card"><h3>PAYMENT</h3>
-  <div class="row"><div><label>Amount (₹) *</label><input id="amount" type="number" inputmode="numeric"></div>
-  <div><label>Paid By</label><select id="mode"><option>Cash</option><option>UPI</option><option>Card</option><option>Cash + UPI</option></select></div></div>
+ <div class="card"><h3><i>₹</i>Payment</h3>
+  <label>Amount (₹) *</label><input id="amount" type="number" inputmode="numeric" placeholder="8500">
+  <label>Paid By</label><input id="mode" type="hidden" value="Cash"><div class="chips" id="chips"><button type="button" class="on">Cash</button><button type="button">UPI</button><button type="button">Card</button><button type="button">Cash + UPI</button></div>
   <label>Date</label><input id="date" type="date">
  </div>
- <button class="btn b1" onclick="makeMemo()">Raseed Banao</button>
- <div class="card hist" style="margin-top:14px"><h3>PURANI RASEED <span id="sync" style="font-size:11px;font-weight:600;margin-left:6px"></span><button onclick="doSync()" style="float:right;border:0;background:#0f2a4a;color:#fff;border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px">⟳ Sync</button></h3><input id="q" placeholder="Naam, Mobile, IMEI ya Memo No daalo" oninput="hist()" style="margin-bottom:6px"><div id="hist"></div></div>
+ <div class="bar"><button class="btn b1" onclick="makeMemo()">Raseed Banao →</button></div>
+ <div class="card hist"><h3><i>⟳</i>Purani Raseed<button class="sb" onclick="doSync()">⟳ Sync</button></h3><span id="sync"></span><input id="q" placeholder="Naam, Mobile, IMEI ya Memo No daalo" oninput="hist()"><div id="hist"></div></div>
 </div>
 
 <div id="view">
@@ -129,8 +144,8 @@ function makeMemo(){
  else{const c=(+localStorage.getItem('mw_cashmemo_no')||0)+1;localStorage.setItem('mw_cashmemo_no',c);m.no='MW-SH-'+String(c).padStart(4,'0');a.unshift(m)}
  save(a);setPend(pend().filter(x=>x.no!==m.no).concat([m]));pushPend();show(m)}
 function show(m){cur=m;render(m);$('form').style.display='none';$('view').style.display='block';$('newBtn').style.display='inline-block';scrollTo(0,0)}
-function editMemo(){F.forEach(f=>$(f).value=cur[f]||'');$('view').style.display='none';$('form').style.display='block'}
-function newMemo(){cur=null;F.forEach(f=>{if(f!=='mode')$(f).value=''});$('date').value=today();$('view').style.display='none';$('form').style.display='block';$('newBtn').style.display='none';hist()}
+function editMemo(){F.forEach(f=>$(f).value=cur[f]||'');setMode(cur.mode);$('view').style.display='none';$('form').style.display='block'}
+function newMemo(){cur=null;F.forEach(f=>{if(f!=='mode')$(f).value=''});setMode('Cash');$('date').value=today();$('view').style.display='none';$('form').style.display='block';$('newBtn').style.display='none';hist()}
 async function shareImg(){
  const el=$('memo'),t=el.style.transform;el.style.transform='none';
  try{const c=await html2canvas(el,{scale:2,backgroundColor:'#fff'});el.style.transform=t;
@@ -139,7 +154,10 @@ async function shareImg(){
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=cur.no+'.png';a.click();
    window.open('https://wa.me/91'+cur.mobile+'?text='+encodeURIComponent('Mobile World Cash Memo '+cur.no+' - '+cur.model+' - Rs '+fmt(cur.amount)+'. Thank you!'))}
  }catch(e){el.style.transform=t;alert('Share nahi hua: '+e.message)}}
-function hist(){const q=($('q')?$('q').value:'').trim().toLowerCase();let a=load();
+function setMode(v){$('mode').value=v||'Cash';document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.textContent===$('mode').value))}
+document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>setMode(b.textContent));
+function stats(){const t=today(),a=load().filter(m=>m.date===t);$('stC').textContent=a.length;$('stS').textContent='₹'+fmt(a.reduce((n,m)=>n+(+m.amount||0),0))}
+function hist(){stats();const q=($('q')?$('q').value:'').trim().toLowerCase();let a=load();
  if(q)a=a.filter(m=>[m.name,m.mobile,m.imei,m.no,m.model].some(v=>String(v||'').toLowerCase().includes(q)));
  $('hist').innerHTML=a.length?a.slice(0,q?200:50).map(m=>`<div><span><b>${esc(m.no)}</b> • ${esc(m.date)}<br>${esc(m.name)} • ${esc(m.mobile)}<br>${esc(m.model)}${m.imei?' • IMEI '+esc(m.imei):''} • ₹${fmt(m.amount)}${m.warranty?'<br><i>'+esc(m.warranty)+'</i>':''}</span><button onclick="openH('${esc(m.no)}')">Kholo</button></div>`).join(''):(q?'<div>Koi memo nahi mila</div>':'<div>Abhi koi raseed nahi</div>')}
 function openH(no){const m=load().find(x=>x.no===no);if(m)show(m)}
