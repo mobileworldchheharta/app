@@ -227,7 +227,7 @@
       const IS_DEALER = location.pathname.indexOf('/dealer') > -1;
       // Owner ki taakat sirf Dealer app + Owner PIN unlock ke baad
       function ownerOn() { try { return IS_DEALER && ownerUnlocked; } catch (e) { return false; } }
-      function isDaySubmitted(d) { return !ownerOn() && Boolean(db.submittedTill) && d <= db.submittedTill; }
+      function isDaySubmitted(d) { return !ownerOn() && !db.allowBackdate && Boolean(db.submittedTill) && d <= db.submittedTill; }
 
       // In/Out ki "Entry ki Date" — sab IN/OUT isi date mein jayengi
       function getWorkDate() {
