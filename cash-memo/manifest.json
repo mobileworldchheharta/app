@@ -1,0 +1,2 @@
+{"id":"/app/cash-memo/","name":"MW Cash Memo","short_name":"Cash Memo","start_url":"/app/cash-memo/","scope":"/app/cash-memo/","display":"standalone","background_color":"#ffffff","theme_color":"#0f2a4a",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

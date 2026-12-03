@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MW Cash Memo</title><meta name="theme-color" content="#0f2a4a">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f1f5f9;color:#0f172a}
+.top{background:#0f2a4a;color:#fff;padding:14px 16px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.top button{background:#f97316;border:0;color:#fff;font-weight:700;padding:8px 12px;border-radius:10px}
+.wrap{max-width:640px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid #e2e8f0}
+.card h3{margin:0 0 10px;color:#f97316;font-size:14px;letter-spacing:.5px}
+label{display:block;font-size:13px;color:#475569;margin:8px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:800;margin-top:8px}
+.b1{background:#0f2a4a;color:#fff}.b2{background:#f97316;color:#fff}.b3{background:#16a34a;color:#fff}.b4{background:#e2e8f0;color:#0f172a}
+.hist div{padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.hist button{border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:700}
+#view{display:none}
+/* memo */
+.memo{width:794px;min-height:1123px;background:#fff;margin:0 auto;padding:28px;font-family:Arial,Helvetica,sans-serif;color:#0f172a;display:flex;flex-direction:column}
+.mh{background:#0f2a4a;color:#fff;text-align:center;padding:22px 10px 18px;border-radius:14px 14px 0 0}
+.mh h1{margin:0;font-size:44px;letter-spacing:1px}.mh p{margin:6px 0 0;color:#cbd5e1;font-size:15px}
+.mb{background:#f97316;color:#fff;text-align:center;font-weight:800;padding:9px;font-size:17px;letter-spacing:.5px}
+.mbody{border:1px solid #cbd5e1;border-top:0;border-radius:0 0 14px 14px;padding:22px 26px;flex:1;display:flex;flex-direction:column}
+.mrow{display:flex;justify-content:space-between;font-weight:800;color:#0f2a4a;font-size:17px;margin-bottom:14px}
+.sec{color:#f97316;font-weight:800;font-size:14px;border-bottom:1px solid #cbd5e1;padding-bottom:5px;margin:14px 0 8px}
+.kv{display:flex;font-size:16px;padding:5px 0}.kv span:first-child{width:180px;color:#475569}.kv span:last-child{font-weight:700}
+.tot{border:2px solid #f97316;background:#fff7ed;border-radius:12px;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px}
+.tot b{font-size:20px;color:#0f2a4a}.tot .amt{font-size:34px;font-weight:800;color:#f97316;text-align:right}.tot small{display:block;font-size:13px;color:#475569;font-weight:400}
+.words{font-size:14px;color:#475569}
+ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
+.sign{display:flex;justify-content:space-between;margin-top:auto;padding-top:50px}
+.sign div{width:38%;border-top:1.5px solid #475569;text-align:center;padding-top:6px;font-size:14px;color:#475569}
+.sign div:last-child{font-weight:800;color:#0f2a4a}
+.thx{text-align:center;color:#475569;font-size:14px;margin-top:14px}
+.scale{overflow:auto}
+@media print{@page{size:A4;margin:0}body{background:#fff}.noprint{display:none!important}#view{display:block!important}.scale{overflow:visible}.memo{transform:none!important;margin:0;width:210mm;min-height:297mm;padding:10mm}}
+</style></head><body>
+<div class="top noprint"><span>MW Cash Memo</span><button id="newBtn" style="display:none" onclick="newMemo()">+ New</button></div>
+
+<div id="form" class="wrap noprint">
+ <div class="card"><h3>CUSTOMER</h3>
+  <label>Name *</label><input id="name">
+  <label>Mobile *</label><input id="mobile" type="tel" inputmode="numeric" maxlength="10">
+  <label>Address</label><input id="addr" placeholder="Chheharta, Amritsar">
+ </div>
+ <div class="card"><h3>DEVICE</h3>
+  <label>Brand / Model *</label><input id="model" placeholder="Redmi 13 (8GB / 128GB)">
+  <label>Colour</label><input id="color">
+  <label>IMEI</label><input id="imei" inputmode="numeric" maxlength="15">
+  <label>Warranty (khaali chhodo to raseed pe nahi aayega)</label><input id="warranty" placeholder="e.g. 3 Months Shop Warranty">
+ </div>
+ <div class="card"><h3>PAYMENT</h3>
+  <div class="row"><div><label>Amount (₹) *</label><input id="amount" type="number" inputmode="numeric"></div>
+  <div><label>Paid By</label><select id="mode"><option>Cash</option><option>UPI</option><option>Card</option><option>Cash + UPI</option></select></div></div>
+  <label>Date</label><input id="date" type="date">
+ </div>
+ <button class="btn b1" onclick="makeMemo()">Raseed Banao</button>
+ <div class="card hist" style="margin-top:14px"><h3>PURANI RASEED</h3><div id="hist"></div></div>
+</div>
+
+<div id="view">
+ <div class="wrap noprint">
+  <div class="row"><button class="btn b2" onclick="window.print()">Print / PDF (A4)</button><button class="btn b3" onclick="shareImg()">WhatsApp</button></div>
+  <button class="btn b4" onclick="editMemo()">Edit</button>
+ </div>
+ <div class="scale"><div class="memo" id="memo"></div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const F=['name','mobile','addr','model','color','imei','warranty','amount','mode','date'];
+let cur=null;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+$('date').value=today();
+const load=()=>JSON.parse(localStorage.getItem('mw_cashmemo')||'[]');
+const save=a=>localStorage.setItem('mw_cashmemo',JSON.stringify(a));
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function words(n){n=Math.floor(n);if(!n)return'Zero';const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const t=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');const h=x=>x>=100?a[Math.floor(x/100)]+' Hundred'+(x%100?' '+t(x%100):''):t(x);
+ let s='';const cr=Math.floor(n/1e7),l=Math.floor(n/1e5)%100,th=Math.floor(n/1e3)%100,r=n%1000;
+ if(cr)s+=h(cr)+' Crore ';if(l)s+=t(l)+' Lakh ';if(th)s+=t(th)+' Thousand ';if(r)s+=h(r);return s.trim()}
+function fmt(n){return Number(n).toLocaleString('en-IN')}
+function render(m){
+ const kv=(k,v)=>v?`<div class="kv"><span>${k}</span><span>${esc(v)}</span></div>`:'';
+ $('memo').innerHTML=`<div class="mh"><h1>MOBILE WORLD</h1><p>Shop No. 1, Main Pratap Bazaar, Chheharta, Amritsar 143105</p><p>WhatsApp / Call: +91 73473 42219</p></div>
+ <div class="mb">CASH MEMO &nbsp;•&nbsp; PRE-OWNED DEVICE SALE</div>
+ <div class="mbody"><div class="mrow"><span>Memo No: ${m.no}</span><span>Date: ${esc(m.date)}</span></div>
+ <div class="sec">CUSTOMER</div>${kv('Name',m.name)}${kv('Mobile',m.mobile)}${kv('Address',m.addr)}
+ <div class="sec">DEVICE</div>${kv('Brand / Model',m.model)}${kv('Colour',m.color)}${kv('IMEI',m.imei)}${kv('Warranty',m.warranty)}
+ <div class="tot"><b>TOTAL AMOUNT</b><div class="amt">₹ ${fmt(m.amount)}<small>Paid: ${esc(m.mode)}</small></div></div>
+ <div class="words">Rupees ${words(m.amount)} Only</div>
+ <div class="sec">TERMS &amp; CUSTOMER DECLARATION</div>
+ <ol><li>This device is a Refurbished / Pre-Owned unit and is sold in tested &amp; working condition.</li>
+ <li>Customer has verified display, touch, camera, mic, speaker &amp; IMEI before purchase.</li>
+ <li>No cash refund; shop warranty (if mentioned above) covers hardware defects only and excludes physical/liquid damage.</li>
+ <li>Once the shop warranty period (if any) expires, all future repair and service charges will be paid by the customer.</li></ol>
+ <div class="sign"><div>Customer Signature</div><div>For Mobile World</div></div>
+ <div class="thx">Thank you for shopping at Mobile World!</div></div>`;
+ fit();}
+function fit(){const w=Math.min(window.innerWidth,840)-16,s=Math.min(1,w/794),el=$('memo');el.style.transform=`scale(${s})`;el.style.transformOrigin='top left';el.parentElement.style.height=(1123*s+10)+'px';el.style.marginLeft=s<1?'8px':'auto'}
+window.addEventListener('resize',()=>cur&&fit());
+function makeMemo(){
+ const m={};F.forEach(f=>m[f]=$(f).value.trim());
+ if(!m.name||!m.mobile||!m.model||!m.amount){alert('Name, Mobile, Model aur Amount bharo');return}
+ if(!/^\d{10}$/.test(m.mobile)){alert('Mobile 10 digit ka hona chahiye');return}
+ const a=load();
+ if(cur&&cur.no){m.no=cur.no;const i=a.findIndex(x=>x.no===cur.no);if(i>=0)a[i]=m;else a.unshift(m)}
+ else{const c=(+localStorage.getItem('mw_cashmemo_no')||0)+1;localStorage.setItem('mw_cashmemo_no',c);m.no='MW-SH-'+String(c).padStart(4,'0');a.unshift(m)}
+ save(a);show(m)}
+function show(m){cur=m;render(m);$('form').style.display='none';$('view').style.display='block';$('newBtn').style.display='inline-block';scrollTo(0,0)}
+function editMemo(){F.forEach(f=>$(f).value=cur[f]||'');$('view').style.display='none';$('form').style.display='block'}
+function newMemo(){cur=null;F.forEach(f=>{if(f!=='mode')$(f).value=''});$('date').value=today();$('view').style.display='none';$('form').style.display='block';$('newBtn').style.display='none';hist()}
+async function shareImg(){
+ const el=$('memo'),t=el.style.transform;el.style.transform='none';
+ try{const c=await html2canvas(el,{scale:2,backgroundColor:'#fff'});el.style.transform=t;
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([blob],cur.no+'.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Mobile World Cash Memo'})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=cur.no+'.png';a.click();
+   window.open('https://wa.me/91'+cur.mobile+'?text='+encodeURIComponent('Mobile World Cash Memo '+cur.no+' - '+cur.model+' - Rs '+fmt(cur.amount)+'. Thank you!'))}
+ }catch(e){el.style.transform=t;alert('Share nahi hua: '+e.message)}}
+function hist(){const a=load();$('hist').innerHTML=a.length?a.slice(0,50).map((m,i)=>`<div><span><b>${m.no}</b> • ${esc(m.date)}<br>${esc(m.name)} • ${esc(m.model)} • ₹${fmt(m.amount)}</span><button onclick="openH(${i})">Kholo</button></div>`).join(''):'<div>Abhi koi raseed nahi</div>'}
+function openH(i){show(load()[i])}
+hist();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
