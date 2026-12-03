@@ -59,7 +59,7 @@ ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
   <label>Date</label><input id="date" type="date">
  </div>
  <button class="btn b1" onclick="makeMemo()">Raseed Banao</button>
- <div class="card hist" style="margin-top:14px"><h3>PURANI RASEED <span id="sync" style="float:right;font-size:11px;font-weight:600"></span></h3><input id="q" placeholder="Naam, Mobile, IMEI ya Memo No daalo" oninput="hist()" style="margin-bottom:6px"><div id="hist"></div></div>
+ <div class="card hist" style="margin-top:14px"><h3>PURANI RASEED <span id="sync" style="font-size:11px;font-weight:600;margin-left:6px"></span><button onclick="doSync()" style="float:right;border:0;background:#0f2a4a;color:#fff;border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px">⟳ Sync</button></h3><input id="q" placeholder="Naam, Mobile, IMEI ya Memo No daalo" oninput="hist()" style="margin-bottom:6px"><div id="hist"></div></div>
 </div>
 
 <div id="view">
@@ -83,6 +83,7 @@ async function pushPend(){const p=pend();if(!p.length){setSync('✓ Sheet mein s
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:KEY,memos:p})});const j=await r.json();
   if(j.ok){const done=new Set(j.saved);setPend(pend().filter(m=>!done.has(m.no)));setSync(pend().length?'Kuch baaki ('+pend().length+')':'✓ Sheet mein saved','#16a34a')}else throw 0}
  catch(e){setSync('Offline – '+p.length+' memo baad mein Sheet pe jaayenge','#dc2626')}}
+async function doSync(){setSync('Sync ho raha hai…','#f97316');await pushPend();await pull();if(!pend().length)setSync('✓ Sync ho gaya','#16a34a')}
 async function pull(){try{const r=await fetch(API+'?key='+KEY);const j=await r.json();if(!j.ok)return;
  const a=load(),have=new Set(a.map(m=>m.no)),pn=new Set(pend().map(m=>m.no));
  j.memos.forEach(m=>{if(!m.no)return;if(!have.has(m.no))a.push(m);else if(!pn.has(m.no)){const i=a.findIndex(x=>x.no===m.no);a[i]=m}});
