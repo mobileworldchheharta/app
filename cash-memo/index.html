@@ -59,7 +59,7 @@ ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
   <label>Date</label><input id="date" type="date">
  </div>
  <button class="btn b1" onclick="makeMemo()">Raseed Banao</button>
- <div class="card hist" style="margin-top:14px"><h3>PURANI RASEED</h3><div id="hist"></div></div>
+ <div class="card hist" style="margin-top:14px"><h3>PURANI RASEED</h3><input id="q" placeholder="Naam, Mobile, IMEI ya Memo No daalo" oninput="hist()" style="margin-bottom:6px"><div id="hist"></div></div>
 </div>
 
 <div id="view">
@@ -123,8 +123,10 @@ async function shareImg(){
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=cur.no+'.png';a.click();
    window.open('https://wa.me/91'+cur.mobile+'?text='+encodeURIComponent('Mobile World Cash Memo '+cur.no+' - '+cur.model+' - Rs '+fmt(cur.amount)+'. Thank you!'))}
  }catch(e){el.style.transform=t;alert('Share nahi hua: '+e.message)}}
-function hist(){const a=load();$('hist').innerHTML=a.length?a.slice(0,50).map((m,i)=>`<div><span><b>${m.no}</b> • ${esc(m.date)}<br>${esc(m.name)} • ${esc(m.model)} • ₹${fmt(m.amount)}</span><button onclick="openH(${i})">Kholo</button></div>`).join(''):'<div>Abhi koi raseed nahi</div>'}
-function openH(i){show(load()[i])}
+function hist(){const q=($('q')?$('q').value:'').trim().toLowerCase();let a=load();
+ if(q)a=a.filter(m=>[m.name,m.mobile,m.imei,m.no,m.model].some(v=>String(v||'').toLowerCase().includes(q)));
+ $('hist').innerHTML=a.length?a.slice(0,q?200:50).map(m=>`<div><span><b>${esc(m.no)}</b> • ${esc(m.date)}<br>${esc(m.name)} • ${esc(m.mobile)}<br>${esc(m.model)}${m.imei?' • IMEI '+esc(m.imei):''} • ₹${fmt(m.amount)}${m.warranty?'<br><i>'+esc(m.warranty)+'</i>':''}</span><button onclick="openH('${esc(m.no)}')">Kholo</button></div>`).join(''):(q?'<div>Koi memo nahi mila</div>':'<div>Abhi koi raseed nahi</div>')}
+function openH(no){const m=load().find(x=>x.no===no);if(m)show(m)}
 hist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
