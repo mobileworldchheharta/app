@@ -660,6 +660,19 @@
     }
 
     let pendingPosts = 0, syncBusy = false;
+    // Unsent entries: jab tak Sheet confirm na kare, phone pe rakho aur dobara bhejo
+    const PEND_KEY = 'bb_pending_adds';
+    function getPend() { try { return JSON.parse(localStorage.getItem(PEND_KEY) || '[]'); } catch (e) { return []; } }
+    function setPend(list) { try { localStorage.setItem(PEND_KEY, JSON.stringify(list)); } catch (e) { try { localStorage.setItem(PEND_KEY, JSON.stringify(list.map(function (x) { var c = Object.assign({}, x); delete c.kycPhoto; delete c.kycPhoto2; delete c.kycPhoto3; delete c.customerPhoto; return c; }))); } catch (e2) {} } }
+    function addPend(entry) { const l = getPend().filter(function (x) { return x.id !== entry.id; }); l.push(entry); setPend(l); }
+    function dropPend(id) { setPend(getPend().filter(function (x) { return x.id !== id; })); }
+    let retrying = false;
+    function retryPend() {
+      if (retrying || pendingPosts > 0 || !scriptUrl || !sessionStorage.getItem('bb_pin')) return;
+      const l = getPend(); if (!l.length) return;
+      retrying = true;
+      (async function () { for (const e of l) { await postToSheet(Object.assign({ action: 'add' }, e)); } retrying = false; })();
+    }
     function uiBusy() {
       const ae = document.activeElement;
       if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
@@ -675,9 +688,15 @@
         if (data && data.pinError) { pinFail(data); return; }
         if (data && data.ok && Array.isArray(data.entries)) {
           if (silent && pendingPosts > 0) return;
-          const changed = JSON.stringify(data.entries) !== JSON.stringify(entries);
+          const onServer = new Set(data.entries.map(function (x) { return x.id; }));
+          const pend = getPend().filter(function (x) { return !onServer.has(x.id); });
+          setPend(pend);
+          const keepLocal = pend.map(function (p) { return entries.find(function (x) { return x.id === p.id; }) || p; });
+          const merged = keepLocal.concat(data.entries);
+          const changed = JSON.stringify(merged) !== JSON.stringify(entries);
+          if (pend.length) setTimeout(retryPend, 500);
           if (changed) {
-            entries = data.entries;
+            entries = merged;
             saveEntries();
             if (!(silent && uiBusy())) renderEntries();
           }
@@ -727,6 +746,7 @@
         if (data && !data.ok) {
           showToast('Sheet error: ' + (data.error || 'Unknown error'));
         } else if (data && data.ok) {
+          if (payload.action === 'add') dropPend(payload.id);
           pingLive();
         }
       } catch (err) {
@@ -1261,6 +1281,7 @@
       renderEntries();
       closeAddModal();
       showToast(scriptUrl ? 'Entry save ho gayi & Google Sheet par bheji ja rahi hai...' : 'Nayi entry save ho gayi!');
+      addPend(newEntry);
       postToSheet({ action: 'add', ...newEntry });
     });
 
