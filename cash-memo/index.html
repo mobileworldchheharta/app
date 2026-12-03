@@ -59,7 +59,7 @@ ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
   <label>Date</label><input id="date" type="date">
  </div>
  <button class="btn b1" onclick="makeMemo()">Raseed Banao</button>
- <div class="card hist" style="margin-top:14px"><h3>PURANI RASEED</h3><input id="q" placeholder="Naam, Mobile, IMEI ya Memo No daalo" oninput="hist()" style="margin-bottom:6px"><div id="hist"></div></div>
+ <div class="card hist" style="margin-top:14px"><h3>PURANI RASEED <span id="sync" style="float:right;font-size:11px;font-weight:600"></span></h3><input id="q" placeholder="Naam, Mobile, IMEI ya Memo No daalo" oninput="hist()" style="margin-bottom:6px"><div id="hist"></div></div>
 </div>
 
 <div id="view">
@@ -74,6 +74,21 @@ ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
 const $=id=>document.getElementById(id);
 const F=['name','mobile','addr','model','color','imei','warranty','amount','mode','date'];
 let cur=null;
+const API='https://script.google.com/macros/s/AKfycbxifZLCwQPecLMBrxC_LMNwNqiZoMHLlCYCs_dWWXnznBkoOOprUOxWhnCXswHKvjCVFw/exec',KEY='b2b610829fd59507';
+const pend=()=>JSON.parse(localStorage.getItem('mw_cashmemo_pend')||'[]');
+const setPend=a=>localStorage.setItem('mw_cashmemo_pend',JSON.stringify(a));
+function setSync(t,c){const e=$('sync');if(e){e.textContent=t;e.style.color=c}}
+async function pushPend(){const p=pend();if(!p.length){setSync('✓ Sheet mein saved','#16a34a');return}
+ setSync('Sheet pe bhej rahe… ('+p.length+')','#f97316');
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:KEY,memos:p})});const j=await r.json();
+  if(j.ok){const done=new Set(j.saved);setPend(pend().filter(m=>!done.has(m.no)));setSync(pend().length?'Kuch baaki ('+pend().length+')':'✓ Sheet mein saved','#16a34a')}else throw 0}
+ catch(e){setSync('Offline – '+p.length+' memo baad mein Sheet pe jaayenge','#dc2626')}}
+async function pull(){try{const r=await fetch(API+'?key='+KEY);const j=await r.json();if(!j.ok)return;
+ const a=load(),have=new Set(a.map(m=>m.no)),pn=new Set(pend().map(m=>m.no));
+ j.memos.forEach(m=>{if(!m.no)return;if(!have.has(m.no))a.push(m);else if(!pn.has(m.no)){const i=a.findIndex(x=>x.no===m.no);a[i]=m}});
+ a.sort((x,y)=>String(y.no).localeCompare(String(x.no)));save(a);
+ const mx=a.reduce((n,m)=>Math.max(n,+(String(m.no).match(/(\d+)$/)||[0,0])[1]),0);if(mx>(+localStorage.getItem('mw_cashmemo_no')||0))localStorage.setItem('mw_cashmemo_no',mx);hist()}catch(e){}}
+
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 $('date').value=today();
 const load=()=>JSON.parse(localStorage.getItem('mw_cashmemo')||'[]');
@@ -111,7 +126,7 @@ function makeMemo(){
  const a=load();
  if(cur&&cur.no){m.no=cur.no;const i=a.findIndex(x=>x.no===cur.no);if(i>=0)a[i]=m;else a.unshift(m)}
  else{const c=(+localStorage.getItem('mw_cashmemo_no')||0)+1;localStorage.setItem('mw_cashmemo_no',c);m.no='MW-SH-'+String(c).padStart(4,'0');a.unshift(m)}
- save(a);show(m)}
+ save(a);setPend(pend().filter(x=>x.no!==m.no).concat([m]));pushPend();show(m)}
 function show(m){cur=m;render(m);$('form').style.display='none';$('view').style.display='block';$('newBtn').style.display='inline-block';scrollTo(0,0)}
 function editMemo(){F.forEach(f=>$(f).value=cur[f]||'');$('view').style.display='none';$('form').style.display='block'}
 function newMemo(){cur=null;F.forEach(f=>{if(f!=='mode')$(f).value=''});$('date').value=today();$('view').style.display='none';$('form').style.display='block';$('newBtn').style.display='none';hist()}
@@ -127,6 +142,6 @@ function hist(){const q=($('q')?$('q').value:'').trim().toLowerCase();let a=load
  if(q)a=a.filter(m=>[m.name,m.mobile,m.imei,m.no,m.model].some(v=>String(v||'').toLowerCase().includes(q)));
  $('hist').innerHTML=a.length?a.slice(0,q?200:50).map(m=>`<div><span><b>${esc(m.no)}</b> • ${esc(m.date)}<br>${esc(m.name)} • ${esc(m.mobile)}<br>${esc(m.model)}${m.imei?' • IMEI '+esc(m.imei):''} • ₹${fmt(m.amount)}${m.warranty?'<br><i>'+esc(m.warranty)+'</i>':''}</span><button onclick="openH('${esc(m.no)}')">Kholo</button></div>`).join(''):(q?'<div>Koi memo nahi mila</div>':'<div>Abhi koi raseed nahi</div>')}
 function openH(no){const m=load().find(x=>x.no===no);if(m)show(m)}
-hist();
+hist();pushPend().then(pull);setInterval(pushPend,60000);window.addEventListener('online',pushPend);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
