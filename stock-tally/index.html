@@ -746,6 +746,7 @@
         showToast(`"${oldName}" ab "${nn}" hai (${n} model)`, 'success');
       }
 
+      function allCats() { return [...db.categories, ...Array.from(new Set(db.stock.map((i) => i.category))).filter((c) => c && !db.categories.includes(c))]; }
       function renderCategoryPills() {
         categoryPills.innerHTML = '';
         const cats = ['ALL', ...db.categories, ...Array.from(new Set(db.stock.filter((i) => !i.hidden).map((i) => i.category))).filter((c) => c && !db.categories.includes(c))];
@@ -1539,7 +1540,7 @@
                   <button type="button" id="m-toggle-new-cat" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700">+ Nayi Category</button>
                 </div>
                 <select id="m-add-cat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-                  ${db.categories.map((c) => `<option value="${escapeHtml(c)}" ${selectedCategory === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                  ${allCats().map((c) => `<option value="${escapeHtml(c)}" ${selectedCategory === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
                 </select>
                 <div id="m-new-cat-box" class="hidden mt-1.5 flex gap-1.5">
                   <input id="m-new-cat-input" type="text" placeholder="Nayi category likho..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-300 text-xs" />
@@ -1688,7 +1689,7 @@
               note: 'Staff added category'
             });
             saveState();
-            catSelect.innerHTML = db.categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            catSelect.innerHTML = allCats().map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             catSelect.value = raw;
             newCatBox.classList.add('hidden');
             newCatInput.value = '';
