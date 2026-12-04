@@ -25,7 +25,7 @@ input::placeholder{color:#6b7280}input[type=date]{color-scheme:dark}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1.5px solid #1f2937;background:#0b0f17;color:#f9fafb;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px}
 .chips button.on{background:#22c55e;border-color:#22c55e;color:#04110a}
 .btn{width:100%;padding:15px;border:0;border-radius:16px;font-size:16px;font-weight:800;margin-top:8px}
-.b1{background:#22c55e;color:#04110a}.b2{background:#f97316;color:#fff}.b3{background:#16a34a;color:#fff}.b4{background:#1f2937;color:#f9fafb}
+.b1{background:#22c55e;color:#04110a}.b2{background:#f97316;color:#fff}.b3{background:#16a34a;color:#fff}.b4{background:#1f2937;color:#f9fafb}.b5{background:#7f1d1d;color:#fecaca}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#111827ee;backdrop-filter:blur(8px);border-top:1px solid #1f2937;padding:10px 14px 14px}
 .bar .btn{max-width:612px;display:block;margin:0 auto;font-size:18px}
 .hist h3 .sb{margin-left:auto;border:0;background:#1f2937;color:#22c55e;border-radius:999px;padding:7px 14px;font-weight:800;font-size:13px}
@@ -84,7 +84,7 @@ ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
 <div id="view">
  <div class="wrap noprint">
   <div class="row"><button class="btn b2" onclick="window.print()">Print / PDF (A4)</button><button class="btn b3" onclick="shareImg()">WhatsApp</button></div>
-  <button class="btn b4" onclick="editMemo()">Edit</button>
+  <div class="row"><button class="btn b4" onclick="editMemo()">Edit</button><button class="btn b5" onclick="delMemo()">🗑 Delete</button></div>
  </div>
  <div class="scale"><div class="memo" id="memo"></div></div>
 </div>
@@ -104,14 +104,15 @@ async function pushPend(){const p=pend();if(!p.length){setSync('✓ Sheet mein s
  catch(e){setSync('Offline – '+p.length+' memo baad mein Sheet pe jaayenge','#dc2626')}}
 async function doSync(){setSync('Sync ho raha hai…','#f97316');await pushPend();await pull();if(!pend().length)setSync('✓ Sync ho gaya','#16a34a')}
 async function pull(){try{const r=await fetch(API+'?key='+KEY);const j=await r.json();if(!j.ok)return;
- const a=load(),have=new Set(a.map(m=>m.no)),pn=new Set(pend().map(m=>m.no));
+ const a=loadAll(),have=new Set(a.map(m=>m.no)),pn=new Set(pend().map(m=>m.no));
  j.memos.forEach(m=>{if(!m.no)return;if(!have.has(m.no))a.push(m);else if(!pn.has(m.no)){const i=a.findIndex(x=>x.no===m.no);a[i]=m}});
  a.sort((x,y)=>String(y.no).localeCompare(String(x.no)));save(a);
  const mx=a.reduce((n,m)=>Math.max(n,+(String(m.no).match(/(\d+)$/)||[0,0])[1]),0);if(mx>(+localStorage.getItem('mw_cashmemo_no')||0))localStorage.setItem('mw_cashmemo_no',mx);hist()}catch(e){}}
 
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 $('date').value=today();
-const load=()=>JSON.parse(localStorage.getItem('mw_cashmemo')||'[]');
+const loadAll=()=>JSON.parse(localStorage.getItem('mw_cashmemo')||'[]');
+const load=()=>loadAll().filter(m=>m.mode!=='DELETED');
 const save=a=>localStorage.setItem('mw_cashmemo',JSON.stringify(a));
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function words(n){n=Math.floor(n);if(!n)return'Zero';const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
@@ -146,11 +147,14 @@ function makeMemo(){
  if(!m.name||!m.mobile||!m.model||!m.amount){alert('Name, Mobile, Model aur Amount bharo');return}
  if(!/^\d{10}$/.test(m.mobile)){alert('Mobile 10 digit ka hona chahiye');return}
  if(m.mode==='Finance'){const co=$('fco').value.trim();if(!co){alert('Finance Company bharo');return}m.mode='Finance - '+co+' | DP ₹'+fmt(+$('fdp').value||0)+' | EMI ₹'+fmt(+$('femi').value||0)+' x '+($('ften').value.trim()||0)+' months'}
- const a=load();
+ const a=loadAll();
  if(cur&&cur.no){m.no=cur.no;const i=a.findIndex(x=>x.no===cur.no);if(i>=0)a[i]=m;else a.unshift(m)}
  else{const c=(+localStorage.getItem('mw_cashmemo_no')||0)+1;localStorage.setItem('mw_cashmemo_no',c);m.no='MW-SH-'+String(c).padStart(4,'0');a.unshift(m)}
  save(a);setPend(pend().filter(x=>x.no!==m.no).concat([m]));pushPend();show(m)}
 function show(m){cur=m;render(m);$('form').style.display='none';$('view').style.display='block';$('newBtn').style.display='inline-block';scrollTo(0,0)}
+function delMemo(){if(!cur||!cur.no)return;if(!confirm('Raseed '+cur.no+' ('+cur.name+', ₹'+fmt(cur.amount)+') delete karni hai?'))return;
+ const a=loadAll(),m=Object.assign({},cur,{mode:'DELETED'}),i=a.findIndex(x=>x.no===m.no);if(i>=0)a[i]=m;else a.unshift(m);save(a);
+ setPend(pend().filter(x=>x.no!==m.no).concat([m]));pushPend();newMemo();alert('Raseed delete ho gayi')}
 function editMemo(){F.forEach(f=>$(f).value=cur[f]||'');setMode(cur.mode);$('view').style.display='none';$('form').style.display='block'}
 function newMemo(){cur=null;['fco','fdp','femi','ften'].forEach(f=>$(f).value='');F.forEach(f=>{if(f!=='mode')$(f).value=''});setMode('Cash');$('date').value=today();$('view').style.display='none';$('form').style.display='block';$('newBtn').style.display='none';hist()}
 async function shareImg(){
