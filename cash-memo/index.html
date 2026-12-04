@@ -72,7 +72,7 @@ ol{margin:0;padding-left:20px;font-size:13.5px;color:#475569;line-height:1.55}
   <label>Amount (₹) *</label><input id="amount" type="number" inputmode="numeric" placeholder="8500">
   <label>Paid By</label><input id="mode" type="hidden" value="Cash"><div class="chips" id="chips"><button type="button" class="on">Cash</button><button type="button">UPI</button><button type="button">Card</button><button type="button">Cash + UPI</button><button type="button">Finance</button></div>
   <div id="finBox" style="display:none">
-   <label>Finance Company *</label><input id="fco" list="fcos" placeholder="Bajaj Finserv"><datalist id="fcos"><option>Bajaj Finserv</option><option>HDB Financial</option><option>TVS Credit</option><option>Home Credit</option><option>IDFC FIRST Bank</option><option>HDFC Bank</option><option>Samsung Finance+</option></datalist>
+   <label>Finance Company *</label><input id="fco" autocomplete="off" placeholder="Company ka naam likho">
    <div class="row"><div><label>Downpayment (₹)</label><input id="fdp" type="number" inputmode="numeric"></div><div><label>EMI (₹)</label><input id="femi" type="number" inputmode="numeric"></div></div>
    <label>Tenure (months)</label><input id="ften" type="number" inputmode="numeric" placeholder="6"></div>
   <label>Date</label><input id="date" type="date">
