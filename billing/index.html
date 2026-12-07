@@ -3774,7 +3774,9 @@ function startSync() {
     hdr.insertAdjacentElement('afterend', b);
   }
   syncNow();
-  setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
+  setInterval(() => { if (!document.hidden) syncNow(); }, 60000);
+  document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => scheduleSync()));
+  window.addEventListener('focus', syncNow);
   setInterval(() => { if (syncRenderPending) rerenderAfterSync(); }, 2000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
   window.addEventListener('online', syncNow);
