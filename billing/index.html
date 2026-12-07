@@ -3114,7 +3114,7 @@ function purValid(it) {
   return true;
 }
 function purClearItem() {
-  ['pur-model-name', 'pur-cost', 'pur-imeis', 'pur-qty', 'pur-model-search', 'pur-brand'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['pur-model-name', 'pur-cost', 'pur-imeis', 'pur-qty', 'pur-model-search', 'pur-brand'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; }); if (window.pkShowBrand) window.pkShowBrand();
 }
 function purRenderQueue() {
   let box = document.getElementById('pur-queue');
@@ -3702,7 +3702,8 @@ function syncBadge(t, color) {
 function singleRecords() {
   return {
     'settings|main': state.settings,
-    'meta|categories': { list: state.categories }
+    'meta|categories': { list: state.categories },
+    'meta|brands': { list: Array.isArray(state.brands) ? state.brands : [] }
   };
 }
 function collectChanges() {
@@ -3745,6 +3746,10 @@ function applyRemote(records) {
     if (syncMeta.pending[key]) return; // local change waiting, keep it
     if (r.coll === 'settings') {
       if (r.data && !r.deleted) { state.settings = Object.assign({}, state.settings, r.data); syncMeta.base[key] = JSON.stringify(state.settings); changed = true; }
+      return;
+    }
+    if (r.coll === 'meta' && r.id === 'brands') {
+      if (r.data && Array.isArray(r.data.list)) { state.brands = r.data.list; syncMeta.base[key] = JSON.stringify(r.data); changed = true; }
       return;
     }
     if (r.coll === 'meta' && r.id === 'categories') {
@@ -4401,6 +4406,7 @@ function brandOfProd(p) { return (p.brand || brandGuess(p.name) || 'Other').trim
 function brandGuess(n) { const g = detectBrand(n); return g && brandList().includes(g) ? g : ''; }
 function brandList() {
   const s = new Set(['Apple', 'Samsung', 'Vivo', 'Oppo', 'Realme', 'Xiaomi / Redmi', 'OnePlus', 'Motorola', 'Nokia', 'Infinix', 'Tecno', 'Itel', 'Lava', 'boAt', 'Noise', 'Portronics']);
+  (state.brands || []).forEach((b) => s.add(b));
   state.products.forEach((p) => { if (p.brand) s.add(p.brand); });
   state.imeiStock.forEach((x) => { if (x.brand) s.add(x.brand); });
   return [...s].sort((a, b) => a.localeCompare(b));
@@ -4428,6 +4434,64 @@ function brandRenderSummary() {
   mn.addEventListener('change', auto); mn.addEventListener('blur', auto);
   const orr = renderImeiStock;
   renderImeiStock = function () { const r = orr.apply(this, arguments); try { brandRenderSummary(); brandFillList(); } catch (e) {} return r; };
+})();
+// ---------------- CATEGORY / BRAND PICKER (Vyapar style) ----------------
+function pkOpen(o) {
+  let sh = document.getElementById('pk-sheet'); if (sh) sh.remove();
+  sh = document.createElement('div'); sh.id = 'pk-sheet'; sh.className = 'fixed inset-0 z-[60] bg-slate-900/50 flex items-end no-print';
+  sh.innerHTML = `<div class="bg-white w-full rounded-t-2xl flex flex-col" style="max-height:88vh">
+<div class="flex items-center justify-between px-4 py-3 border-b"><b class="text-lg">${esc(o.title)}</b><button type="button" id="pk-x" class="text-2xl text-slate-400 px-2">×</button></div>
+<div class="p-3"><input id="pk-q" placeholder="Search ${esc(o.noun)}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+<button type="button" id="pk-add" class="flex items-center justify-between px-4 py-3 text-indigo-600 font-semibold border-b">Add New ${esc(o.noun)}<span class="text-xl">⊕</span></button>
+<div id="pk-addrow" class="hidden px-4 py-3 border-b flex gap-2"><input id="pk-new" placeholder="Naya ${esc(o.noun)} naam" class="flex-1 px-3 py-2 rounded-xl border border-indigo-300 text-sm" /><button type="button" id="pk-create" class="px-4 rounded-xl bg-rose-600 text-white text-sm font-semibold">Create</button></div>
+<div id="pk-list" class="overflow-auto" style="max-height:50vh"></div>
+<div class="p-3"><button type="button" id="pk-apply" class="w-full py-3 rounded-full bg-rose-600 text-white font-semibold">Apply</button></div></div>`;
+  document.body.appendChild(sh);
+  let sel = o.value || '';
+  const draw = () => {
+    const q = document.getElementById('pk-q').value.trim().toLowerCase();
+    const L = o.list().filter((x) => !q || x.toLowerCase().includes(q));
+    document.getElementById('pk-list').innerHTML = (o.allowNone ? `<label class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><span class="text-slate-400">Koi nahi</span><input type="radio" name="pk" value="" class="w-5 h-5" ${!sel ? 'checked' : ''}/></label>` : '') + L.map((x) => `<label class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><span>${esc(x)}</span><input type="radio" name="pk" value="${esc(x)}" class="w-5 h-5" ${x === sel ? 'checked' : ''}/></label>`).join('') || '<p class="p-4 text-sm text-slate-400">Kuch nahi mila. "Add New" se banao.</p>';
+    document.querySelectorAll('#pk-list input').forEach((r) => r.addEventListener('change', () => { sel = r.value; }));
+  };
+  draw();
+  const close = () => sh.remove();
+  document.getElementById('pk-x').onclick = close;
+  sh.addEventListener('click', (e) => { if (e.target === sh) close(); });
+  document.getElementById('pk-q').addEventListener('input', draw);
+  document.getElementById('pk-add').onclick = () => { document.getElementById('pk-addrow').classList.toggle('hidden'); document.getElementById('pk-new').value = document.getElementById('pk-q').value; document.getElementById('pk-new').focus(); };
+  document.getElementById('pk-create').onclick = () => {
+    const v = document.getElementById('pk-new').value.trim(); if (!v) return;
+    const ex = o.list().find((x) => x.toLowerCase() === v.toLowerCase());
+    sel = ex || v; if (!ex) o.add(v);
+    document.getElementById('pk-q').value = ''; document.getElementById('pk-addrow').classList.add('hidden'); draw();
+    showToast(`${o.noun} "${sel}" ready`);
+  };
+  document.getElementById('pk-apply').onclick = () => { o.onPick(sel); close(); };
+}
+function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; return [...new Set([...state.brands, ...brandList()])].sort((a, b) => a.localeCompare(b)); }
+(function pkInit() {
+  const cat = document.getElementById('pur-category'); if (!cat) return;
+  cat.classList.add('hidden');
+  const nb = document.getElementById('btn-toggle-new-cat'); if (nb) nb.classList.add('hidden');
+  const mk = (id, ph) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-left'; b.innerHTML = `<span class="pk-v text-slate-400">${ph}</span><span class="text-slate-400">▾</span>`; return b; };
+  const cb = mk('pur-cat-btn', 'Item Category'); cat.insertAdjacentElement('afterend', cb);
+  const showCat = () => { const v = cat.value; const s = cb.querySelector('.pk-v'); s.textContent = v || 'Item Category'; s.className = 'pk-v ' + (v ? 'text-slate-900' : 'text-slate-400'); };
+  cb.onclick = () => pkOpen({ title: 'Select Category', noun: 'Category', value: cat.value, list: () => state.categories.slice(), add: (v) => { state.categories.push(v); saveState(); renderPurchaseForm(); }, onPick: (v) => { if (v) { renderPurchaseForm(); cat.value = v; } showCat(); } });
+  cat.addEventListener('change', showCat);
+  const orf = renderPurchaseForm; renderPurchaseForm = function () { const r = orf.apply(this, arguments); try { showCat(); } catch (e) {} return r; };
+  const bi = document.getElementById('pur-brand');
+  if (bi) {
+    bi.classList.add('hidden'); bi.previousElementSibling && (bi.previousElementSibling.textContent = 'Sub Category (Brand)');
+    const bb = mk('pur-brand-btn', 'Brand chuno'); bi.insertAdjacentElement('afterend', bb);
+    const showB = () => { const s = bb.querySelector('.pk-v'); s.textContent = bi.value || 'Brand chuno'; s.className = 'pk-v ' + (bi.value ? 'text-slate-900' : 'text-slate-400'); };
+    bb.onclick = () => pkOpen({ title: 'Select Sub Category (Brand)', noun: 'Brand', value: bi.value, allowNone: true, list: pkBrands, add: (v) => { if (!Array.isArray(state.brands)) state.brands = []; state.brands.push(v); saveState(); }, onPick: (v) => { bi.value = v; showB(); } });
+    bi.addEventListener('change', showB);
+    window.pkShowBrand = showB;
+    const mn = document.getElementById('pur-model-name');
+    ['change', 'blur', 'input'].forEach((ev) => mn.addEventListener(ev, () => setTimeout(showB, 0)));
+  }
+  showCat();
 })();
 
 })();
