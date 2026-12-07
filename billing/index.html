@@ -743,13 +743,17 @@ class="w-1/2 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs out
 <!-- Step 3: IMEIs / Serial Numbers + Camera Scan -->
 <div>
 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-<label class="block text-xs font-semibold text-slate-600">3. IMEI / Serial Number(s) * <span class="text-slate-400 font-normal">(1 per line or comma-separated)</span></label>
+<label class="block text-xs font-semibold text-slate-600">3. IMEI / Serial Number(s) <span class="text-slate-400 font-normal">(1 per line or comma-separated)</span></label>
 <button id="btn-scan-purchase-imei" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition flex items-center gap-1.5">
 <i data-lucide="camera" class="w-3.5 h-3.5"></i> Scan IMEI via Camera
 </button>
 </div>
-<textarea id="pur-imeis" rows="2" required placeholder="356938035643811&#10;356938035643812"
+<textarea id="pur-imeis" rows="2" placeholder="356938035643811&#10;356938035643812"
 class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Ya bina IMEI saman (charger, cover, earphone): Qty</label>
+<input id="pur-qty" type="number" min="1" step="1" placeholder="Kitne piece aaye" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
 </div>
 <div class="flex justify-end gap-2">
 <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition shadow-sm flex items-center gap-1.5">
@@ -3106,7 +3110,19 @@ const rawImeis = document.getElementById('pur-imeis').value
 .map((s) => s.trim())
 .filter(Boolean);
 if (rawImeis.length === 0) {
-showToast('Enter at least one IMEI', 'error');
+const pq = Math.round(Number((document.getElementById('pur-qty') || {}).value) || 0);
+if (!productName || pq <= 0) { showToast('IMEI daalo, ya bina IMEI saman ki Qty daalo', 'error'); return; }
+let pp = state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase());
+if (!pp) { pp = { id: 'p_' + Date.now(), name: productName, category, hsn: hsn || '', price: purchasePrice, gst, unit: 'pcs' }; state.products.unshift(pp); }
+pp.trackQty = true;
+if (!(pp.stockIn || []).length) pp.stockIn = [stkOpening(pp.name, 0)];
+const se = { id: 'si_' + Date.now(), t: 'in', q: pq, d: purchaseDate };
+const sup = billNo ? `${supplier} (${billNo})` : supplier; if (sup) se.s = sup; if (purchasePrice) se.c = purchasePrice;
+pp.stockIn = pp.stockIn.concat([se]);
+saveState();
+document.getElementById('pur-qty').value = '';
+document.getElementById('pur-model-search').value = '';
+showToast(`Purchase saved: ${pp.name} +${pq}, stock ab ${stkOf(pp)}`);
 return;
 }
 // Auto-add new model to catalog if not present
@@ -3114,6 +3130,7 @@ const existingProd = state.products.find((p) => p.name.toLowerCase() === product
 if (!existingProd) {
 state.products.unshift({
 id: 'p_' + Date.now(),
+trackQty: false,
 name: productName,
 category,
 hsn: hsn || '8517',
