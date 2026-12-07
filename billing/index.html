@@ -1300,6 +1300,7 @@ return `${state.settings.prefix || ''}${fy}/${String(mx + 1).padStart(3, '0')}`;
 function createEmptyDraft() {
 return {
 number: invNumberFor(todayStr()),
+loyaltyRedeem: 0,
 date: todayStr(),
 dueDate: addDaysStr(15),
 taxMode: 'intra',
@@ -1370,12 +1371,13 @@ const rawTotal = subtotal + totalTax;
 const grandTotal = inv.roundOff ? Math.round(rawTotal) : Number(rawTotal.toFixed(2));
 const roundDiff = grandTotal - rawTotal;
 const paid = Math.max(0, Number(inv.amountPaid) || 0);
-const balance = Math.max(0, grandTotal - paid);
+const loy = Math.max(0, Math.floor(Number(inv.loyaltyRedeem) || 0));
+const balance = Math.max(0, grandTotal - paid - loy);
 let status = 'Unpaid';
 if (grandTotal > 0 && balance <= 0.01) status = 'Paid';
-else if (paid > 0 && balance > 0.01) status = 'Partial';
+else if ((paid > 0 || loy > 0) && balance > 0.01) status = 'Partial';
 else if (grandTotal === 0) status = 'Paid';
-return { items, subtotal, totalDiscount, totalTax, roundDiff, grandTotal, paid, balance, status };
+return { items, subtotal, totalDiscount, totalTax, roundDiff, grandTotal, paid, loy, balance, status };
 }
 // Toast
 function showToast(msg, type = 'success') {
@@ -1749,8 +1751,8 @@ renderLineItems();
 });
 document.getElementById('btn-mark-full-paid').addEventListener('click', () => {
 const t = calcInvoiceTotals(draft);
-draft.amountPaid = t.grandTotal;
-document.getElementById('inv-amount-paid').value = t.grandTotal;
+draft.amountPaid = Math.max(0, t.grandTotal - t.loy);
+document.getElementById('inv-amount-paid').value = draft.amountPaid;
 updateSummaryUI();
 });
 document.getElementById('btn-clear-bill').addEventListener('click', () => {
@@ -1822,6 +1824,7 @@ gstin: payload.customer.gstin.trim(),
 address: payload.customer.address.trim()
 });
 }
+try { loyEnqueue('post', savedId); } catch (e) {}
 saveState();
 editingInvoiceId = null;
 draft = createEmptyDraft();
@@ -2030,6 +2033,10 @@ ${t.roundDiff !== 0 ? `
 <span>Grand Total</span>
 <span class="tabular-nums">${fmtINR(t.grandTotal)}</span>
 </div>
+${t.loy > 0 ? `<div class="flex justify-between px-3 py-1 border-b border-slate-200 text-emerald-700">
+<span>Loyalty Points Used</span>
+<span class="font-semibold tabular-nums">${fmtINR(t.loy)}</span>
+</div>` : ''}
 <div class="flex justify-between px-3 py-1 border-b border-slate-200 text-slate-700">
 <span>Received Amount</span>
 <span class="font-semibold tabular-nums">${fmtINR(t.paid)}</span>
@@ -2082,7 +2089,7 @@ const s = state.settings;
 const itemLines = t.items.map((it, i) =>
 `${i + 1}. ${it.name}${it.imei ? ' (IMEI: ' + it.imei + ')' : ''} x${it.qty} = ${fmtINR(it.lineTotal)}`
 ).join('\n');
-const msg = `*${s.bizName}*\nInvoice: *${inv.number}* (${inv.date})\nParty: ${inv.customer.name || 'Customer'}\n\n${itemLines}\n\n*Grand Total:* ${fmtINR(t.grandTotal)}\n*Paid:* ${fmtINR(t.paid)}\n*Balance Due:* ${fmtINR(t.balance)}\n${s.upi ? 'UPI ID: ' + s.upi : ''}`;
+const msg = `*${s.bizName}*\nInvoice: *${inv.number}* (${inv.date})\nParty: ${inv.customer.name || 'Customer'}\n\n${itemLines}\n\n*Grand Total:* ${fmtINR(t.grandTotal)}\n${t.loy > 0 ? '*Points Used:* ' + fmtINR(t.loy) + '\n' : ''}*Paid:* ${fmtINR(t.paid)}\n*Balance Due:* ${fmtINR(t.balance)}\n${s.upi ? 'UPI ID: ' + s.upi : ''}`;
 const rawPhone = (inv.customer.phone || '').replace(/\D/g, '');
 const waPhone = rawPhone.length === 10 ? '91' + rawPhone : rawPhone;
 const url = waPhone
@@ -2198,6 +2205,7 @@ x.invoiceNumber = '';
 x.invoiceId = '';
 }
 });
+if (inv.loyalty) { try { loyEnqueue('undo', id); } catch (e) {} }
 state.invoices = state.invoices.filter((i) => i.id !== id);
 saveState();
 renderInvoices();
@@ -3804,6 +3812,160 @@ function startSync() {
 
 switchTab('billing');
 startSync();
+// ---------------- MOBILE WORLD LOYALTY LINK ----------------
+const LOY_API = 'https://script.google.com/macros/s/AKfycbxgmvpmdP1H3ZiK81gsv5EgFuYKUyJiIqKAFKpcQuUI6xV5WWVoVIw1PSIe5exZhtcJ/exec';
+const LOY_PIN_KEY = 'mw_loy_pin', LOY_Q_KEY = 'mw_loy_queue';
+let loyPeek = null, loyPeekMob = '', loyPeekTimer = null, loyBusy = false;
+function loyPin() { return localStorage.getItem(LOY_PIN_KEY) || ''; }
+function loyMob(v) { const x = String(v || '').replace(/\D/g, ''); return x.length > 10 ? x.slice(-10) : x; }
+function loyQ() { try { return JSON.parse(localStorage.getItem(LOY_Q_KEY) || '[]'); } catch (e) { return []; } }
+function loySetQ(q) { localStorage.setItem(LOY_Q_KEY, JSON.stringify(q)); }
+async function loyCall(body) {
+  const res = await fetch(LOY_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: loyPin() }, body)) });
+  return res.json();
+}
+function loyEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function loyPrevRedeem() {
+  if (!editingInvoiceId) return 0;
+  const inv = state.invoices.find((i) => i.id === editingInvoiceId);
+  return inv && inv.loyalty && inv.loyalty.status === 'done' && loyMob(inv.customer.phone) === loyMob(draft.customer.phone) ? (Number(inv.loyaltyRedeem) || 0) : 0;
+}
+function loyRenderBox() {
+  const box = document.getElementById('loy-box');
+  if (!box || !draft) return;
+  const m = loyMob(draft.customer.phone);
+  if (!loyPin()) { box.innerHTML = m.length === 10 ? '<span class="text-slate-500">Loyalty PIN Settings mein daalo</span>' : ''; return; }
+  if (m.length !== 10) { box.innerHTML = ''; return; }
+  let h = '';
+  if (!loyPeek || loyPeekMob !== m) h = '<span class="text-slate-500">Points dekh rahe hain...</span>';
+  else if (loyPeek.error) h = `<span class="text-rose-600">${loyEsc(loyPeek.error)}</span>`;
+  else if (loyPeek.found) h = `<span class="font-semibold text-emerald-700">⭐ ${loyEsc(String(loyPeek.name).split(' ')[0])}: ${loyPeek.balance + loyPrevRedeem()} points${loyPeek.family ? ' (family)' : ''}</span>`;
+  else h = '<span class="font-semibold text-indigo-700">Naya customer: ₹5,000 se upar ke bill pe 50 welcome points</span>';
+  const needDob = loyPeek && loyPeekMob === m && !loyPeek.error && (!loyPeek.found || !loyPeek.hasBirthday);
+  if (needDob) h += `<div class="mt-1 flex items-center gap-1.5"><span class="text-slate-600">DOB:</span><input id="loy-dob" type="date" value="${loyEsc(draft.customer.dob || '')}" class="px-2 py-0.5 rounded border border-slate-300 text-xs" /></div>`;
+  box.innerHTML = h;
+  const d = document.getElementById('loy-dob');
+  if (d) d.addEventListener('input', (e) => { draft.customer.dob = e.target.value; });
+}
+function loyAskPeek() {
+  clearTimeout(loyPeekTimer);
+  const m = loyMob(draft && draft.customer.phone);
+  if (m.length !== 10 || !loyPin()) { loyRenderBox(); return; }
+  if (loyPeekMob === m && loyPeek && !loyPeek.error) { loyRenderBox(); return; }
+  loyPeekMob = m; loyPeek = null; loyRenderBox();
+  loyPeekTimer = setTimeout(async () => {
+    try { const r = await loyCall({ action: 'billpeek', mobile: m }); if (loyPeekMob === m) loyPeek = r.ok ? r : { error: r.error || 'Loyalty error' }; }
+    catch (e) { if (loyPeekMob === m) loyPeek = { error: 'Net nahi, points baad mein judenge' }; }
+    loyRenderBox(); loyRenderRedeem();
+  }, 350);
+}
+function loyMaxRedeem() {
+  const m = loyMob(draft.customer.phone);
+  if (!loyPeek || loyPeekMob !== m || !loyPeek.found) return 0;
+  return loyPeek.balance + loyPrevRedeem();
+}
+function loyRenderRedeem() {
+  const row = document.getElementById('loy-redeem-row');
+  if (!row || !draft) return;
+  const max = loyMaxRedeem();
+  const cur = Number(draft.loyaltyRedeem) || 0;
+  row.classList.toggle('hidden', !(max > 0 || cur > 0));
+  const hint = document.getElementById('loy-redeem-hint');
+  if (hint) hint.textContent = max > 0 ? `(max ${max})` : '';
+  const inp = document.getElementById('loy-redeem');
+  if (inp && document.activeElement !== inp) inp.value = cur || '';
+}
+function loyInjectUI() {
+  const ph = document.getElementById('cust-phone');
+  if (ph && !document.getElementById('loy-box')) {
+    const b = document.createElement('div'); b.id = 'loy-box'; b.className = 'mt-1 text-xs';
+    ph.insertAdjacentElement('afterend', b);
+    ph.addEventListener('input', loyAskPeek);
+  }
+  const paid = document.getElementById('inv-amount-paid');
+  if (paid && !document.getElementById('loy-redeem-row')) {
+    const row = document.createElement('div');
+    row.id = 'loy-redeem-row'; row.className = 'hidden flex items-center justify-between gap-2';
+    row.innerHTML = '<label class="text-xs font-semibold text-emerald-700">⭐ Points use (₹) <span id="loy-redeem-hint" class="font-normal text-slate-500"></span></label><input id="loy-redeem" type="number" min="0" step="1" placeholder="0" class="w-36 text-right px-2.5 py-1.5 rounded-lg border border-emerald-300 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />';
+    paid.parentElement.insertAdjacentElement('beforebegin', row);
+    document.getElementById('loy-redeem').addEventListener('input', (e) => {
+      let v = Math.max(0, Math.floor(Number(e.target.value) || 0));
+      const max = loyMaxRedeem();
+      if (v > max) { v = max; e.target.value = v || ''; showToast(`Sirf ${max} points hain`, 'error'); }
+      if (v > 0 && calcInvoiceTotals(draft).grandTotal < 5000) { v = 0; e.target.value = ''; showToast('Points sirf ₹5,000+ ke bill pe use honge', 'error'); }
+      draft.loyaltyRedeem = v; updateSummaryUI();
+    });
+  }
+  const st = document.getElementById('settings-form');
+  if (st && !document.getElementById('loy-settings')) {
+    const c = document.createElement('div');
+    c.id = 'loy-settings'; c.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2';
+    c.innerHTML = '<h3 class="font-bold text-slate-900">⭐ Loyalty Points</h3><p class="text-xs text-slate-500">Loyalty ka Owner ya Staff PIN, is phone pe ek baar. Ye sirf isi phone mein rehta hai.</p><div class="flex gap-2"><input id="loy-pin-in" type="password" inputmode="numeric" maxlength="4" placeholder="4 digit PIN" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm" /><button id="loy-pin-save" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold">Save</button></div><div id="loy-pin-st" class="text-xs"></div>';
+    st.insertAdjacentElement('afterend', c);
+    document.getElementById('loy-pin-save').addEventListener('click', async () => {
+      const p = document.getElementById('loy-pin-in').value.trim(), out = document.getElementById('loy-pin-st');
+      if (!/^\d{4}$/.test(p)) { out.innerHTML = '<span class="text-rose-600">4 digit ka PIN daalo</span>'; return; }
+      out.textContent = 'Check ho raha hai...';
+      try {
+        const r = await (await fetch(LOY_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin: p, action: 'login' }) })).json();
+        if (!r.ok) { out.innerHTML = `<span class="text-rose-600">${loyEsc(r.error || 'Galat PIN')}</span>`; return; }
+        localStorage.setItem(LOY_PIN_KEY, p); document.getElementById('loy-pin-in').value = '';
+        out.innerHTML = `<span class="text-emerald-700 font-semibold">✓ Jud gaya (${r.role === 'owner' ? 'Owner' : 'Staff'})</span>`;
+        loyPeek = null; loyPeekMob = ''; loyRun();
+      } catch (e) { out.innerHTML = '<span class="text-rose-600">Net nahi hai, baad mein try karo</span>'; }
+    });
+  }
+  const ls = document.getElementById('loy-pin-st');
+  if (ls && !ls.textContent) ls.innerHTML = loyPin() ? '<span class="text-emerald-700">✓ PIN save hai</span>' : '<span class="text-slate-500">Abhi PIN nahi daala</span>';
+}
+function loyEnqueue(kind, invId) {
+  if (!loyPin()) return;
+  const q = loyQ().filter((j) => j.id !== invId);
+  q.push({ kind, id: invId, t: Date.now() });
+  loySetQ(q);
+  if (kind === 'post') { const inv = state.invoices.find((i) => i.id === invId); if (inv) inv.loyalty = Object.assign({}, inv.loyalty, { status: 'pending' }); }
+  setTimeout(loyRun, 600);
+}
+async function loyRun() {
+  if (loyBusy || !loyPin()) return;
+  let q = loyQ(); if (!q.length) return;
+  loyBusy = true;
+  try {
+    while (q.length) {
+      const j = q[0];
+      let r;
+      if (j.kind === 'undo') r = await loyCall({ action: 'billundo', billId: j.id });
+      else {
+        const inv = state.invoices.find((i) => i.id === j.id);
+        if (!inv) { q.shift(); loySetQ(q); continue; }
+        const t = calcInvoiceTotals(inv);
+        r = await loyCall({ action: 'billpost', billId: inv.id, billNo: inv.number, mobile: inv.customer.phone, name: inv.customer.name, birthday: inv.customer.dob || '', gross: t.grandTotal, redeem: t.loy, amount: t.grandTotal - t.loy, product: (inv.items || []).map((x) => x.name).filter(Boolean).join(', ') });
+        inv.loyalty = r.ok ? { status: 'done', points: r.pointsAdded || 0, redeemed: r.redeemed || 0, balance: r.balance, entryNo: r.entryNo || null } : { status: 'error', error: r.error };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (typeof scheduleSync === 'function') scheduleSync();
+        if (r.ok && (r.pointsAdded || r.redeemed)) showToast(`⭐ ${String(r.name || '').split(' ')[0]}: ${r.pointsAdded ? '+' + r.pointsAdded + ' points' : ''}${r.redeemed ? ' (' + r.redeemed + ' use)' : ''}, total ${r.balance}`);
+        else if (!r.ok) showToast('Loyalty: ' + (r.error || 'error'), 'error');
+      }
+      if (!r.ok && /PIN/.test(String(r.error || ''))) break;
+      q.shift(); loySetQ(q);
+    }
+  } catch (e) { /* net nahi: queue rakhi rahegi */ }
+  loyBusy = false;
+}
+(function loyInit() {
+  const ob = renderBilling;
+  renderBilling = function () { const r = ob.apply(this, arguments); loyInjectUI(); loyPeek = loyPeek && loyPeekMob === loyMob(draft.customer.phone) ? loyPeek : null; loyAskPeek(); loyRenderRedeem(); return r; };
+  const ou = updateSummaryUI;
+  updateSummaryUI = function () { const r = ou.apply(this, arguments); loyRenderRedeem(); return r; };
+  const os = renderSettings;
+  renderSettings = function () { const r = os.apply(this, arguments); loyInjectUI(); return r; };
+  loyInjectUI();
+  window.addEventListener('online', loyRun);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loyRun(); });
+  setInterval(loyRun, 60000);
+  setTimeout(loyRun, 2000);
+})();
+
 })();
 </script>
 </body>
