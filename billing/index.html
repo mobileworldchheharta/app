@@ -2046,6 +2046,7 @@ ${t.loy > 0 ? `<div class="flex justify-between px-3 py-1 border-b border-slate-
 <span class="tabular-nums">${fmtINR(t.balance)}</span>
 </div>
 </div>
+<div id="loy-print-box">${loyPrintBox(inv)}</div>
 </div>
 <!-- Terms, Declaration & Signature Footer -->
 <div class="grid grid-cols-1 sm:grid-cols-12">
@@ -2089,7 +2090,7 @@ const s = state.settings;
 const itemLines = t.items.map((it, i) =>
 `${i + 1}. ${it.name}${it.imei ? ' (IMEI: ' + it.imei + ')' : ''} x${it.qty} = ${fmtINR(it.lineTotal)}`
 ).join('\n');
-const msg = `*${s.bizName}*\nInvoice: *${inv.number}* (${inv.date})\nParty: ${inv.customer.name || 'Customer'}\n\n${itemLines}\n\n*Grand Total:* ${fmtINR(t.grandTotal)}\n${t.loy > 0 ? '*Points Used:* ' + fmtINR(t.loy) + '\n' : ''}*Paid:* ${fmtINR(t.paid)}\n*Balance Due:* ${fmtINR(t.balance)}\n${s.upi ? 'UPI ID: ' + s.upi : ''}`;
+const msg = `*${s.bizName}*\nInvoice: *${inv.number}* (${inv.date})\nParty: ${inv.customer.name || 'Customer'}\n\n${itemLines}\n\n*Grand Total:* ${fmtINR(t.grandTotal)}\n${t.loy > 0 ? '*Points Used:* ' + fmtINR(t.loy) + '\n' : ''}*Paid:* ${fmtINR(t.paid)}\n*Balance Due:* ${fmtINR(t.balance)}\n${loyMsgLine(inv)}\n${s.upi ? 'UPI ID: ' + s.upi : ''}`;
 const rawPhone = (inv.customer.phone || '').replace(/\D/g, '');
 const waPhone = rawPhone.length === 10 ? '91' + rawPhone : rawPhone;
 const url = waPhone
@@ -3847,6 +3848,39 @@ function loyRenderBox() {
   const d = document.getElementById('loy-dob');
   if (d) d.addEventListener('input', (e) => { draft.customer.dob = e.target.value; });
 }
+function loySummary(inv) {
+  const t = calcInvoiceTotals(inv);
+  const l = inv.loyalty;
+  if (l && l.status === 'done' && l.balance != null) {
+    const earned = Number(l.points) || 0, used = Number(l.redeemed) || 0, total = Number(l.balance) || 0;
+    if (!earned && !used) return { prev: total, used: 0, earned: 0, total, est: false };
+    return { prev: total - earned + used, used, earned, total, est: false };
+  }
+  const m = loyMob(inv.customer && inv.customer.phone);
+  if (!loyPin() || m.length !== 10 || !loyPeek || loyPeekMob !== m || loyPeek.error) return null;
+  const prev = loyPeek.found ? loyPeek.balance + (Number(inv.loyaltyRedeem) && l && l.status === 'done' ? Number(inv.loyaltyRedeem) : 0) : 0;
+  const used = t.loy || 0, amt = t.grandTotal - used;
+  const earned = amt > 5000 ? Math.floor(amt / 100) + (loyPeek.found ? 0 : 50) : 0;
+  return { prev, used, earned, total: prev - used + earned, est: true };
+}
+function loyPrintBox(inv) {
+  const x = loySummary(inv);
+  if (!x) return '';
+  const r = (a, b, c) => `<div class="flex justify-between"><span>${a}</span><span class="font-semibold tabular-nums ${c || ''}">${b}</span></div>`;
+  return `<div class="mt-2 border border-emerald-600 rounded px-3 py-1.5 text-[11px] text-slate-800 leading-5">
+<div class="font-bold text-emerald-700">⭐ Mobile World Loyalty Points</div>
+${r('Pichle points', x.prev)}
+${x.used ? r('Is bill mein use kiye', '− ' + x.used, 'text-rose-700') : ''}
+${x.earned ? r('Is bill se mile', '+ ' + x.earned, 'text-emerald-700') : ''}
+${r('Ab total points', x.total, 'text-emerald-800')}
+${x.est ? '<div class="text-[9px] text-slate-500">* Points system mein judne baaki hain</div>' : ''}
+</div>`;
+}
+function loyMsgLine(inv) {
+  const x = loySummary(inv);
+  if (!x) return '';
+  return `\n⭐ *Loyalty Points*\nPichle: ${x.prev}${x.used ? '\nUse kiye: -' + x.used : ''}${x.earned ? '\nIs bill se mile: +' + x.earned : ''}\n*Ab total: ${x.total}*`;
+}
 function loyAskPeek() {
   clearTimeout(loyPeekTimer);
   const m = loyMob(draft && draft.customer.phone);
@@ -3943,7 +3977,7 @@ async function loyRun() {
         inv.loyalty = r.ok ? { status: 'done', points: r.pointsAdded || 0, redeemed: r.redeemed || 0, balance: r.balance, entryNo: r.entryNo || null } : { status: 'error', error: r.error };
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         if (typeof scheduleSync === 'function') scheduleSync();
-        if (r.ok && (r.pointsAdded || r.redeemed)) showToast(`⭐ ${String(r.name || '').split(' ')[0]}: ${r.pointsAdded ? '+' + r.pointsAdded + ' points' : ''}${r.redeemed ? ' (' + r.redeemed + ' use)' : ''}, total ${r.balance}`);
+        if (r.ok && (r.pointsAdded || r.redeemed)) { showToast(`⭐ ${String(r.name || '').split(' ')[0]}: ${r.redeemed ? r.redeemed + ' points use, ' : ''}${r.pointsAdded ? '+' + r.pointsAdded + ' points mile, ' : ''}ab total ${r.balance}`); if (typeof currentPreviewInvoice !== 'undefined' && currentPreviewInvoice && currentPreviewInvoice.id === inv.id && document.getElementById('loy-print-box')) openInvoicePreview(inv); }
         else if (!r.ok) showToast('Loyalty: ' + (r.error || 'error'), 'error');
       }
       if (!r.ok && /PIN/.test(String(r.error || ''))) break;
