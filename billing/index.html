@@ -4206,6 +4206,195 @@ function stkWarnBill(inv) {
   renderProducts = function () { const r = orp.apply(this, arguments); stkDecorate(); return r; };
 })();
 function stkOpening(name, v) { const tmp = { name, stockIn: [] }; return { id: 'si_' + Date.now(), t: 'open', q: v - stkOf(tmp), d: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) }; }
+// ---------------- VYAPAR-STYLE ADD ITEM SHEET + ITEM CARDS ----------------
+const AIS = { idx: -1, imeis: [] };
+function aisBlank(it) { return !String(it.name || '').trim() && !(Number(it.rate) > 0) && !String(it.imei || '').trim(); }
+function aisStockLabel(p) {
+  const k = stkKey(p.name);
+  const ph = state.imeiStock.filter((x) => x.status === 'In Stock' && stkKey(x.productName) === k);
+  if (ph.length) return { txt: `In Stock: ${ph.length}`, cost: ph[0].purchasePrice };
+  if (stkTracked(p) && (p.stockIn || []).length) { const l = (p.stockIn || []).filter((e) => e.c).slice(-1)[0]; return { txt: `In Stock: ${stkOf(p)}`, cost: l ? l.c : 0 }; }
+  return { txt: '', cost: 0 };
+}
+function aisEl(id) { return document.getElementById(id); }
+function aisNums() {
+  const qty = Math.max(0, Number(aisEl('ais-qty').value) || 0);
+  const rate = Math.max(0, Number(aisEl('ais-rate').value) || 0);
+  const g = draft.taxMode === 'none' ? 0 : Number(aisEl('ais-gst').value) || 0;
+  const withTax = aisEl('ais-wt').value === 'with';
+  const rEx = withTax ? rate / (1 + g / 100) : rate;
+  const gross = qty * rEx;
+  const dp = Math.min(100, Math.max(0, Number(aisEl('ais-dp').value) || 0));
+  const disc = gross * dp / 100, taxable = gross - disc, tax = taxable * g / 100;
+  return { qty, rate, g, withTax, rEx, gross, dp, disc, taxable, tax, total: taxable + tax };
+}
+function aisCalc(src) {
+  const n = aisNums();
+  if (src === 'damt') { const a = Number(aisEl('ais-da').value) || 0; aisEl('ais-dp').value = n.gross > 0 ? +(a / n.gross * 100).toFixed(4) : 0; }
+  const m = aisNums();
+  if (src !== 'damt') aisEl('ais-da').value = m.disc ? m.disc.toFixed(2) : '';
+  aisEl('ais-sub').textContent = fmtINR(m.gross);
+  aisEl('ais-tax').textContent = fmtINR(m.tax);
+  if (src !== 'total') aisEl('ais-total').value = m.total ? m.total.toFixed(2) : '';
+}
+function aisFromTotal() {
+  const T = Number(aisEl('ais-total').value) || 0; const n = aisNums();
+  const q = n.qty || 1; if (!n.qty) aisEl('ais-qty').value = 1;
+  const rEx = T / (q * (1 - n.dp / 100 || 1) * (1 + n.g / 100));
+  aisEl('ais-rate').value = (n.withTax ? rEx * (1 + n.g / 100) : rEx).toFixed(2);
+  AIS.rEx = rEx;
+  aisCalc('total');
+}
+function aisImeiUI() {
+  const nm = aisEl('ais-name').value.trim();
+  const btn = aisEl('ais-imei-btn');
+  const avail = nm ? getPendingImeisForModel(nm, AIS.idx) : [];
+  btn.classList.toggle('hidden', !avail.length && !AIS.imeis.length);
+  btn.textContent = `Select IMEI No.${AIS.imeis.length ? ` (${AIS.imeis.length} Selected)` : avail.length ? ` (${avail.length} in stock)` : ''}`;
+}
+function aisPickImei() {
+  const nm = aisEl('ais-name').value.trim();
+  const avail = getPendingImeisForModel(nm, AIS.idx).map((x) => x.imei);
+  AIS.imeis.forEach((i) => { if (!avail.includes(i)) avail.unshift(i); });
+  const pane = aisEl('ais-imei-pane');
+  pane.innerHTML = `<div class="flex items-center gap-2 mb-3"><button type="button" id="ais-imei-back" class="text-2xl px-1">←</button><b class="flex-1">Select IMEI No.</b><span id="ais-imei-cnt" class="text-xs text-slate-500"></span></div>
+<div class="flex gap-2 mb-3"><input id="ais-imei-in" inputmode="numeric" placeholder="Enter IMEI No." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /><button type="button" id="ais-imei-add" class="px-4 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Add</button></div>
+<div id="ais-imei-list" class="space-y-1 overflow-auto" style="max-height:60vh">${avail.map((i) => `<label class="flex items-center gap-3 px-2 py-2 rounded-lg border border-slate-100"><input type="checkbox" value="${esc(i)}" class="w-5 h-5" ${AIS.imeis.includes(i) ? 'checked' : ''}/><span class="font-mono text-sm">${esc(i)}</span></label>`).join('') || '<p class="text-xs text-slate-400">Is model ka koi IMEI stock mein nahi</p>'}</div>
+<button type="button" id="ais-imei-done" class="mt-3 w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold">Done</button>`;
+  pane.classList.remove('hidden');
+  const cnt = () => { aisEl('ais-imei-cnt').textContent = pane.querySelectorAll('input[type=checkbox]:checked').length + ' selected'; };
+  cnt(); pane.querySelectorAll('input[type=checkbox]').forEach((c) => c.addEventListener('change', cnt));
+  const close = () => pane.classList.add('hidden');
+  aisEl('ais-imei-back').onclick = close;
+  aisEl('ais-imei-add').onclick = () => {
+    const v = aisEl('ais-imei-in').value.trim(); if (!v) return;
+    const c = pane.querySelector(`input[value="${CSS.escape(v)}"]`);
+    if (c) { c.checked = true; } else {
+      const rec = state.imeiStock.find((x) => x.imei === v);
+      if (rec && rec.status !== 'In Stock' && !(editingInvoiceId && rec.invoiceId === editingInvoiceId)) { showToast('Ye IMEI stock mein nahi (' + rec.status + ')', 'error'); return; }
+      const l = document.createElement('label'); l.className = 'flex items-center gap-3 px-2 py-2 rounded-lg border border-slate-100';
+      l.innerHTML = `<input type="checkbox" value="${esc(v)}" class="w-5 h-5" checked/><span class="font-mono text-sm">${esc(v)}</span>`;
+      aisEl('ais-imei-list').prepend(l); l.querySelector('input').addEventListener('change', cnt);
+    }
+    aisEl('ais-imei-in').value = ''; cnt();
+  };
+  aisEl('ais-imei-done').onclick = () => {
+    AIS.imeis = [...pane.querySelectorAll('input[type=checkbox]:checked')].map((c) => c.value);
+    if (AIS.imeis.length) aisEl('ais-qty').value = AIS.imeis.length;
+    if (AIS.imeis.length && !aisEl('ais-name').value.trim()) { const r = state.imeiStock.find((x) => x.imei === AIS.imeis[0]); if (r) aisEl('ais-name').value = r.productName; }
+    close(); aisImeiUI(); aisCalc();
+  };
+}
+function aisSearch() {
+  const q = aisEl('ais-name').value.trim().toLowerCase();
+  const box = aisEl('ais-res');
+  const list = state.products.filter((p) => !q || p.name.toLowerCase().includes(q)).slice(0, 30);
+  if (!q || !list.length) { box.classList.add('hidden'); return; }
+  box.innerHTML = `<div class="px-3 py-2 text-xs font-semibold text-slate-500 bg-slate-50">Saved Items</div>` + list.map((p) => { const s = aisStockLabel(p); return `<button type="button" data-id="${esc(p.id)}" class="ais-opt w-full text-left px-3 py-2 border-t border-slate-100"><div class="text-sm font-semibold">${esc(p.name)}</div><div class="flex justify-between text-[11px] text-slate-500"><span>${s.cost ? 'Purchase: ' + fmtINR(s.cost) : 'Rate: ' + fmtINR(p.price)}</span><span class="${s.txt ? 'text-emerald-700 font-semibold' : ''}">${s.txt}</span></div></button>`; }).join('');
+  box.classList.remove('hidden');
+  box.querySelectorAll('.ais-opt').forEach((b) => b.addEventListener('click', () => {
+    const p = state.products.find((x) => x.id === b.dataset.id); if (!p) return;
+    aisEl('ais-name').value = p.name; aisEl('ais-hsn').value = p.hsn || ''; aisEl('ais-unit').value = p.unit || 'pcs';
+    aisEl('ais-gst').value = String(p.gst ?? 18);
+    aisEl('ais-wt').value = draft.taxInclusive ? 'with' : 'without';
+    if (!(Number(aisEl('ais-rate').value) > 0)) aisEl('ais-rate').value = p.price || '';
+    box.classList.add('hidden'); AIS.imeis = []; aisImeiUI(); aisCalc();
+    if (!aisEl('ais-imei-btn').classList.contains('hidden')) aisPickImei(); else aisEl('ais-qty').focus();
+  }));
+}
+function aisOpen(idx) {
+  AIS.rEx = null; AIS.idx = idx; const it = idx >= 0 ? draft.items[idx] : null; AIS.imeis = it && it.imei ? [it.imei] : [];
+  let sh = aisEl('ais-sheet');
+  if (!sh) { sh = document.createElement('div'); sh.id = 'ais-sheet'; sh.className = 'fixed inset-0 z-50 bg-white flex flex-col no-print'; document.body.appendChild(sh); }
+  const g = it ? Number(it.gst) : 18;
+  sh.innerHTML = `<div class="flex items-center gap-3 px-4 py-3 border-b"><button type="button" id="ais-x" class="text-2xl">←</button><b class="text-lg">${it ? 'Edit Item' : 'Add Items to Sale'}</b></div>
+<div class="flex-1 overflow-auto p-4 space-y-3 relative">
+<div class="relative"><label class="text-xs text-indigo-600 font-semibold">Item Name</label><input id="ais-name" autocomplete="off" value="${esc(it ? it.name : '')}" placeholder="Model / item search" class="w-full px-3 py-2.5 rounded-xl border-2 border-indigo-500 text-sm" /><div id="ais-res" class="hidden absolute left-0 right-0 top-full mt-1 z-10 bg-white border border-slate-200 rounded-xl shadow-lg max-h-72 overflow-auto"></div></div>
+<div class="grid grid-cols-2 gap-2"><div><label class="text-xs text-slate-500">Quantity</label><input id="ais-qty" type="number" inputmode="decimal" min="0" value="${it ? it.qty : 1}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /></div><div><label class="text-xs text-slate-500">Unit</label><input id="ais-unit" value="pcs" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /></div></div>
+<button type="button" id="ais-imei-btn" class="hidden w-full py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-sm font-semibold">Select IMEI No.</button>
+<div class="grid grid-cols-2 gap-2"><div><label class="text-xs text-slate-500">Rate (Price/Unit)</label><input id="ais-rate" type="number" inputmode="decimal" min="0" value="${it ? it.rate : ''}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /></div><div><label class="text-xs text-slate-500">&nbsp;</label><select id="ais-wt" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"><option value="without">Without Tax</option><option value="with">With Tax</option></select></div></div>
+<input id="ais-hsn" value="${esc(it ? it.hsn || '' : '')}" placeholder="HSN" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+<div class="rounded-xl border border-slate-200 p-3 space-y-2.5 text-sm">
+<b>Totals &amp; Taxes</b>
+<div class="flex justify-between"><span class="text-slate-500">Subtotal (Rate x Qty)</span><span id="ais-sub" class="tabular-nums">₹0.00</span></div>
+<div class="flex items-center justify-between gap-2"><span class="text-slate-500">Discount</span><div class="flex gap-1"><input id="ais-dp" type="number" inputmode="decimal" min="0" max="100" value="${it ? it.discount || 0 : 0}" class="w-16 px-2 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-right" /><span class="self-center text-amber-600">%</span><input id="ais-da" type="number" inputmode="decimal" placeholder="₹" class="w-24 px-2 py-1.5 rounded-lg border border-slate-300 text-right" /></div></div>
+<div class="flex items-center justify-between gap-2"><span class="text-slate-500">Tax %</span><div class="flex gap-1 items-center"><select id="ais-gst" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white" ${draft.taxMode === 'none' ? 'disabled' : ''}>${[0, 5, 12, 18, 28].map((x) => `<option value="${x}" ${x === g ? 'selected' : ''}>GST@${x}%</option>`).join('')}</select><span id="ais-tax" class="w-24 text-right tabular-nums text-slate-500">₹0.00</span></div></div>
+<div class="flex items-center justify-between gap-2 pt-1 border-t"><b>Total Amount</b><input id="ais-total" type="number" inputmode="decimal" class="w-36 px-2 py-2 rounded-lg border-b-2 border-dashed border-slate-400 text-right font-bold text-lg" /></div>
+</div></div>
+<div class="grid grid-cols-2 border-t"><button type="button" id="ais-new" class="py-4 font-semibold text-slate-700">Save &amp; New</button><button type="button" id="ais-save" class="py-4 font-semibold text-white bg-rose-600">Save</button></div>
+<div id="ais-imei-pane" class="hidden absolute inset-0 bg-white p-4 flex flex-col"></div>`;
+  aisEl('ais-wt').value = draft.taxInclusive ? 'with' : 'without';
+  sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  aisEl('ais-x').onclick = aisClose;
+  aisEl('ais-name').addEventListener('input', () => { aisSearch(); aisImeiUI(); });
+  aisEl('ais-name').addEventListener('focus', aisSearch);
+  ['ais-qty', 'ais-rate', 'ais-wt', 'ais-dp', 'ais-gst'].forEach((id) => aisEl(id).addEventListener('input', () => { AIS.rEx = null; aisCalc(); }));
+  aisEl('ais-wt').addEventListener('change', () => { AIS.rEx = null; aisCalc(); }); aisEl('ais-gst').addEventListener('change', () => { AIS.rEx = null; aisCalc(); });
+  aisEl('ais-da').addEventListener('input', () => { AIS.rEx = null; aisCalc('damt'); });
+  aisEl('ais-total').addEventListener('input', aisFromTotal);
+  aisEl('ais-imei-btn').onclick = aisPickImei;
+  aisEl('ais-new').onclick = () => { if (aisCommit()) aisOpen(-1); };
+  aisEl('ais-save').onclick = () => { if (aisCommit()) aisClose(); };
+  aisImeiUI(); aisCalc();
+  if (!it) setTimeout(() => aisEl('ais-name').focus(), 50);
+}
+function aisClose() { const sh = aisEl('ais-sheet'); if (sh) sh.remove(); document.body.style.overflow = ''; renderLineItems(); updateSummaryUI(); }
+function aisCommit() {
+  const name = aisEl('ais-name').value.trim();
+  const n = aisNums();
+  if (!name) { showToast('Item ka naam daalo', 'error'); return false; }
+  if (!(n.qty > 0)) { showToast('Quantity daalo', 'error'); return false; }
+  const rx = AIS.rEx != null ? AIS.rEx : n.rEx;
+  const rateStored = Number((draft.taxInclusive ? rx * (1 + n.g / 100) : rx).toFixed(6));
+  const base = { name, hsn: aisEl('ais-hsn').value.trim(), rate: rateStored, discount: Number(n.dp.toFixed(4)), gst: n.g, unit: aisEl('ais-unit').value.trim() || 'pcs' };
+  let rows;
+  if (AIS.imeis.length) rows = AIS.imeis.map((imei) => ({ ...base, imei, qty: 1 }));
+  else rows = [{ ...base, imei: '', qty: n.qty }];
+  if (AIS.idx >= 0) draft.items.splice(AIS.idx, 1, ...rows);
+  else { draft.items = draft.items.filter((x) => !aisBlank(x)); draft.items.push(...rows); }
+  if (!draft.items.length) draft.items.push({ name: '', hsn: '', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 });
+  renderLineItems(); updateSummaryUI();
+  showToast(`${name} bill mein joda${rows.length > 1 ? ` (${rows.length} IMEI)` : ''}`);
+  return true;
+}
+function aisRenderCards() {
+  const box = aisEl('ais-cards'); if (!box) return;
+  const t = calcInvoiceTotals(draft);
+  const live = draft.items.map((it, i) => ({ it, i, c: t.items[i] })).filter((x) => !aisBlank(x.it));
+  let q = 0; live.forEach((x) => { q += Number(x.it.qty) || 0; });
+  box.innerHTML = live.length ? `<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold"><span>Billed Items</span><span>${draft.taxInclusive ? 'Rate incl. tax' : 'Rate excl. tax'}</span></div>` + live.map(({ it, i, c }, n) => `
+<div class="ais-card rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1" data-i="${i}">
+<div class="flex items-start justify-between gap-2"><div class="font-bold text-sm text-slate-900 min-w-0"><span class="text-[10px] text-slate-400 mr-1">#${n + 1}</span>${esc(it.name)}</div><div class="flex items-center gap-2"><b class="text-sm tabular-nums">${fmtINR(c.lineTotal)}</b><button type="button" data-del="${i}" class="ais-del text-rose-500 text-lg leading-none px-1">×</button></div></div>
+${it.imei ? `<div class="font-mono text-slate-500">IMEI: ${esc(it.imei)}</div>` : ''}
+<div class="flex justify-between text-slate-600"><span>Item Subtotal</span><span class="tabular-nums">${it.qty} x ${fmtINR(c.taxable / (Number(it.qty) || 1) / (1 - (Number(it.discount) || 0) / 100 || 1))} = ${fmtINR(c.taxable / (1 - (Number(it.discount) || 0) / 100 || 1))}</span></div>
+${Number(it.discount) ? `<div class="flex justify-between text-amber-600"><span>Discount (%): ${+Number(it.discount).toFixed(2)}</span><span>${fmtINR(c.taxable / (1 - it.discount / 100) - c.taxable)}</span></div>` : ''}
+<div class="flex justify-between text-slate-600"><span>Tax GST@${it.gst}%</span><span class="tabular-nums">${fmtINR(c.taxAmt)}</span></div>
+</div>`).join('') + `<div class="flex justify-between text-xs text-slate-600 px-1"><span>Total Qty: <b>${q}</b> · Total Disc: ${fmtINR(t.totalDiscount)}</span><span>Tax: ${fmtINR(t.totalTax)}</span></div>` : '<p class="text-xs text-slate-400 text-center py-2">Abhi koi item nahi. "Add Items" dabao.</p>';
+  box.querySelectorAll('.ais-card').forEach((c) => c.addEventListener('click', (e) => { if (e.target.closest('.ais-del')) return; aisOpen(Number(c.dataset.i)); }));
+  box.querySelectorAll('.ais-del').forEach((b) => b.addEventListener('click', () => {
+    const i = Number(b.dataset.del); draft.items.splice(i, 1);
+    if (!draft.items.length) draft.items.push({ name: '', hsn: '', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 });
+    renderLineItems(); updateSummaryUI();
+  }));
+}
+(function aisInit() {
+  const tbody = document.getElementById('line-items-body'); if (!tbody) return;
+  const grid = tbody.closest('.bg-white.rounded-xl'); if (!grid) return;
+  const wrap = document.createElement('div'); wrap.id = 'ais-wrap'; wrap.className = 'bg-white rounded-xl border border-slate-200 shadow-sm p-3 space-y-2';
+  wrap.innerHTML = `<div id="ais-cards" class="space-y-2"></div>
+<div class="flex gap-2"><button type="button" id="ais-add" class="flex-1 py-3 rounded-xl border-2 border-indigo-200 text-indigo-700 font-semibold bg-white">⊕ Add Items</button><button type="button" id="ais-scan" class="px-4 rounded-xl border-2 border-slate-200 text-slate-700 font-semibold">Scan</button></div>
+<button type="button" id="ais-table" class="w-full text-[11px] text-slate-400 underline">Purana table view dikhao</button>`;
+  grid.insertAdjacentElement('beforebegin', wrap);
+  const tv = localStorage.getItem('mw_table_view') === '1';
+  grid.classList.toggle('hidden', !tv);
+  aisEl('ais-table').textContent = tv ? 'Table view chhupao' : 'Purana table view dikhao';
+  aisEl('ais-add').onclick = () => aisOpen(-1);
+  aisEl('ais-scan').onclick = () => document.getElementById('btn-scan-bill-imei').click();
+  aisEl('ais-table').onclick = () => { const h = grid.classList.toggle('hidden'); localStorage.setItem('mw_table_view', h ? '0' : '1'); aisEl('ais-table').textContent = h ? 'Purana table view dikhao' : 'Table view chhupao'; };
+  const orl = renderLineItems;
+  renderLineItems = function () { const r = orl.apply(this, arguments); try { aisRenderCards(); } catch (e) { console.error(e); } return r; };
+  aisRenderCards();
+})();
 // ---------------- BRAND (sub-category) ----------------
 function brandOfImei(x) { const p = state.products.find((q) => stkKey(q.name) === stkKey(x.productName)); return (x.brand || (p && p.brand) || brandGuess(x.productName) || 'Other').trim(); }
 function brandOfProd(p) { return (p.brand || brandGuess(p.name) || 'Other').trim(); }
