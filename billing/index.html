@@ -3095,79 +3095,100 @@ showToast(`Already in list: ${code}`, 'info');
 }
 });
 });
+let purQueue = [];
+function purReadItem() {
+  const productName = document.getElementById('pur-model-name').value.trim();
+  const category = document.getElementById('pur-category').value;
+  const purchasePrice = Number(document.getElementById('pur-cost').value) || 0;
+  const hsn = document.getElementById('pur-hsn').value.trim();
+  const gst = Number(document.getElementById('pur-gst').value) || 0;
+  const imeis = document.getElementById('pur-imeis').value.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+  const qty = imeis.length ? 0 : Math.round(Number((document.getElementById('pur-qty') || {}).value) || 0);
+  return { productName, category, purchasePrice, hsn, gst, imeis, qty };
+}
+function purItemEmpty(it) { return !it.productName && !it.imeis.length && !it.qty; }
+function purValid(it) {
+  if (!it.productName) { showToast('Model ka naam daalo', 'error'); return false; }
+  if (!it.imeis.length && it.qty <= 0) { showToast(`${it.productName}: IMEI daalo, ya bina IMEI saman ki Qty daalo`, 'error'); return false; }
+  return true;
+}
+function purClearItem() {
+  ['pur-model-name', 'pur-cost', 'pur-imeis', 'pur-qty', 'pur-model-search'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+}
+function purRenderQueue() {
+  let box = document.getElementById('pur-queue');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'pur-queue'; box.className = 'rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm space-y-1';
+    const sub = document.querySelector('#purchase-entry-form button[type=submit]');
+    sub.parentElement.insertAdjacentElement('beforebegin', box);
+  }
+  if (!purQueue.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  box.classList.remove('hidden');
+  let pcs = 0, amt = 0;
+  box.innerHTML = `<div class="text-xs font-bold text-emerald-800">Is bill ke items</div>` + purQueue.map((it, i) => {
+    const n = it.imeis.length || it.qty; pcs += n; amt += n * it.purchasePrice;
+    return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1.5"><div class="min-w-0"><div class="font-semibold truncate">${esc(it.productName)}</div><div class="text-xs text-slate-500">${n} pc${it.imeis.length ? ' (IMEI)' : ''} × ${fmtINR(it.purchasePrice)}</div></div><button type="button" data-i="${i}" class="pur-q-del text-rose-600 text-lg px-2">×</button></div>`;
+  }).join('') + `<div class="text-xs text-emerald-900 pt-1">Kul: <b>${purQueue.length}</b> model · <b>${pcs}</b> piece · <b>${fmtINR(amt)}</b></div>`;
+  box.querySelectorAll('.pur-q-del').forEach((b) => b.addEventListener('click', () => { purQueue.splice(Number(b.dataset.i), 1); purRenderQueue(); }));
+}
+function purCommit(supplier, billNo, purchaseDate, it) {
+  const { productName, category, purchasePrice, hsn, gst } = it;
+  const sup = billNo ? `${supplier} (${billNo})` : supplier;
+  if (!it.imeis.length) {
+    let pp = state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase());
+    if (!pp) { pp = { id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: productName, category, hsn: hsn || '', price: purchasePrice, gst, unit: 'pcs' }; state.products.unshift(pp); }
+    pp.trackQty = true;
+    if (!(pp.stockIn || []).length) pp.stockIn = [stkOpening(pp.name, 0)];
+    const se = { id: 'si_' + Date.now() + '_' + Math.floor(Math.random() * 1000), t: 'in', q: it.qty, d: purchaseDate };
+    if (sup) se.s = sup; if (purchasePrice) se.c = purchasePrice;
+    pp.stockIn = pp.stockIn.concat([se]);
+    return { added: it.qty, skipped: 0 };
+  }
+  if (!state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase())) {
+    state.products.unshift({ id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), trackQty: false, name: productName, category, hsn: hsn || '8517', price: purchasePrice, gst, unit: 'pcs' });
+  }
+  const existingSet = new Set(state.imeiStock.map((x) => x.imei));
+  let added = 0, skipped = 0;
+  it.imeis.forEach((imei, idx) => {
+    if (existingSet.has(imei)) { skipped += 1; return; }
+    existingSet.add(imei);
+    state.imeiStock.unshift({ id: 'im_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_' + idx, imei, productName, category, hsn, gst, purchaseDate, purchasePrice, supplier: sup, status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '' });
+    added += 1;
+  });
+  return { added, skipped };
+}
+(function purAddBtn() {
+  const sub = document.querySelector('#purchase-entry-form button[type=submit]');
+  if (!sub) return;
+  ['pur-model-name', 'pur-cost'].forEach((id) => document.getElementById(id).removeAttribute('required'));
+  sub.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i> Poora Bill Save';
+  const add = document.createElement('button'); add.type = 'button'; add.id = 'pur-add-item';
+  add.className = 'px-4 py-2 rounded-xl border-2 border-emerald-600 text-emerald-700 text-sm font-semibold bg-white';
+  add.textContent = '+ Agla item jodo';
+  sub.insertAdjacentElement('beforebegin', add);
+  add.addEventListener('click', () => {
+    const it = purReadItem();
+    if (!purValid(it)) return;
+    purQueue.push(it); purClearItem(); purRenderQueue();
+    showToast(`${it.productName} joda. Agla model bharo ya Poora Bill Save karo`);
+    document.getElementById('pur-model-search').focus();
+  });
+})();
 document.getElementById('purchase-entry-form').addEventListener('submit', (e) => {
-e.preventDefault();
-const supplier = document.getElementById('pur-supplier').value.trim();
-const purchaseDate = document.getElementById('pur-date').value;
-const billNo = document.getElementById('pur-bill-no').value.trim();
-const productName = document.getElementById('pur-model-name').value.trim();
-const category = document.getElementById('pur-category').value;
-const purchasePrice = Number(document.getElementById('pur-cost').value) || 0;
-const hsn = document.getElementById('pur-hsn').value.trim();
-const gst = Number(document.getElementById('pur-gst').value) || 0;
-const rawImeis = document.getElementById('pur-imeis').value
-.split(/[\n,]+/)
-.map((s) => s.trim())
-.filter(Boolean);
-if (rawImeis.length === 0) {
-const pq = Math.round(Number((document.getElementById('pur-qty') || {}).value) || 0);
-if (!productName || pq <= 0) { showToast('IMEI daalo, ya bina IMEI saman ki Qty daalo', 'error'); return; }
-let pp = state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase());
-if (!pp) { pp = { id: 'p_' + Date.now(), name: productName, category, hsn: hsn || '', price: purchasePrice, gst, unit: 'pcs' }; state.products.unshift(pp); }
-pp.trackQty = true;
-if (!(pp.stockIn || []).length) pp.stockIn = [stkOpening(pp.name, 0)];
-const se = { id: 'si_' + Date.now(), t: 'in', q: pq, d: purchaseDate };
-const sup = billNo ? `${supplier} (${billNo})` : supplier; if (sup) se.s = sup; if (purchasePrice) se.c = purchasePrice;
-pp.stockIn = pp.stockIn.concat([se]);
-saveState();
-document.getElementById('pur-qty').value = '';
-document.getElementById('pur-model-search').value = '';
-showToast(`Purchase saved: ${pp.name} +${pq}, stock ab ${stkOf(pp)}`);
-return;
-}
-// Auto-add new model to catalog if not present
-const existingProd = state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase());
-if (!existingProd) {
-state.products.unshift({
-id: 'p_' + Date.now(),
-trackQty: false,
-name: productName,
-category,
-hsn: hsn || '8517',
-price: purchasePrice,
-gst,
-unit: 'pcs'
-});
-}
-const existingSet = new Set(state.imeiStock.map((x) => x.imei));
-let added = 0, skipped = 0;
-rawImeis.forEach((imei, idx) => {
-if (existingSet.has(imei)) { skipped += 1; return; }
-existingSet.add(imei);
-state.imeiStock.unshift({
-id: 'im_' + Date.now() + '_' + idx,
-imei,
-productName,
-category,
-hsn,
-gst,
-purchaseDate,
-purchasePrice,
-supplier: billNo ? `${supplier} (${billNo})` : supplier,
-status: 'In Stock',
-saleDate: '',
-salePrice: 0,
-customerName: '',
-invoiceNumber: '',
-invoiceId: ''
-});
-added += 1;
-});
-saveState();
-document.getElementById('pur-imeis').value = '';
-document.getElementById('pur-model-search').value = '';
-renderImeiStock();
-showToast(`Purchase saved: ${added} IMEI(s) added` + (skipped ? ` (${skipped} duplicate skipped)` : ''));
+  e.preventDefault();
+  const supplier = document.getElementById('pur-supplier').value.trim();
+  const purchaseDate = document.getElementById('pur-date').value;
+  const billNo = document.getElementById('pur-bill-no').value.trim();
+  const cur = purReadItem();
+  const items = purQueue.slice();
+  if (!purItemEmpty(cur)) { if (!purValid(cur)) return; items.push(cur); }
+  if (!items.length) { showToast('Kam se kam ek item daalo', 'error'); return; }
+  let pcs = 0, skipped = 0;
+  items.forEach((it) => { const r = purCommit(supplier, billNo, purchaseDate, it); pcs += r.added; skipped += r.skipped; });
+  saveState();
+  purQueue = []; purClearItem(); purRenderQueue();
+  renderImeiStock();
+  showToast(`Purchase saved${billNo ? ' (' + billNo + ')' : ''}: ${items.length} model, ${pcs} piece stock mein` + (skipped ? ` (${skipped} duplicate IMEI chhode)` : ''));
 });
 // Offline Camera Barcode / IMEI Scanner (Native BarcodeDetector + getUserMedia)
 let camStream = null;
