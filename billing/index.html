@@ -1284,10 +1284,22 @@ d.setDate(d.getDate() + days);
 return d.toISOString().slice(0, 10);
 };
 let draft = createEmptyDraft();
+function fyOf(d) {
+const y = Number(String(d || '').slice(0, 4)) || new Date().getFullYear();
+const m = Number(String(d || '').slice(5, 7)) || (new Date().getMonth() + 1);
+const st = m >= 4 ? y : y - 1;
+return String(st).slice(2) + '-' + String(st + 1).slice(2);
+}
+function seqTail(n) { const m = String(n || '').match(/(\d+)\s*$/); return m ? parseInt(m[1], 10) : 0; }
+function invNumberFor(date, exceptId) {
+const fy = fyOf(date);
+let mx = 0;
+(state.invoices || []).forEach((i) => { if (i.id !== exceptId && fyOf(i.date) === fy) mx = Math.max(mx, seqTail(i.number)); });
+return `${state.settings.prefix || ''}${fy}/${String(mx + 1).padStart(3, '0')}`;
+}
 function createEmptyDraft() {
-const seq = String(state.nextSeq).padStart(3, '0');
 return {
-number: `${state.settings.prefix}${seq}`,
+number: invNumberFor(todayStr()),
 date: todayStr(),
 dueDate: addDaysStr(15),
 taxMode: 'intra',
@@ -1620,7 +1632,10 @@ if (amtEl) amtEl.textContent = fmtINR(t.grandTotal);
 }
 // Bind Builder Inputs
 document.getElementById('inv-number').addEventListener('input', (e) => draft.number = e.target.value);
-document.getElementById('inv-date').addEventListener('input', (e) => draft.date = e.target.value);
+document.getElementById('inv-date').addEventListener('input', (e) => {
+draft.date = e.target.value;
+if (!editingInvoiceId && e.target.value) { draft.number = invNumberFor(e.target.value); const n = document.getElementById('inv-number'); if (n) n.value = draft.number; }
+});
 document.getElementById('inv-tax-mode').addEventListener('change', (e) => {
 draft.taxMode = e.target.value;
 renderLineItems();
@@ -3560,8 +3575,11 @@ document.getElementById('return-entry-form').addEventListener('submit', (e) => {
 e.preventDefault();
 const isSale = activeReturnMode === 'sale_return';
 const seq = String(state.nextRetSeq || 1).padStart(3, '0');
-const retYear = String(document.getElementById('ret-date').value || new Date().toISOString()).slice(0, 4);
-const noteNumber = (isSale ? 'CN-' : 'DN-') + retYear + '-' + seq;
+const retDate = document.getElementById('ret-date').value || todayStr();
+const retFy = fyOf(retDate);
+let retMx = 0;
+(state.returns || []).forEach((x) => { if (fyOf(x.date) === retFy && String(x.noteNumber || '').indexOf(isSale ? 'CN-' : 'DN-') === 0) retMx = Math.max(retMx, seqTail(x.noteNumber)); });
+const noteNumber = (isSale ? 'CN-' : 'DN-') + retFy + '/' + String(retMx + 1).padStart(3, '0');
 const imeiClean = document.getElementById('ret-imei').value.trim();
 const record = {
 id: 'ret_' + Date.now(),
@@ -3713,6 +3731,7 @@ function rerenderAfterSync() {
     if (hb && state.settings && state.settings.bizName) hb.textContent = state.settings.bizName;
     if (activeTab === 'billing') {
       if (!editingInvoiceId && draft && !draft.items.some((it) => it.name)) draft = createEmptyDraft();
+else if (!editingInvoiceId && draft) draft.number = invNumberFor(draft.date);
       renderBilling();
     } else switchTab(activeTab);
   } catch (e) {}
