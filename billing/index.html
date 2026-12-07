@@ -1,0 +1,3788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mobile World Billing</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon-192.png" />
+<meta name="theme-color" content="#4f46e5" />
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; min-height: 100vh; display: flex; flex-direction: column; }
+button, input, select, textarea { font-family: inherit; font-size: 100%; color: inherit; }
+button { cursor: pointer; background: transparent; border: 0; }
+table { border-collapse: collapse; }
+img, svg { display: inline-block; vertical-align: middle; }
+[hidden], .hidden { display: none !important; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whitespace-pre-line { white-space: pre-line; }
+.italic { font-style: italic; }
+.uppercase { text-transform: uppercase; }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.font-sans { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.select-none { user-select: none; }
+.cursor-pointer { cursor: pointer; }
+.pointer-events-none { pointer-events: none; }
+.shrink-0 { flex-shrink: 0; }
+.min-w-0 { min-width: 0; }
+.flex-1 { flex: 1 1 0%; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.inline-block { display: inline-block; }
+.block { display: block; }
+.grid { display: grid; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.items-end { align-items: flex-end; }
+.items-stretch { align-items: stretch; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.content-start { align-content: flex-start; }
+.text-left { text-align: left; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.align-top { vertical-align: top; }
+.relative { position: relative; }
+.absolute { position: absolute; }
+.fixed { position: fixed; }
+.sticky { position: sticky; }
+.inset-0 { inset: 0; }
+.top-0 { top: 0; }
+.top-full { top: 100%; }
+.left-0 { left: 0; }
+.right-0 { right: 0; }
+.bottom-5 { bottom: 1.25rem; }
+.right-5 { right: 1.25rem; }
+.left-2\.5 { left: 0.625rem; }
+.left-3 { left: 0.75rem; }
+.top-1\/2 { top: 50%; }
+.-translate-y-1\/2 { transform: translateY(-50%); }
+.z-30 { z-index: 30; }
+.z-40 { z-index: 40; }
+.z-50 { z-index: 50; }
+.z-\[60\] { z-index: 60; }
+.overflow-hidden { overflow: hidden; }
+.overflow-x-auto { overflow-x: auto; }
+.overflow-y-auto { overflow-y: auto; }
+.w-full { width: 100%; }
+.w-1\/2 { width: 50%; }
+.w-8 { width: 2rem; }
+.w-9 { width: 2.25rem; }
+.w-10 { width: 2.5rem; }
+.w-12 { width: 3rem; }
+.w-16 { width: 4rem; }
+.w-20 { width: 5rem; }
+.w-24 { width: 6rem; }
+.w-28 { width: 7rem; }
+.w-36 { width: 9rem; }
+.w-56 { width: 14rem; }
+.w-3\.5 { width: 0.875rem; }
+.w-4 { width: 1rem; }
+.w-5 { width: 1.25rem; }
+.h-3\.5 { height: 0.875rem; }
+.h-4 { height: 1rem; }
+.h-5 { height: 1.25rem; }
+.h-8 { height: 2rem; }
+.h-9 { height: 2.25rem; }
+.h-16 { height: 4rem; }
+.min-h-screen { min-height: 100vh; }
+.min-h-\[90px\] { min-height: 90px; }
+.min-h-\[240px\] { min-height: 240px; }
+.max-h-56 { max-height: 14rem; }
+.max-h-60 { max-height: 15rem; }
+.max-w-sm { max-width: 24rem; }
+.max-w-md { max-width: 28rem; }
+.max-w-lg { max-width: 32rem; }
+.max-w-3xl { max-width: 48rem; }
+.max-w-4xl { max-width: 56rem; }
+.max-w-7xl { max-width: 80rem; }
+.max-w-xs { max-width: 20rem; }
+.min-w-\[640px\] { min-width: 640px; }
+.min-w-\[700px\] { min-width: 700px; }
+.min-w-\[740px\] { min-width: 740px; }
+.min-w-\[820px\] { min-width: 820px; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-1\.5 { margin-top: 0.375rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-1\.5 { margin-bottom: 0.375rem; }
+.mb-4 { margin-bottom: 1rem; }
+.p-1 { padding: 0.25rem; }
+.p-1\.5 { padding: 0.375rem; }
+.p-2 { padding: 0.5rem; }
+.p-2\.5 { padding: 0.625rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
+.p-6 { padding: 1.5rem; }
+.px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+.py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+.pl-2 { padding-left: 0.5rem; }
+.pl-8 { padding-left: 2rem; }
+.pl-9 { padding-left: 2.25rem; }
+.pr-2 { padding-right: 0.5rem; }
+.pr-3 { padding-right: 0.75rem; }
+.pt-0\.5 { padding-top: 0.125rem; }
+.pt-1 { padding-top: 0.25rem; }
+.pt-1\.5 { padding-top: 0.375rem; }
+.pt-2 { padding-top: 0.5rem; }
+.pt-3 { padding-top: 0.75rem; }
+.pt-8 { padding-top: 2rem; }
+.pb-3 { padding-bottom: 0.75rem; }
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-2\.5 { gap: 0.625rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.space-y-0\.5 > * + * { margin-top: 0.125rem; }
+.space-y-1 > * + * { margin-top: 0.25rem; }
+.space-y-1\.5 > * + * { margin-top: 0.375rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-2\.5 > * + * { margin-top: 0.625rem; }
+.space-y-3 > * + * { margin-top: 0.75rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.space-y-6 > * + * { margin-top: 1.5rem; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.text-\[9px\] { font-size: 9px; }
+.text-\[10px\] { font-size: 10px; }
+.text-\[11px\] { font-size: 11px; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.font-normal { font-weight: 400; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.tracking-wider { letter-spacing: 0.05em; }
+.tracking-widest { letter-spacing: 0.1em; }
+.tracking-wide { letter-spacing: 0.025em; }
+.leading-snug { line-height: 1.375; }
+.rounded { border-radius: 0.25rem; }
+.rounded-md { border-radius: 0.375rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-full { border-radius: 9999px; }
+.border { border: 1px solid #e2e8f0; }
+.border-2 { border: 2px solid #0f172a; }
+.border-t { border-top: 1px solid #e2e8f0; }
+.border-b { border-bottom: 1px solid #e2e8f0; }
+.border-r { border-right: 1px solid #e2e8f0; }
+.border-slate-100 { border-color: #f1f5f9; }
+.border-slate-200 { border-color: #e2e8f0; }
+.border-slate-300 { border-color: #cbd5e1; }
+.border-slate-400 { border-color: #94a3b8; }
+.border-slate-600 { border-color: #475569; }
+.border-slate-800 { border-color: #1e293b; }
+.border-slate-900 { border-color: #0f172a; }
+.border-indigo-100 { border-color: #e0e7ff; }
+.border-indigo-200 { border-color: #c7d2fe; }
+.border-indigo-300 { border-color: #a5b4fc; }
+.border-emerald-200 { border-color: #a7f3d0; }
+.border-amber-200 { border-color: #fde68a; }
+.border-rose-100 { border-color: #ffe4e6; }
+.border-rose-200 { border-color: #fecdd3; }
+.divide-y > * + * { border-top: 1px solid #f1f5f9; }
+.divide-slate-100 > * + * { border-color: #f1f5f9; }
+.divide-slate-200 > * + * { border-color: #e2e8f0; }
+.bg-white { background-color: #ffffff; }
+.bg-slate-50 { background-color: #f8fafc; }
+.bg-slate-100 { background-color: #f1f5f9; }
+.bg-slate-800 { background-color: #1e293b; }
+.bg-slate-900 { background-color: #0f172a; }
+.bg-slate-950 { background-color: #020617; }
+.bg-indigo-50 { background-color: #eef2ff; }
+.bg-indigo-50\/80 { background-color: rgba(238,242,255,0.8); }
+.bg-indigo-600 { background-color: #4f46e5; }
+.bg-emerald-50 { background-color: #ecfdf5; }
+.bg-emerald-100 { background-color: #d1fae5; }
+.bg-emerald-600 { background-color: #059669; }
+.bg-amber-50 { background-color: #fffbeb; }
+.bg-rose-50 { background-color: #fff1f2; }
+.bg-rose-600 { background-color: #e11d48; }
+.bg-slate-900\/50 { background-color: rgba(15,23,42,0.5); }
+.bg-slate-900\/60 { background-color: rgba(15,23,42,0.6); }
+.bg-slate-900\/75 { background-color: rgba(15,23,42,0.75); }
+.backdrop-blur-sm { backdrop-filter: blur(4px); }
+.text-white { color: #ffffff; }
+.text-slate-300 { color: #cbd5e1; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-500 { color: #64748b; }
+.text-slate-600 { color: #475569; }
+.text-slate-700 { color: #334155; }
+.text-slate-800 { color: #1e293b; }
+.text-slate-900 { color: #0f172a; }
+.text-indigo-600 { color: #4f46e5; }
+.text-indigo-700 { color: #4338ca; }
+.text-indigo-900 { color: #312e81; }
+.text-emerald-600 { color: #059669; }
+.text-emerald-700 { color: #047857; }
+.text-amber-600 { color: #d97706; }
+.text-amber-700 { color: #b45309; }
+.text-rose-600 { color: #e11d48; }
+.text-rose-700 { color: #be123c; }
+.text-rose-900 { color: #881337; }
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); }
+.shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+.shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+.shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+.outline-none { outline: none; }
+.transition { transition: all 0.15s ease; }
+.opacity-0 { opacity: 0; }
+input:focus, select:focus, textarea:focus { border-color: #4f46e5; box-shadow: 0 0 0 2px rgba(79,70,229,0.2); }
+.hover\:bg-slate-50:hover { background-color: #f8fafc; }
+.hover\:bg-slate-100:hover { background-color: #f1f5f9; }
+.hover\:bg-slate-200:hover { background-color: #e2e8f0; }
+.hover\:bg-slate-800:hover { background-color: #1e293b; }
+.hover\:bg-indigo-50:hover { background-color: #eef2ff; }
+.hover\:bg-indigo-100:hover { background-color: #e0e7ff; }
+.hover\:bg-indigo-600:hover { background-color: #4f46e5; color: #ffffff; }
+.hover\:bg-indigo-700:hover { background-color: #4338ca; }
+.hover\:bg-emerald-100:hover { background-color: #d1fae5; }
+.hover\:bg-emerald-700:hover { background-color: #047857; }
+.hover\:bg-rose-50:hover { background-color: #fff1f2; }
+.hover\:bg-rose-700:hover { background-color: #be123c; }
+.hover\:text-white:hover { color: #ffffff; }
+.hover\:text-rose-600:hover { color: #e11d48; }
+.hover\:text-indigo-600:hover { color: #4f46e5; }
+.hover\:text-amber-600:hover { color: #d97706; }
+.hover\:text-emerald-600:hover { color: #059669; }
+.hover\:underline:hover { text-decoration: underline; }
+@media (min-width: 640px) {
+.sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.sm\:p-6 { padding: 1.5rem; }
+.sm\:p-10 { padding: 2.5rem; }
+.sm\:block { display: block !important; }
+.sm\:flex-row { flex-direction: row; }
+.sm\:items-center { align-items: center; }
+.sm\:self-auto { align-self: auto; }
+.sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sm\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.sm\:col-span-2 { grid-column: span 2 / span 2; }
+.sm\:col-span-3 { grid-column: span 3 / span 3; }
+.sm\:col-span-5 { grid-column: span 5 / span 5; }
+.sm\:col-span-7 { grid-column: span 7 / span 7; }
+.sm\:border-r { border-right: 1px solid #1e293b; }
+.sm\:w-64 { width: 16rem; }
+.sm\:text-sm { font-size: 0.875rem; }
+.sm\:text-lg { font-size: 1.125rem; }
+}
+@media (min-width: 768px) {
+.md\:flex { display: flex !important; }
+.md\:hidden { display: none !important; }
+}
+@media (min-width: 1024px) {
+.lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.lg\:col-span-1 { grid-column: span 1 / span 1; }
+.lg\:col-span-2 { grid-column: span 2 / span 2; }
+.lg\:col-span-5 { grid-column: span 5 / span 5; }
+.lg\:col-span-7 { grid-column: span 7 / span 7; }
+.lg\:border-r { border-right: 1px solid #e2e8f0; }
+.lg\:pr-4 { padding-right: 1rem; }
+}
+@media print {
+@page { size: A4 portrait; margin: 8mm; }
+body { background: white !important; }
+body * { visibility: hidden !important; }
+#print-area, #print-area * { visibility: visible !important; }
+#print-area {
+position: absolute !important; left: 0 !important; top: 0 !important;
+width: 100% !important; max-width: 100% !important;
+margin: 0 !important; padding: 0 !important;
+box-shadow: none !important; border: none !important;
+background: white !important; font-size: 11px !important;
+}
+.no-print { display: none !important; }
+}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<!-- Top Navigation -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+<i data-lucide="receipt-indian-rupee" class="w-5 h-5"></i>
+</div>
+<div class="min-w-0">
+<h1 id="header-biz-name" class="font-bold text-slate-900 text-base sm:text-lg truncate">BillEase</h1>
+<p class="text-xs text-slate-500 hidden sm:block">GST Billing &amp; Invoicing</p>
+</div>
+</div>
+<nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" id="desktop-nav">
+<button data-tab="billing" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<i data-lucide="file-plus-2" class="w-4 h-4"></i> New Bill
+</button>
+<button data-tab="invoices" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<i data-lucide="files" class="w-4 h-4"></i> Invoices
+</button>
+<button data-tab="products" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<i data-lucide="package" class="w-4 h-4"></i> Products
+</button>
+<button data-tab="imei" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<i data-lucide="shopping-bag" class="w-4 h-4"></i> Purchase
+</button>
+<button data-tab="returns" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<i data-lucide="rotate-ccw" class="w-4 h-4"></i> Returns
+</button>
+<button data-tab="customers" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<i data-lucide="users" class="w-4 h-4"></i> Customers
+</button>
+<button data-tab="settings" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<i data-lucide="settings" class="w-4 h-4"></i> Settings
+</button>
+</nav>
+<div class="flex items-center gap-2">
+<button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100" aria-label="Toggle Menu">
+<i data-lucide="menu" class="w-5 h-5"></i>
+</button>
+</div>
+</div>
+<!-- Mobile Nav Drawer -->
+<div id="mobile-nav" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-2 space-y-1">
+<button data-tab="billing" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<i data-lucide="file-plus-2" class="w-4 h-4"></i> New Bill
+</button>
+<button data-tab="invoices" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<i data-lucide="files" class="w-4 h-4"></i> Invoices
+</button>
+<button data-tab="products" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<i data-lucide="package" class="w-4 h-4"></i> Products
+</button>
+<button data-tab="imei" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<i data-lucide="shopping-bag" class="w-4 h-4"></i> Purchase
+</button>
+<button data-tab="returns" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<i data-lucide="rotate-ccw" class="w-4 h-4"></i> Returns
+</button>
+<button data-tab="customers" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<i data-lucide="users" class="w-4 h-4"></i> Customers
+</button>
+<button data-tab="settings" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<i data-lucide="settings" class="w-4 h-4"></i> Settings
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 no-print">
+<!-- TAB 1: NEW BILL / VYAPAR-STYLE SALE PAGE -->
+<section id="tab-billing" class="tab-panel space-y-4">
+<!-- Vyapar-style Sale Header Bar -->
+<div class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-xs font-bold uppercase tracking-wider">Sale</span>
+<h2 class="text-lg font-bold text-slate-900" id="builder-title">Sale Invoice</h2>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button id="btn-clear-bill" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-50 transition flex items-center gap-1.5">
+<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+</button>
+<button id="btn-preview-bill" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs sm:text-sm font-medium hover:bg-indigo-100 transition flex items-center gap-1.5">
+<i data-lucide="printer" class="w-3.5 h-3.5"></i> Preview & Print
+</button>
+<button id="btn-save-bill" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-xs sm:text-sm font-semibold hover:bg-rose-700 transition shadow-sm flex items-center gap-1.5">
+<i data-lucide="save" class="w-3.5 h-3.5"></i> Save Sale
+</button>
+</div>
+</div>
+<!-- Vyapar-style Top Party & Invoice Strip -->
+<div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+<!-- Left: Party / Customer Details (7 cols) -->
+<div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 lg:border-r lg:border-slate-200 lg:pr-4">
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Party / Customer Name *</label>
+<input id="cust-name" type="text" placeholder="Search or enter customer name" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none" />
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Phone Number</label>
+<input id="cust-phone" type="text" placeholder="+91 98765 43210" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none" />
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Customer GSTIN (Optional)</label>
+<input id="cust-gstin" type="text" placeholder="03AABCU9603R1ZM" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm uppercase focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none" />
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Billing Address</label>
+<input id="cust-address" type="text" placeholder="City, State" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none" />
+</div>
+</div>
+<!-- Right: Invoice Number, Date, Tax Type (5 cols) -->
+<div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-2 gap-3 content-start">
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Invoice Number</label>
+<input id="inv-number" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-rose-500 outline-none" />
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Invoice Date</label>
+<input id="inv-date" type="date" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-rose-500 outline-none" />
+</div>
+<div class="sm:col-span-3 lg:col-span-2">
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Tax Type / State of Supply</label>
+<select id="inv-tax-mode" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+<option value="intra">Within State (CGST + SGST)</option>
+<option value="inter">Out of State (IGST)</option>
+<option value="none">No GST / Exempt</option>
+</select>
+</div>
+</div>
+</div>
+</div>
+<!-- Vyapar-style Full-Width Spreadsheet Item Grid -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+<!-- Toolbar & Model-First IMEI Picker -->
+<div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2.5">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Items</span>
+<div class="flex flex-wrap items-center gap-2">
+<button id="btn-scan-bill-imei" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition flex items-center gap-1">
+<i data-lucide="scan-barcode" class="w-3.5 h-3.5"></i> Scan IMEI
+</button>
+<div class="relative w-56 sm:w-64">
+<i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+<input id="item-search-input" type="text" autocomplete="off" placeholder="Search item to add..."
+class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none" />
+<div id="item-search-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-40 max-h-60 overflow-y-auto divide-y divide-slate-100"></div>
+</div>
+<button id="btn-add-row" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition flex items-center gap-1">
+<i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Row
+</button>
+</div>
+</div>
+<datalist id="model-suggestions"></datalist>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse min-w-[740px]">
+<thead>
+<tr class="bg-slate-100 border-b border-slate-300 text-[11px] font-bold text-slate-600 uppercase">
+<th class="py-2.5 px-2.5 w-10 text-center border-r border-slate-200">#</th>
+<th class="py-2.5 px-2.5 border-r border-slate-200">Item / Model & IMEI</th>
+<th class="py-2.5 px-2 w-20 border-r border-slate-200">HSN</th>
+<th class="py-2.5 px-2 w-16 border-r border-slate-200 text-center">Qty</th>
+<th id="th-rate-label" class="py-2.5 px-2 w-28 border-r border-slate-200">Price/Unit (₹)</th>
+<th class="py-2.5 px-2 w-20 border-r border-slate-200">Disc %</th>
+<th class="py-2.5 px-2 w-24 border-r border-slate-200">Tax %</th>
+<th class="py-2.5 px-2.5 w-28 text-right border-r border-slate-200">Amount (₹)</th>
+<th class="py-2.5 px-2 w-10"></th>
+</tr>
+</thead>
+<tbody id="line-items-body" class="divide-y divide-slate-200 text-sm"></tbody>
+<tfoot>
+<tr class="bg-slate-50 border-t border-slate-300 text-xs font-bold text-slate-700">
+<td colspan="3" class="py-2 px-3">TOTAL</td>
+<td id="foot-total-qty" class="py-2 px-2 text-center tabular-nums">1</td>
+<td colspan="3" class="py-2 px-2 text-right text-slate-500 font-medium">Total Taxable + Tax</td>
+<td id="foot-total-amt" class="py-2 px-2.5 text-right tabular-nums text-slate-900">₹0.00</td>
+<td></td>
+</tr>
+</tfoot>
+</table>
+</div>
+</div>
+<!-- Vyapar-style Bottom Split: Payment/Notes (Left) + Totals Box (Right) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+<!-- Left: Payment Type & Notes (7 cols) -->
+<div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Payment Type</label>
+<select id="inv-pay-mode" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-rose-500">
+<option value="UPI">UPI</option>
+<option value="Cash">Cash</option>
+<option value="Card">Card</option>
+<option value="Bank Transfer">Bank Transfer</option>
+<option value="Credit">Credit (Udhaar)</option>
+</select>
+</div>
+<div class="flex items-end">
+<p id="sum-words" class="w-full text-xs text-slate-600 italic bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 truncate" title="Amount in words">Zero Rupees Only</p>
+</div>
+</div>
+<div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Description / Terms & Conditions</label>
+<textarea id="inv-notes" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-rose-500 outline-none" placeholder="Thank you for your business!"></textarea>
+</div>
+</div>
+<!-- Right: Compact Totals & Received Box (5 cols) -->
+<div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2.5 text-sm">
+<div class="flex justify-between text-slate-600 text-xs">
+<span>Taxable Amount</span>
+<span id="sum-subtotal" class="font-medium tabular-nums">₹0.00</span>
+</div>
+<div class="flex justify-between text-slate-600 text-xs">
+<span>Total Discount</span>
+<span id="sum-discount" class="font-medium text-emerald-600 tabular-nums">-₹0.00</span>
+</div>
+<div id="tax-breakdown-rows" class="space-y-1.5 text-xs border-t border-slate-100 pt-1.5"></div>
+<div class="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
+<label class="flex items-center gap-1.5 text-slate-600 cursor-pointer">
+<input id="inv-round-off" type="checkbox" checked class="rounded border-slate-300 text-rose-600 focus:ring-rose-500" />
+<span>Round Off</span>
+</label>
+<span id="sum-roundoff" class="text-slate-500 tabular-nums">₹0.00</span>
+</div>
+<div class="flex justify-between items-center bg-slate-900 text-white px-3 py-2 rounded-lg gap-2">
+<div>
+<span class="font-bold text-sm uppercase tracking-wider block">Total</span>
+<span class="text-[10px] text-slate-400">Enter final total to auto-set GST</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="text-lg font-bold text-slate-300">₹</span>
+<input id="input-grand-total" type="number" min="0" step="0.01" placeholder="0.00"
+class="w-36 text-right bg-slate-800 text-white border border-slate-600 rounded-lg px-2.5 py-1 text-xl font-bold tabular-nums focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none" />
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 pt-1">
+<div class="flex items-center gap-2">
+<label class="text-xs font-semibold text-slate-700">Received (₹)</label>
+<button id="btn-mark-full-paid" type="button" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold hover:bg-indigo-100">Full</button>
+</div>
+<input id="inv-amount-paid" type="number" min="0" step="0.01" placeholder="0.00" class="w-36 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold outline-none focus:ring-2 focus:ring-rose-500 tabular-nums" />
+</div>
+<div class="flex items-center justify-between text-sm bg-rose-50 border border-rose-100 px-3 py-1.5 rounded-lg">
+<span class="font-semibold text-rose-900 text-xs uppercase">Balance</span>
+<span id="sum-balance" class="font-bold text-rose-600 tabular-nums">₹0.00</span>
+</div>
+</div>
+</div>
+</section>
+<!-- TAB 2: INVOICES HISTORY -->
+<section id="tab-invoices" class="tab-panel hidden space-y-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-bold text-slate-900">Invoices & Sales History</h2>
+<p class="text-sm text-slate-500">Track payments, print invoices, or export your billing register.</p>
+</div>
+<div class="flex items-center gap-2">
+<button id="btn-export-csv" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 transition flex items-center gap-1.5">
+<i data-lucide="download" class="w-4 h-4"></i> Export CSV
+</button>
+<button id="btn-goto-new-bill" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition flex items-center gap-1.5">
+<i data-lucide="plus" class="w-4 h-4"></i> New Invoice
+</button>
+</div>
+</div>
+<!-- KPI Cards -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="invoice-kpis"></div>
+<!-- Filters -->
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+<div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+<div class="relative flex-1 max-w-md">
+<i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+<input id="inv-search" type="text" placeholder="Search by invoice # or customer..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<div class="flex items-center gap-1.5 flex-wrap" id="inv-status-filters">
+<button data-status="all" class="status-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white">All</button>
+<button data-status="Paid" class="status-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Paid</button>
+<button data-status="Partial" class="status-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Partial</button>
+<button data-status="Unpaid" class="status-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Unpaid</button>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+<span class="font-semibold text-slate-600">Date Range:</span>
+<input id="inv-from-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none" title="From Date" />
+<span class="text-slate-400">to</span>
+<input id="inv-to-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none" title="To Date" />
+<button id="btn-inv-clear-dates" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium">Clear</button>
+</div>
+</div>
+<!-- Invoice Table -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse min-w-[700px]">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+<th class="py-3 px-4">Invoice #</th>
+<th class="py-3 px-4">Date</th>
+<th class="py-3 px-4">Customer</th>
+<th class="py-3 px-4 text-right">Total</th>
+<th class="py-3 px-4 text-right">Balance</th>
+<th class="py-3 px-4">Status</th>
+<th class="py-3 px-4 text-right">Actions</th>
+</tr>
+</thead>
+<tbody id="invoices-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- TAB 3: PRODUCTS / CATALOG -->
+<section id="tab-products" class="tab-panel hidden space-y-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-bold text-slate-900">Products & Services Catalog</h2>
+<p class="text-sm text-slate-500">Manage items, HSN/SAC codes, prices, and default GST rates.</p>
+</div>
+<button id="btn-add-product" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition flex items-center gap-1.5 self-start sm:self-auto">
+<i data-lucide="plus" class="w-4 h-4"></i> Add Product
+</button>
+</div>
+<div class="relative max-w-md">
+<i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+<input id="prod-search" type="text" placeholder="Search products or HSN/SAC..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+</section>
+<!-- TAB 3B: PURCHASE & IMEI STOCK TRACKER -->
+<section id="tab-imei" class="tab-panel hidden space-y-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-bold uppercase tracking-wider">Purchase</span>
+<div>
+<h2 class="text-xl font-bold text-slate-900">Purchase & Stock Entry</h2>
+<p class="text-sm text-slate-500">Add supplier purchase with model, category & IMEIs, and track every item's buy/sale history.</p>
+</div>
+</div>
+<button id="btn-export-stock-csv" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 transition flex items-center gap-1.5 self-start sm:self-auto">
+<i data-lucide="download" class="w-4 h-4"></i> Export Stock (Excel / CSV)
+</button>
+</div>
+<!-- Inline Purchase Entry Form -->
+<form id="purchase-entry-form" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+<div class="flex items-center justify-between border-b border-slate-100 pb-3">
+<h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">New Purchase Entry</h3>
+<span class="text-xs text-slate-500">New models are automatically saved to Catalog</span>
+</div>
+<!-- Step 1: Supplier / Party & Date -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">1. Stock Kisse Aaya (Supplier Name) *</label>
+<input id="pur-supplier" type="text" required placeholder="e.g., Ingram Micro Punjab"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Purchase Date *</label>
+<input id="pur-date" type="date" required
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Supplier Bill No. (Optional)</label>
+<input id="pur-bill-no" type="text" placeholder="e.g., PUR-1042"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+</div>
+</div>
+<!-- Step 2: Search Existing Model OR Enter New Model + Category -->
+<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">2. Search Existing Model (or type New Model below)</label>
+<div class="relative max-w-md">
+<i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+<input id="pur-model-search" type="text" autocomplete="off" placeholder="Search model name..."
+class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+<div id="pur-model-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-40 max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+<div class="sm:col-span-2 lg:col-span-1">
+<label class="block text-xs font-semibold text-slate-600 mb-1">Model Name *</label>
+<input id="pur-model-name" type="text" required placeholder="e.g., Nokia 105 / iPhone 15"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+</div>
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="block text-xs font-semibold text-slate-600">Category *</label>
+<button type="button" id="btn-toggle-new-cat" class="text-[11px] font-semibold text-indigo-600 hover:underline">+ New Category</button>
+</div>
+<select id="pur-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></select>
+<div id="pur-new-cat-wrap" class="hidden mt-1.5 flex gap-1.5">
+<input id="pur-new-cat-input" type="text" placeholder="Enter new category"
+class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
+<button type="button" id="btn-save-new-cat" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Add</button>
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Purchase Rate / Unit (₹) *</label>
+<input id="pur-cost" type="number" min="0" step="0.01" required placeholder="58500"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">HSN & GST %</label>
+<div class="flex gap-1.5">
+<input id="pur-hsn" type="text" value="8517" placeholder="HSN"
+class="w-1/2 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
+<select id="pur-gst" class="w-1/2 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none">
+<option value="0">0%</option>
+<option value="5">5%</option>
+<option value="12">12%</option>
+<option value="18" selected>18%</option>
+<option value="28">28%</option>
+</select>
+</div>
+</div>
+</div>
+</div>
+<!-- Step 3: IMEIs / Serial Numbers + Camera Scan -->
+<div>
+<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+<label class="block text-xs font-semibold text-slate-600">3. IMEI / Serial Number(s) * <span class="text-slate-400 font-normal">(1 per line or comma-separated)</span></label>
+<button id="btn-scan-purchase-imei" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition flex items-center gap-1.5">
+<i data-lucide="camera" class="w-3.5 h-3.5"></i> Scan IMEI via Camera
+</button>
+</div>
+<textarea id="pur-imeis" rows="2" required placeholder="356938035643811&#10;356938035643812"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+</div>
+<div class="flex justify-end gap-2">
+<button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition shadow-sm flex items-center gap-1.5">
+<i data-lucide="plus-circle" class="w-4 h-4"></i> Save Purchase & Add Stock
+</button>
+</div>
+</form>
+<!-- KPIs (Includes Net Profit & Stock Aging) -->
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-4" id="imei-kpis"></div>
+<!-- Model-Wise Profit & Stock Aging Summary -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+<h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Model-Wise Profit & Stock Aging</h3>
+<span class="text-[11px] text-slate-500">Profit = Sale Price − Purchase Cost</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse min-w-[640px]">
+<thead>
+<tr class="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase bg-white">
+<th class="py-2.5 px-4">Model</th>
+<th class="py-2.5 px-3 text-center">In Stock</th>
+<th class="py-2.5 px-3 text-center">Oldest Stock</th>
+<th class="py-2.5 px-3 text-center">Sold</th>
+<th class="py-2.5 px-4 text-right">Net Profit (₹)</th>
+</tr>
+</thead>
+<tbody id="model-profit-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+</table>
+</div>
+</div>
+<!-- Search & Filter Purchase / IMEI History -->
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+<div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+<div class="flex flex-1 max-w-lg gap-2">
+<div class="relative flex-1">
+<i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+<input id="imei-search" type="text" placeholder="Search IMEI, model, category, supplier, or customer..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<button id="btn-scan-search-imei" type="button" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition flex items-center gap-1.5 shrink-0" title="Scan IMEI with Camera">
+<i data-lucide="camera" class="w-4 h-4"></i> Scan
+</button>
+</div>
+<div class="flex items-center gap-1.5 flex-wrap" id="imei-status-filters">
+<button data-status="all" class="imei-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white">All</button>
+<button data-status="In Stock" class="imei-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">In Stock</button>
+<button data-status="Sold" class="imei-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Sold</button>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+<span class="font-semibold text-slate-600">Purchase Date Range:</span>
+<input id="pur-from-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none" title="From Date" />
+<span class="text-slate-400">to</span>
+<input id="pur-to-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none" title="To Date" />
+<button id="btn-pur-clear-dates" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium">Clear</button>
+</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse min-w-[820px]">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+<th class="py-3 px-4">IMEI & Model</th>
+<th class="py-3 px-4">Purchase (In)</th>
+<th class="py-3 px-4 text-right">Cost (₹)</th>
+<th class="py-3 px-4">Sale (Out)</th>
+<th class="py-3 px-4 text-right">Sold For (₹)</th>
+<th class="py-3 px-4">Status</th>
+<th class="py-3 px-4 text-right">Actions</th>
+</tr>
+</thead>
+<tbody id="imei-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- TAB 3C: SALE RETURN & PURCHASE RETURN -->
+<section id="tab-returns" class="tab-panel hidden space-y-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-bold text-slate-900">Sale Return & Purchase Return</h2>
+<p class="text-sm text-slate-500">Issue Credit Notes (customer returns) or Debit Notes (supplier returns) with automatic IMEI stock updates.</p>
+</div>
+<div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+<button type="button" id="btn-mode-sale-ret" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-rose-600 shadow-sm transition">
+Sale Return (Credit Note)
+</button>
+<button type="button" id="btn-mode-pur-ret" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+Purchase Return (Debit Note)
+</button>
+</div>
+</div>
+<!-- Return Entry Form -->
+<form id="return-entry-form" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+<div class="flex items-center justify-between border-b border-slate-100 pb-3">
+<div class="flex items-center gap-2">
+<span id="ret-badge" class="px-2.5 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-bold uppercase">Credit Note</span>
+<h3 id="ret-form-title" class="text-sm font-bold text-slate-800 uppercase tracking-wider">New Sale Return</h3>
+</div>
+<span id="ret-stock-hint" class="text-xs text-emerald-700 font-medium">Returned IMEI will be restored to In Stock</span>
+</div>
+<!-- Sale Return Quick IMEI / Bill Search -->
+<div id="ret-sale-picker-wrap" class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Search Sold IMEI to Find Bill</label>
+<div class="relative">
+<i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+<input id="ret-sold-imei-search" type="text" autocomplete="off" placeholder="Type IMEI, Invoice # or Customer..."
+class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none" />
+<div id="ret-sold-imei-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-40 max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
+</div>
+<div id="ret-found-bill-info" class="hidden mt-1.5 text-xs text-indigo-700 font-medium flex items-center justify-between bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200"></div>
+</div>
+</div>
+<!-- Purchase Return Quick In-Stock IMEI Search -->
+<div id="ret-pur-picker-wrap" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200">
+<label class="block text-xs font-semibold text-amber-900 mb-1">Search In-Stock IMEI / Model to Return to Supplier</label>
+<div class="relative">
+<i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+<input id="ret-instock-search" type="text" autocomplete="off" placeholder="Type Model name, IMEI, or Supplier..."
+class="w-full pl-9 pr-3 py-2 rounded-xl border border-amber-200 bg-white text-sm outline-none" />
+<div id="ret-instock-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-40 max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div>
+<label id="ret-party-label" class="block text-xs font-semibold text-slate-600 mb-1">Customer Name *</label>
+<input id="ret-party" type="text" required placeholder="Customer / Party name"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Return Date *</label>
+<input id="ret-date" type="date" required
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Model / Item Name *</label>
+<input id="ret-model" type="text" required placeholder="e.g., iPhone 15 128GB Black"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">IMEI / Serial No. (Optional)</label>
+<input id="ret-imei" type="text" placeholder="Enter IMEI if applicable"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none" />
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Return Amount (₹) *</label>
+<input id="ret-amount" type="number" min="0" step="0.01" required placeholder="0.00"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold tabular-nums outline-none" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Reason</label>
+<input id="ret-reason" type="text" placeholder="e.g., Defective / DOA / Replacement"
+class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Settlement Mode</label>
+<select id="ret-mode" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none">
+<option value="Cash">Cash</option>
+<option value="UPI">UPI</option>
+<option value="Bank Transfer">Bank Transfer</option>
+<option value="Adjust in Ledger">Adjust in Ledger</option>
+</select>
+</div>
+</div>
+<div class="flex justify-end">
+<button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition flex items-center gap-1.5">
+<i data-lucide="plus-circle" class="w-4 h-4"></i> Save Return Note
+</button>
+</div>
+</form>
+<!-- Returns KPIs -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="returns-kpis"></div>
+<!-- Returns Date Range Filter -->
+<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-wrap items-center gap-2 text-xs">
+<span class="font-semibold text-slate-600">Return Date Range:</span>
+<input id="ret-from-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none" title="From Date" />
+<span class="text-slate-400">to</span>
+<input id="ret-to-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none" title="To Date" />
+<button id="btn-ret-clear-dates" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium">Clear</button>
+</div>
+<!-- Returns History Table -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse min-w-[760px]">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+<th class="py-3 px-4">Note #</th>
+<th class="py-3 px-4">Type</th>
+<th class="py-3 px-4">Date</th>
+<th class="py-3 px-4">Party</th>
+<th class="py-3 px-4">Model & IMEI</th>
+<th class="py-3 px-4 text-right">Amount (₹)</th>
+<th class="py-3 px-4 text-right">Actions</th>
+</tr>
+</thead>
+<tbody id="returns-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- TAB 4: CUSTOMERS & BRAND/PRICE SEGMENT CRM -->
+<section id="tab-customers" class="tab-panel hidden space-y-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-bold text-slate-900">Customers & Smart Segments</h2>
+<p class="text-sm text-slate-500">Filter buyers by Brand, Price Range & Date, and send WhatsApp offers in one click.</p>
+</div>
+<button id="btn-add-customer" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition flex items-center gap-1.5 self-start sm:self-auto">
+<i data-lucide="user-plus" class="w-4 h-4"></i> Add Customer
+</button>
+</div>
+<!-- Brand, Price Segment & Date Filter Bar -->
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+<div class="flex flex-wrap items-center gap-1.5" id="cust-segment-filters">
+<button data-seg="all" class="seg-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">All Buyers</button>
+<button data-seg="Below 10k" class="seg-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Below 10k</button>
+<button data-seg="10-20k" class="seg-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">10-20k</button>
+<button data-seg="20-30k" class="seg-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">20-30k</button>
+<button data-seg="30-50k" class="seg-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">30-50k</button>
+<button data-seg="50k Above" class="seg-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">50k Above</button>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+<div class="relative">
+<i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+<input id="cust-search" type="text" placeholder="Search name, phone, model..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none" />
+</div>
+<div>
+<select id="cust-brand-filter" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none">
+<option value="all">All Brands</option>
+</select>
+</div>
+<div class="flex items-center gap-1.5 lg:col-span-2 text-xs">
+<span class="font-semibold text-slate-600 shrink-0">Buy Date:</span>
+<input id="cust-from-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none w-full" />
+<span class="text-slate-400">to</span>
+<input id="cust-to-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none w-full" />
+<button id="btn-cust-clear-dates" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium shrink-0">Clear</button>
+</div>
+</div>
+</div>
+<!-- One-Click WhatsApp Broadcast Box -->
+<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h3 class="text-sm font-bold text-emerald-900">WhatsApp Campaign / Broadcast</h3>
+<p id="wa-target-summary" class="text-xs text-emerald-700">0 customers selected in current filter</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button id="btn-copy-wa-numbers" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 transition">
+Copy Phone Numbers
+</button>
+<button id="btn-wa-broadcast-all" type="button" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition flex items-center gap-1.5">
+<i data-lucide="message-circle" class="w-4 h-4"></i> Send WhatsApp to All Filtered
+</button>
+</div>
+</div>
+<textarea id="wa-broadcast-msg" rows="2" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs sm:text-sm outline-none"
+placeholder="Write your WhatsApp message... Use {name} for customer name and {model} for their phone model.">Namaste {name} ji! Mobile World par naye smartphones aur special exchange offers aa gaye hain. Visit karein ya call karein!</textarea>
+</div>
+<div id="customers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+</section>
+<!-- TAB 5: SETTINGS -->
+<section id="tab-settings" class="tab-panel hidden space-y-6 max-w-3xl">
+<div>
+<h2 class="text-xl font-bold text-slate-900">Business Profile & Settings</h2>
+<p class="text-sm text-slate-500">Details entered here appear on your printed invoices.</p>
+</div>
+<form id="settings-form" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Business / Shop Name *</label>
+<input id="set-biz-name" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">GSTIN</label>
+<input id="set-gstin" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Phone</label>
+<input id="set-phone" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Email</label>
+<input id="set-email" type="email" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">UPI ID (Shown on Invoice)</label>
+<input id="set-upi" type="text" placeholder="e.g., shop@upi" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Invoice Prefix</label>
+<input id="set-prefix" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Business Address</label>
+<input id="set-address" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Default Terms & Conditions</label>
+<textarea id="set-terms" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+<button type="button" id="btn-reset-demo" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 text-sm font-medium hover:bg-rose-50 transition">
+Reset Sample Data
+</button>
+<button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition">
+Save Settings
+</button>
+</div>
+</form>
+<!-- Data Backup & Restore -->
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+<div>
+<h3 class="text-base font-bold text-slate-900">Data Backup & Restore</h3>
+<p class="text-xs text-slate-500 mt-0.5">Download a JSON backup of all your invoices, IMEI stock, products, and customers, or restore from a saved file.</p>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<button type="button" id="btn-backup-json" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition flex items-center gap-2">
+<i data-lucide="download" class="w-4 h-4"></i> Download Backup (.json)
+</button>
+<label class="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-sm font-semibold hover:bg-indigo-100 transition cursor-pointer flex items-center gap-2">
+<i data-lucide="upload" class="w-4 h-4"></i> Restore Backup
+<input id="input-restore-json" type="file" accept=".json,application/json" class="hidden" />
+</label>
+</div>
+</div>
+</section>
+</main>
+<!-- Printable Invoice Preview Modal -->
+<div id="preview-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-4 sm:p-6">
+<div class="max-w-4xl mx-auto space-y-4">
+<div class="flex items-center justify-between bg-white px-4 py-3 rounded-2xl shadow-lg no-print">
+<h3 class="font-semibold text-slate-800">Invoice Print Preview</h3>
+<div class="flex items-center gap-2">
+<button id="btn-whatsapp-share" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition flex items-center gap-1.5">
+<i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+</button>
+<button id="btn-print-now" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition flex items-center gap-1.5">
+<i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF
+</button>
+<button id="btn-close-preview" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100">
+<i data-lucide="x" class="w-5 h-5"></i>
+</button>
+</div>
+</div>
+<div id="print-area" class="bg-white rounded-2xl shadow-xl p-6 sm:p-10 text-slate-900 border border-slate-200"></div>
+</div>
+</div>
+<!-- Generic Form Modal (Product / Customer) -->
+</div>
+<!-- Generic Form Modal (Product / Customer) -->
+<div id="form-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+<div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+<div class="flex items-center justify-between">
+<h3 id="form-modal-title" class="text-lg font-bold text-slate-900">Modal</h3>
+<button id="btn-close-form-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+<i data-lucide="x" class="w-5 h-5"></i>
+</button>
+</div>
+<div id="form-modal-body"></div>
+</div>
+</div>
+<!-- Confirmation Modal (Replaces window.confirm) -->
+<div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+<div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+<h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+<p id="confirm-msg" class="text-sm text-slate-600"></p>
+<div class="flex justify-end gap-2 pt-2">
+<button id="btn-confirm-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+<button id="btn-confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Confirm</button>
+</div>
+</div>
+</div>
+<!-- Camera Barcode Scanner Modal -->
+<div id="scanner-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+<div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+<i data-lucide="scan-barcode" class="w-4 h-4"></i>
+</div>
+<div>
+<h3 id="scanner-title" class="text-base font-bold text-slate-900">Scan IMEI Barcode</h3>
+<p class="text-xs text-slate-500">Point phone camera at the IMEI barcode</p>
+</div>
+</div>
+<button id="btn-close-scanner" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+<i data-lucide="x" class="w-5 h-5"></i>
+</button>
+</div>
+<div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[240px] flex items-center justify-center text-slate-400 text-xs"></div>
+<div id="scanner-status" class="text-xs text-center text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+Initializing camera...
+</div>
+<div class="flex justify-end">
+<button id="btn-stop-scanner" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800">
+Done / Close
+</button>
+</div>
+</div>
+</div>
+<!-- Toast Notification -->
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
+<script>
+// Offline Inline SVG Icons (Zero CDN)
+window.lucide = {
+createIcons: function () {
+const paths = {
+'receipt-indian-rupee': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M13 17.5 8 13h2c2.2 0 4-1.3 4-3s-1.8-3-4-3"/>',
+'file-plus-2': '<path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M3 15h6"/><path d="M6 12v6"/>',
+'file-plus': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 15h6"/><path d="M12 18v-6"/>',
+'files': '<path d="M20 7h-3a2 2 0 0 1-2-2V2"/><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"/><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"/>',
+'package': '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+'shopping-bag': '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+'menu': '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+'printer': '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+'save': '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
+'scan-barcode': '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>',
+'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+'plus-circle': '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+'trash-2': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+'camera': '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+'check-circle-2': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+'pencil': '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+'message-circle': '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+};
+document.querySelectorAll('i[data-lucide]').forEach((el) => {
+const name = el.getAttribute('data-lucide');
+const p = paths[name] || '';
+const cls = el.getAttribute('class') || 'w-4 h-4';
+el.outerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}">${p}</svg>`;
+});
+}
+};
+// Offline Deterministic Visual QR Matrix SVG for UPI (Zero CDN)
+function renderOfflineUpiBadge(container, upiUri) {
+let hash = 2166136261;
+for (let i = 0; i < upiUri.length; i++) {
+hash ^= upiUri.charCodeAt(i);
+hash = Math.imul(hash, 16777619);
+}
+const size = 21;
+const cell = 3;
+let rects = '';
+const isFinder = (r, c) =>
+(r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+const drawFinder = (ox, oy) => {
+rects += `<rect x="${ox*cell}" y="${oy*cell}" width="${7*cell}" height="${7*cell}" fill="#0f172a"/>`;
+rects += `<rect x="${(ox+1)*cell}" y="${(oy+1)*cell}" width="${5*cell}" height="${5*cell}" fill="#fff"/>`;
+rects += `<rect x="${(ox+2)*cell}" y="${(oy+2)*cell}" width="${3*cell}" height="${3*cell}" fill="#0f172a"/>`;
+};
+drawFinder(0, 0); drawFinder(size - 7, 0); drawFinder(0, size - 7);
+let seed = hash >>> 0;
+for (let r = 0; r < size; r++) {
+for (let c = 0; c < size; c++) {
+if (isFinder(r, c)) continue;
+seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+if ((seed >>> 30) & 1) {
+rects += `<rect x="${c*cell}" y="${r*cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
+}
+}
+}
+const px = size * cell;
+container.innerHTML = `<svg width="${px}" height="${px}" viewBox="0 0 ${px} ${px}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+}
+</script>
+<script>
+(function () {
+const STORAGE_KEY = 'mw_billease_state_v1';
+const defaultState = () => ({
+settings: {
+bizName: 'Mobile World',
+gstin: '',
+phone: '+91 73473 42219',
+email: '',
+upi: '',
+address: 'Shop No. 1, Main Pratap Bazaar, Chheharta, Amritsar, Punjab - 143105',
+prefix: 'MW-',
+terms: '1. Goods once sold will not be taken back.\n2. Subject to Amritsar Jurisdiction.'
+},
+categories: ['Smartphone', 'Keypad Phone', 'Accessories', '2nd Hand'],
+products: [],
+imeiStock: [],
+customers: [],
+invoices: [],
+returns: [],
+nextRetSeq: 1,
+nextSeq: 1
+});
+function loadState() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (raw) {
+const parsed = JSON.parse(raw);
+if (parsed && parsed.settings && Array.isArray(parsed.invoices)) {
+if (!Array.isArray(parsed.imeiStock)) parsed.imeiStock = defaultState().imeiStock;
+if (!Array.isArray(parsed.categories)) parsed.categories = defaultState().categories;
+if (!Array.isArray(parsed.returns)) parsed.returns = [];
+if (!parsed.nextRetSeq) parsed.nextRetSeq = 1;
+return parsed;
+}
+}
+} catch (e) {}
+return defaultState();
+}
+function saveState() {
+try {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+} catch (e) {}
+try { if (typeof scheduleSync === 'function') scheduleSync(); } catch (e) {}
+}
+let state = loadState();
+let activeTab = 'billing';
+let invoiceFilter = 'all';
+let imeiFilter = 'all';
+let editingInvoiceId = null;
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const addDaysStr = (days) => {
+const d = new Date();
+d.setDate(d.getDate() + days);
+return d.toISOString().slice(0, 10);
+};
+let draft = createEmptyDraft();
+function createEmptyDraft() {
+const seq = String(state.nextSeq).padStart(3, '0');
+return {
+number: `${state.settings.prefix}${seq}`,
+date: todayStr(),
+dueDate: addDaysStr(15),
+taxMode: 'intra',
+customer: { name: '', phone: '', gstin: '', address: '' },
+items: [
+{ name: '', hsn: '', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 }
+],
+roundOff: true,
+payMode: 'UPI',
+amountPaid: '',
+notes: state.settings.terms || ''
+};
+}
+// Utilities
+const fmtINR = (n) => {
+const val = Number(n) || 0;
+return '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+const esc = (str) => String(str ?? '').replace(/[&<>"']/g, (c) => ({
+'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+function numberToIndianWords(num) {
+num = Math.round(Number(num) || 0);
+if (num === 0) return 'Zero Rupees Only';
+const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+const twoDigits = (n) => n < 20 ? a[n] : b[Math.floor(n / 10)] + (n % 10 ? ' ' + a[n % 10] : '');
+const threeDigits = (n) => (n >= 100 ? a[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' : '') : '') + (n % 100 ? twoDigits(n % 100) : '');
+let str = '';
+const crore = Math.floor(num / 10000000); num %= 10000000;
+const lakh = Math.floor(num / 100000); num %= 100000;
+const thousand = Math.floor(num / 1000); num %= 1000;
+if (crore) str += threeDigits(crore) + ' Crore ';
+if (lakh) str += twoDigits(lakh) + ' Lakh ';
+if (thousand) str += twoDigits(thousand) + ' Thousand ';
+if (num) str += threeDigits(num);
+return str.trim() + ' Rupees Only';
+}
+function calcInvoiceTotals(inv) {
+let subtotal = 0;
+let totalDiscount = 0;
+let totalTax = 0;
+const items = (inv.items || []).map((item) => {
+const qty = Math.max(0, Number(item.qty) || 0);
+const rate = Math.max(0, Number(item.rate) || 0);
+const discPct = Math.min(100, Math.max(0, Number(item.discount) || 0));
+const gstPct = inv.taxMode === 'none' ? 0 : Math.max(0, Number(item.gst) || 0);
+const gross = qty * rate;
+const discAmt = gross * (discPct / 100);
+const afterDisc = gross - discAmt;
+let taxable, taxAmt, lineTotal;
+if (inv.taxInclusive && gstPct > 0) {
+lineTotal = afterDisc;
+taxable = afterDisc / (1 + gstPct / 100);
+taxAmt = lineTotal - taxable;
+} else {
+taxable = afterDisc;
+taxAmt = taxable * (gstPct / 100);
+lineTotal = taxable + taxAmt;
+}
+subtotal += taxable;
+totalDiscount += discAmt;
+totalTax += taxAmt;
+return { ...item, taxable, taxAmt, lineTotal };
+});
+const rawTotal = subtotal + totalTax;
+const grandTotal = inv.roundOff ? Math.round(rawTotal) : Number(rawTotal.toFixed(2));
+const roundDiff = grandTotal - rawTotal;
+const paid = Math.max(0, Number(inv.amountPaid) || 0);
+const balance = Math.max(0, grandTotal - paid);
+let status = 'Unpaid';
+if (grandTotal > 0 && balance <= 0.01) status = 'Paid';
+else if (paid > 0 && balance > 0.01) status = 'Partial';
+else if (grandTotal === 0) status = 'Paid';
+return { items, subtotal, totalDiscount, totalTax, roundDiff, grandTotal, paid, balance, status };
+}
+// Toast
+function showToast(msg, type = 'success') {
+const container = document.getElementById('toast-container');
+const el = document.createElement('div');
+const colors = type === 'error'
+? 'bg-rose-600 text-white'
+: type === 'info'
+? 'bg-slate-800 text-white'
+: 'bg-emerald-600 text-white';
+el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition transform`;
+el.textContent = msg;
+container.appendChild(el);
+setTimeout(() => {
+el.classList.add('opacity-0');
+setTimeout(() => el.remove(), 250);
+}, 2800);
+}
+// Confirmation Modal
+let confirmCallback = null;
+function openConfirm(title, msg, onConfirm) {
+document.getElementById('confirm-title').textContent = title;
+document.getElementById('confirm-msg').textContent = msg;
+confirmCallback = onConfirm;
+document.getElementById('confirm-modal').classList.remove('hidden');
+}
+document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+document.getElementById('confirm-modal').classList.add('hidden');
+confirmCallback = null;
+});
+document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+document.getElementById('confirm-modal').classList.add('hidden');
+if (confirmCallback) confirmCallback();
+confirmCallback = null;
+});
+// Navigation
+function switchTab(tab) {
+activeTab = tab;
+document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+document.getElementById(`tab-${tab}`).classList.remove('hidden');
+document.querySelectorAll('.nav-btn').forEach((btn) => {
+const isMatch = btn.dataset.tab === tab;
+btn.className = isMatch
+? 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition flex items-center gap-1.5'
+: 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition flex items-center gap-1.5';
+});
+document.getElementById('mobile-nav').classList.add('hidden');
+if (tab === 'invoices') renderInvoices();
+if (tab === 'products') renderProducts();
+if (tab === 'imei') { renderPurchaseForm(); renderImeiStock(); }
+if (tab === 'returns') { renderReturnsTab(); }
+if (tab === 'customers') renderCustomers();
+if (tab === 'settings') renderSettings();
+if (tab === 'billing') renderBilling();
+lucide.createIcons();
+}
+document.querySelectorAll('.nav-btn').forEach((btn) => {
+btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+document.getElementById('mobile-nav').classList.toggle('hidden');
+});
+// Billing Builder Rendering & Binding
+function renderBilling() {
+document.getElementById('header-biz-name').textContent = state.settings.bizName || 'BillEase';
+document.getElementById('builder-title').textContent = editingInvoiceId ? `Edit Invoice (${draft.number})` : 'Create New Invoice';
+document.getElementById('inv-number').value = draft.number;
+document.getElementById('inv-date').value = draft.date;
+document.getElementById('inv-tax-mode').value = draft.taxMode;
+document.getElementById('cust-name').value = draft.customer.name;
+document.getElementById('cust-phone').value = draft.customer.phone;
+document.getElementById('cust-gstin').value = draft.customer.gstin;
+document.getElementById('cust-address').value = draft.customer.address;
+document.getElementById('inv-round-off').checked = draft.roundOff;
+document.getElementById('inv-pay-mode').value = draft.payMode;
+document.getElementById('inv-amount-paid').value = draft.amountPaid;
+document.getElementById('inv-notes').value = draft.notes;
+// Populate model datalist suggestions
+const allModels = Array.from(new Set([
+...state.products.map((p) => p.name),
+...state.imeiStock.map((x) => x.productName)
+].filter(Boolean)));
+document.getElementById('model-suggestions').innerHTML = allModels.map((m) => `<option value="${esc(m)}"></option>`).join('');
+renderLineItems();
+updateSummaryUI();
+}
+function getUsedBillImeis(excludeIdx = -1) {
+const used = new Set();
+draft.items.forEach((it, i) => {
+if (i !== excludeIdx && it.imei && it.imei.trim()) used.add(it.imei.trim());
+});
+return used;
+}
+function getPendingImeisForModel(modelName, excludeIdx = -1) {
+const used = getUsedBillImeis(excludeIdx);
+const q = (modelName || '').trim().toLowerCase();
+return state.imeiStock.filter((x) => {
+const isAvail = x.status === 'In Stock' || (editingInvoiceId && x.invoiceId === editingInvoiceId);
+if (!isAvail || used.has(x.imei)) return false;
+if (!q) return false;
+return (x.productName || '').toLowerCase().includes(q) || q.includes((x.productName || '').toLowerCase());
+});
+}
+function renderLineItems() {
+const tbody = document.getElementById('line-items-body');
+const totals = calcInvoiceTotals(draft);
+tbody.innerHTML = draft.items.map((item, idx) => {
+const rowImeis = getPendingImeisForModel(item.name, idx);
+return `
+<tr class="group hover:bg-slate-50/70 align-top">
+<td class="py-2 px-2 text-center text-xs font-semibold text-slate-400 border-r border-slate-100">${idx + 1}</td>
+<td class="py-2 px-2 space-y-1.5 border-r border-slate-100">
+<input data-idx="${idx}" data-field="name" type="text" list="model-suggestions" value="${esc(item.name)}" placeholder="Enter/select Model first"
+class="item-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+<div class="flex items-center gap-1.5">
+<select data-idx="${idx}" class="item-imei-select w-full px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:ring-2 focus:ring-rose-500 outline-none">
+<option value="">${item.name ? (rowImeis.length ? `-- Select IMEI (${rowImeis.length} in stock) --` : '-- No pending IMEI for model --') : '-- Select/enter Model first --'}</option>
+${rowImeis.map((x) => `<option value="${esc(x.imei)}" ${item.imei === x.imei ? 'selected' : ''}>${esc(x.imei)}</option>`).join('')}
+</select>
+<input data-idx="${idx}" data-field="imei" type="text" value="${esc(item.imei || '')}" placeholder="Or type IMEI"
+class="item-input w-36 px-2 py-1 rounded-lg border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-rose-500 outline-none" />
+</div>
+${item.name && !item.imei && rowImeis.length ? `
+<div class="flex flex-wrap gap-1 pt-0.5">
+${rowImeis.map((x) => `
+<button type="button" data-row-idx="${idx}" data-chip-imei="${esc(x.imei)}"
+class="btn-row-imei-chip px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[11px] font-mono font-semibold text-indigo-700 hover:bg-indigo-600 hover:text-white transition">
+${esc(x.imei)} +
+</button>
+`).join('')}
+</div>
+` : ''}
+</td>
+<td class="py-2 px-2">
+<input data-idx="${idx}" data-field="hsn" type="text" value="${esc(item.hsn)}" placeholder="HSN"
+class="item-input w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+</td>
+<td class="py-2 px-2">
+<input data-idx="${idx}" data-field="qty" type="number" min="0" step="1" value="${item.qty}"
+class="item-input w-full px-2 py-1.5 rounded-lg border border-slate-300 text-sm tabular-nums focus:ring-2 focus:ring-indigo-500 outline-none" />
+</td>
+<td class="py-2 px-2">
+<input data-idx="${idx}" data-field="rate" type="number" min="0" step="0.01" value="${item.rate}"
+class="item-input w-full px-2 py-1.5 rounded-lg border border-slate-300 text-sm tabular-nums focus:ring-2 focus:ring-indigo-500 outline-none" />
+</td>
+<td class="py-2 px-2">
+<input data-idx="${idx}" data-field="discount" type="number" min="0" max="100" step="0.5" value="${item.discount}"
+class="item-input w-full px-2 py-1.5 rounded-lg border border-slate-300 text-sm tabular-nums focus:ring-2 focus:ring-indigo-500 outline-none" />
+</td>
+<td class="py-2 px-2">
+<select data-idx="${idx}" data-field="gst" class="item-input w-full px-2 py-1.5 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500" ${draft.taxMode === 'none' ? 'disabled' : ''}>
+${[0, 5, 12, 18, 28].map((g) => `<option value="${g}" ${Number(item.gst) === g ? 'selected' : ''}>${g}%</option>`).join('')}
+</select>
+</td>
+<td class="py-2 pl-2 text-right font-semibold text-slate-800 tabular-nums" data-line-total="${idx}">
+${fmtINR(totals.items[idx]?.lineTotal || 0)}
+</td>
+<td class="py-2 pl-2 text-right">
+<button data-remove-idx="${idx}" class="btn-remove-row p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove row">
+<i data-lucide="trash-2" class="w-4 h-4"></i>
+</button>
+</td>
+</tr>`;
+}).join('');
+tbody.querySelectorAll('.item-input').forEach((el) => {
+el.addEventListener('input', (e) => {
+const idx = Number(e.target.dataset.idx);
+const field = e.target.dataset.field;
+draft.items[idx][field] = (field === 'name' || field === 'hsn' || field === 'imei') ? e.target.value : Number(e.target.value);
+const t = calcInvoiceTotals(draft);
+const cell = tbody.querySelector(`[data-line-total="${idx}"]`);
+if (cell) cell.textContent = fmtINR(t.items[idx].lineTotal);
+if (field === 'name') {
+const selEl = tbody.querySelector(`.item-imei-select[data-idx="${idx}"]`);
+if (selEl) {
+const rowImeis = getPendingImeisForModel(e.target.value, idx);
+selEl.innerHTML = `<option value="">${e.target.value ? (rowImeis.length ? `-- Select IMEI (${rowImeis.length} pending) --` : '-- No pending IMEI for model --') : '-- Enter Model first --'}</option>` +
+rowImeis.map((x) => `<option value="${esc(x.imei)}" ${draft.items[idx].imei === x.imei ? 'selected' : ''}>${esc(x.imei)}</option>`).join('');
+}
+}
+if (field === 'imei') {
+}
+updateSummaryUI();
+});
+});
+tbody.querySelectorAll('.btn-row-imei-chip').forEach((chip) => {
+chip.addEventListener('click', () => {
+const idx = Number(chip.dataset.rowIdx);
+draft.items[idx].imei = chip.dataset.chipImei;
+renderLineItems();
+updateSummaryUI();
+});
+});
+tbody.querySelectorAll('.item-imei-select').forEach((sel) => {
+sel.addEventListener('change', (e) => {
+const idx = Number(e.target.dataset.idx);
+const imeiVal = e.target.value;
+draft.items[idx].imei = imeiVal;
+const rec = state.imeiStock.find((x) => x.imei === imeiVal);
+if (rec) {
+if (!draft.items[idx].name) draft.items[idx].name = rec.productName;
+if (!draft.items[idx].hsn) draft.items[idx].hsn = rec.hsn || '';
+draft.items[idx].gst = rec.gst ?? 18;
+if (!draft.items[idx].rate) {
+const catProd = state.products.find((p) => p.name.toLowerCase() === rec.productName.toLowerCase());
+draft.items[idx].rate = catProd ? catProd.price : rec.purchasePrice;
+}
+}
+renderLineItems();
+updateSummaryUI();
+});
+});
+tbody.querySelectorAll('.btn-remove-row').forEach((btn) => {
+btn.addEventListener('click', () => {
+const idx = Number(btn.dataset.removeIdx);
+if (draft.items.length === 1) {
+draft.items[0] = { name: '', hsn: '', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 };
+} else {
+draft.items.splice(idx, 1);
+}
+renderLineItems();
+updateSummaryUI();
+});
+});
+lucide.createIcons();
+}
+function updateSummaryUI(skipGrandInput = false) {
+const t = calcInvoiceTotals(draft);
+document.getElementById('sum-subtotal').textContent = fmtINR(t.subtotal);
+document.getElementById('sum-discount').textContent = `-${fmtINR(t.totalDiscount)}`;
+const taxBox = document.getElementById('tax-breakdown-rows');
+if (draft.taxMode === 'none') {
+taxBox.innerHTML = `<div class="flex justify-between text-slate-500"><span>GST</span><span>Exempt (₹0.00)</span></div>`;
+} else if (draft.taxMode === 'inter') {
+taxBox.innerHTML = `<div class="flex justify-between text-slate-600"><span>IGST</span><span class="font-medium tabular-nums">${fmtINR(t.totalTax)}</span></div>`;
+} else {
+const half = t.totalTax / 2;
+taxBox.innerHTML = `
+<div class="flex justify-between text-slate-600"><span>CGST</span><span class="font-medium tabular-nums">${fmtINR(half)}</span></div>
+<div class="flex justify-between text-slate-600"><span>SGST</span><span class="font-medium tabular-nums">${fmtINR(half)}</span></div>
+`;
+}
+document.getElementById('sum-roundoff').textContent = (t.roundDiff >= 0 ? '+' : '') + fmtINR(t.roundDiff);
+if (!skipGrandInput) {
+document.getElementById('input-grand-total').value = t.grandTotal > 0 ? t.grandTotal.toFixed(2) : '';
+}
+document.getElementById('sum-words').textContent = numberToIndianWords(t.grandTotal);
+document.getElementById('sum-balance').textContent = fmtINR(t.balance);
+const totalQty = draft.items.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
+const qtyEl = document.getElementById('foot-total-qty');
+const amtEl = document.getElementById('foot-total-amt');
+if (qtyEl) qtyEl.textContent = totalQty;
+if (amtEl) amtEl.textContent = fmtINR(t.grandTotal);
+}
+// Bind Builder Inputs
+document.getElementById('inv-number').addEventListener('input', (e) => draft.number = e.target.value);
+document.getElementById('inv-date').addEventListener('input', (e) => draft.date = e.target.value);
+document.getElementById('inv-tax-mode').addEventListener('change', (e) => {
+draft.taxMode = e.target.value;
+renderLineItems();
+updateSummaryUI();
+});
+document.getElementById('input-grand-total').addEventListener('input', (e) => {
+const raw = e.target.value;
+const targetTotal = Math.max(0, Number(raw) || 0);
+if (draft.items.length === 0) {
+draft.items.push({ name: 'Mobile / Item', hsn: '8517', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 });
+}
+// If user entered decimals, disable roundOff so exact total matches
+if (raw.includes('.') && Math.abs(targetTotal - Math.round(targetTotal)) > 0.001) {
+draft.roundOff = false;
+document.getElementById('inv-round-off').checked = false;
+}
+const currentTotals = calcInvoiceTotals(draft);
+const currentRaw = currentTotals.subtotal + currentTotals.totalTax;
+if (currentRaw > 0 && draft.items.length > 1) {
+const scale = targetTotal / currentRaw;
+draft.items.forEach((it) => {
+it.rate = Number(((Number(it.rate) || 0) * scale).toFixed(2));
+});
+} else {
+// Single item or all rates 0: set first item's rate to match targetTotal
+const it = draft.items[0];
+const qty = Math.max(1, Number(it.qty) || 1);
+it.qty = qty;
+const discFactor = Math.max(0.01, 1 - (Math.min(99, Math.max(0, Number(it.discount) || 0)) / 100));
+const gstPct = draft.taxMode === 'none' ? 0 : Math.max(0, Number(it.gst) || 0);
+if (draft.taxInclusive) {
+it.rate = Number((targetTotal / (qty * discFactor)).toFixed(2));
+} else {
+it.rate = Number((targetTotal / (qty * discFactor * (1 + gstPct / 100))).toFixed(2));
+}
+}
+renderLineItems();
+updateSummaryUI(true);
+});
+document.getElementById('input-grand-total').addEventListener('blur', () => {
+updateSummaryUI(false);
+});
+document.getElementById('cust-name').addEventListener('input', (e) => draft.customer.name = e.target.value);
+document.getElementById('cust-phone').addEventListener('input', (e) => draft.customer.phone = e.target.value);
+document.getElementById('cust-gstin').addEventListener('input', (e) => draft.customer.gstin = e.target.value.toUpperCase());
+document.getElementById('cust-address').addEventListener('input', (e) => draft.customer.address = e.target.value);
+document.getElementById('inv-round-off').addEventListener('change', (e) => { draft.roundOff = e.target.checked; updateSummaryUI(); });
+document.getElementById('inv-pay-mode').addEventListener('change', (e) => draft.payMode = e.target.value);
+document.getElementById('inv-amount-paid').addEventListener('input', (e) => { draft.amountPaid = e.target.value; updateSummaryUI(); });
+document.getElementById('inv-notes').addEventListener('input', (e) => draft.notes = e.target.value);
+const itemSearchInput = document.getElementById('item-search-input');
+const itemSearchResults = document.getElementById('item-search-results');
+function addCatalogProductToBill(prod) {
+if (!prod) return;
+const emptyIdx = draft.items.findIndex((i) => !i.name && Number(i.rate) === 0);
+const newItem = { name: prod.name, hsn: prod.hsn, imei: '', qty: 1, rate: prod.price, discount: 0, gst: prod.gst };
+if (emptyIdx !== -1) draft.items[emptyIdx] = newItem;
+else draft.items.push(newItem);
+itemSearchInput.value = '';
+itemSearchResults.classList.add('hidden');
+renderLineItems();
+updateSummaryUI();
+showToast(`${prod.name} added to bill`);
+}
+function renderItemSearchDropdown(query) {
+const q = (query || '').toLowerCase().trim();
+const matches = state.products.filter((p) =>
+!q || p.name.toLowerCase().includes(q) || (p.hsn || '').toLowerCase().includes(q)
+);
+if (matches.length === 0) {
+itemSearchResults.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-400">No matching item found</div>';
+} else {
+itemSearchResults.innerHTML = matches.map((p) => `
+<button type="button" data-prod-id="${esc(p.id)}"
+class="search-prod-opt w-full text-left px-3 py-2 hover:bg-rose-50 transition flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="text-xs font-semibold text-slate-900 truncate">${esc(p.name)}</div>
+<div class="text-[10px] text-slate-500">HSN: ${esc(p.hsn || '-')} • GST ${p.gst}%</div>
+</div>
+<span class="text-xs font-bold text-rose-600 tabular-nums shrink-0">${fmtINR(p.price)}</span>
+</button>
+`).join('');
+itemSearchResults.querySelectorAll('.search-prod-opt').forEach((btn) => {
+btn.addEventListener('click', () => {
+const prod = state.products.find((p) => p.id === btn.dataset.prodId);
+addCatalogProductToBill(prod);
+});
+});
+}
+itemSearchResults.classList.remove('hidden');
+}
+itemSearchInput.addEventListener('focus', () => renderItemSearchDropdown(itemSearchInput.value));
+itemSearchInput.addEventListener('input', () => renderItemSearchDropdown(itemSearchInput.value));
+itemSearchInput.addEventListener('keydown', (e) => {
+if (e.key === 'Enter') {
+e.preventDefault();
+const firstBtn = itemSearchResults.querySelector('.search-prod-opt');
+if (firstBtn) firstBtn.click();
+} else if (e.key === 'Escape') {
+itemSearchResults.classList.add('hidden');
+}
+});
+document.addEventListener('click', (e) => {
+if (!itemSearchInput.contains(e.target) && !itemSearchResults.contains(e.target)) {
+itemSearchResults.classList.add('hidden');
+}
+});
+document.getElementById('btn-add-row').addEventListener('click', () => {
+draft.items.push({ name: '', hsn: '', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 });
+renderLineItems();
+});
+document.getElementById('btn-mark-full-paid').addEventListener('click', () => {
+const t = calcInvoiceTotals(draft);
+draft.amountPaid = t.grandTotal;
+document.getElementById('inv-amount-paid').value = t.grandTotal;
+updateSummaryUI();
+});
+document.getElementById('btn-clear-bill').addEventListener('click', () => {
+editingInvoiceId = null;
+draft = createEmptyDraft();
+renderBilling();
+showToast('Draft reset', 'info');
+});
+document.getElementById('btn-save-bill').addEventListener('click', () => {
+if (!draft.customer.name.trim()) {
+showToast('Please enter a customer name', 'error');
+return;
+}
+const validItems = draft.items.filter((i) => i.name.trim() && Number(i.qty) > 0);
+if (validItems.length === 0) {
+showToast('Add at least one item with quantity > 0', 'error');
+return;
+}
+const payload = {
+...JSON.parse(JSON.stringify(draft)),
+items: validItems,
+amountPaid: Number(draft.amountPaid) || 0
+};
+let savedId = editingInvoiceId;
+if (editingInvoiceId) {
+// Release previously linked IMEIs for this invoice
+state.imeiStock.forEach((x) => {
+if (x.invoiceId === editingInvoiceId) {
+x.status = 'In Stock';
+x.saleDate = '';
+x.salePrice = 0;
+x.customerName = '';
+x.invoiceNumber = '';
+x.invoiceId = '';
+}
+});
+const idx = state.invoices.findIndex((i) => i.id === editingInvoiceId);
+if (idx !== -1) state.invoices[idx] = { ...payload, id: editingInvoiceId };
+showToast(`Invoice ${payload.number} updated`);
+} else {
+savedId = 'inv_' + Date.now();
+state.invoices.unshift({ ...payload, id: savedId });
+state.nextSeq += 1;
+showToast(`Invoice ${payload.number} saved!`);
+}
+// Mark sold IMEIs
+const calcSaved = calcInvoiceTotals(payload);
+calcSaved.items.forEach((it) => {
+const imeiClean = (it.imei || '').trim();
+if (!imeiClean) return;
+const rec = state.imeiStock.find((x) => x.imei === imeiClean);
+if (rec) {
+rec.status = 'Sold';
+rec.salePrice = Number((it.lineTotal / (Number(it.qty) || 1)).toFixed(2));
+rec.saleDate = payload.date;
+rec.customerName = payload.customer.name.trim();
+rec.invoiceNumber = payload.number;
+rec.invoiceId = savedId;
+}
+});
+// Auto-save new customer if not in directory
+const exists = state.customers.some((c) => c.name.toLowerCase() === payload.customer.name.trim().toLowerCase());
+if (!exists) {
+state.customers.push({
+id: 'c_' + Date.now(),
+name: payload.customer.name.trim(),
+phone: payload.customer.phone.trim(),
+gstin: payload.customer.gstin.trim(),
+address: payload.customer.address.trim()
+});
+}
+saveState();
+editingInvoiceId = null;
+draft = createEmptyDraft();
+switchTab('invoices');
+});
+let currentPreviewInvoice = null;
+// Print Preview (Busy Accounting Software A4 Tax Invoice Format)
+function openInvoicePreview(inv) {
+currentPreviewInvoice = inv;
+const t = calcInvoiceTotals(inv);
+const s = state.settings;
+const isInter = inv.taxMode === 'inter';
+const isNone = inv.taxMode === 'none';
+// Group HSN / Tax Rate Summary (Busy-style Tax Breakup)
+const taxGroups = {};
+t.items.forEach((it) => {
+const rateKey = isNone ? 0 : (Number(it.gst) || 0);
+const hsnKey = (it.hsn || 'N/A') + '_' + rateKey;
+if (!taxGroups[hsnKey]) {
+taxGroups[hsnKey] = { hsn: it.hsn || '-', rate: rateKey, taxable: 0, tax: 0 };
+}
+taxGroups[hsnKey].taxable += it.taxable;
+taxGroups[hsnKey].tax += it.taxAmt;
+});
+const taxSummaryRows = Object.values(taxGroups).map((g) => `
+<tr>
+<td class="border border-slate-800 px-2 py-1 text-center">${esc(g.hsn)}</td>
+<td class="border border-slate-800 px-2 py-1 text-right tabular-nums">${fmtINR(g.taxable)}</td>
+${isNone ? `
+<td class="border border-slate-800 px-2 py-1 text-center">0%</td>
+<td class="border border-slate-800 px-2 py-1 text-right tabular-nums">₹0.00</td>
+` : isInter ? `
+<td class="border border-slate-800 px-2 py-1 text-center">${g.rate}%</td>
+<td class="border border-slate-800 px-2 py-1 text-right tabular-nums">${fmtINR(g.tax)}</td>
+` : `
+<td class="border border-slate-800 px-2 py-1 text-center">${g.rate / 2}%</td>
+<td class="border border-slate-800 px-2 py-1 text-right tabular-nums">${fmtINR(g.tax / 2)}</td>
+<td class="border border-slate-800 px-2 py-1 text-center">${g.rate / 2}%</td>
+<td class="border border-slate-800 px-2 py-1 text-right tabular-nums">${fmtINR(g.tax / 2)}</td>
+`}
+<td class="border border-slate-800 px-2 py-1 text-right font-semibold tabular-nums">${fmtINR(g.tax)}</td>
+</tr>
+`).join('');
+const totalQty = t.items.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
+document.getElementById('print-area').innerHTML = `
+<div class="border-2 border-slate-900 text-slate-900 text-xs leading-snug bg-white">
+<!-- Top Label Row -->
+<div class="border-b border-slate-800 px-3 py-1 flex items-center justify-between bg-slate-100">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-slate-600">${s.gstin ? 'GSTIN: ' + esc(s.gstin) : 'Retail Invoice'}</span>
+<span class="text-sm font-extrabold uppercase tracking-widest text-slate-900">${isNone ? 'BILL OF SUPPLY' : 'TAX INVOICE'}</span>
+<span class="text-[10px] italic text-slate-600">Original for Recipient</span>
+</div>
+<!-- Company Header -->
+<div class="border-b border-slate-800 px-4 py-3 text-center">
+<h1 class="text-xl font-extrabold uppercase tracking-wide text-slate-900">${esc(s.bizName)}</h1>
+<p class="text-[11px] text-slate-700 mt-0.5">${esc(s.address)}</p>
+<p class="text-[11px] text-slate-700">Tel: ${esc(s.phone)}${s.email ? ' | Email: ' + esc(s.email) : ''}</p>
+</div>
+<!-- Party & Invoice Metadata Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 border-b border-slate-800">
+<div class="p-2.5 sm:border-r border-slate-800 space-y-0.5">
+<p class="text-[10px] font-bold uppercase text-slate-500">Party Details (Billed To):</p>
+<p class="text-sm font-bold text-slate-900">${esc(inv.customer.name || 'Cash / Walk-in Customer')}</p>
+${inv.customer.address ? `<p class="text-[11px] text-slate-700">${esc(inv.customer.address)}</p>` : ''}
+${inv.customer.phone ? `<p class="text-[11px] text-slate-700">Mobile: ${esc(inv.customer.phone)}</p>` : ''}
+<p class="text-[11px] font-semibold text-slate-800 pt-0.5">GSTIN / UIN: ${esc(inv.customer.gstin || 'Unregistered')}</p>
+</div>
+<div class="grid grid-cols-2 text-[11px]">
+<div class="border-b border-r border-slate-800 p-2">
+<span class="text-[10px] text-slate-500 block">Invoice No.</span>
+<span class="font-bold text-slate-900 text-xs">${esc(inv.number)}</span>
+</div>
+<div class="border-b border-slate-800 p-2">
+<span class="text-[10px] text-slate-500 block">Dated</span>
+<span class="font-bold text-slate-900 text-xs">${esc(inv.date)}</span>
+</div>
+<div class="border-r border-slate-800 p-2">
+<span class="text-[10px] text-slate-500 block">Payment Mode</span>
+<span class="font-semibold text-slate-800">${esc(inv.payMode)} (${t.status})</span>
+</div>
+<div class="p-2">
+<span class="text-[10px] text-slate-500 block">Tax / Supply Type</span>
+<span class="font-semibold text-slate-800">${isNone ? 'Exempt' : isInter ? 'Inter-State (IGST)' : 'Intra-State (CGST+SGST)'}</span>
+</div>
+</div>
+</div>
+<!-- Busy-Style Full-Bordered Item Table -->
+<div class="overflow-x-auto">
+<table class="w-full border-collapse text-[11px]">
+<thead>
+<tr class="bg-slate-100 font-bold text-slate-900">
+<th class="border-b border-r border-slate-800 px-1.5 py-1.5 w-8 text-center">S.N.</th>
+<th class="border-b border-r border-slate-800 px-2 py-1.5 text-left">Description of Goods &amp; IMEI</th>
+<th class="border-b border-r border-slate-800 px-1.5 py-1.5 w-16 text-center">HSN/SAC</th>
+<th class="border-b border-r border-slate-800 px-1.5 py-1.5 w-12 text-center">Qty.</th>
+<th class="border-b border-r border-slate-800 px-2 py-1.5 w-20 text-right">Rate</th>
+<th class="border-b border-r border-slate-800 px-1.5 py-1.5 w-12 text-center">Disc%</th>
+<th class="border-b border-r border-slate-800 px-2 py-1.5 w-20 text-right">Taxable</th>
+<th class="border-b border-r border-slate-800 px-1.5 py-1.5 w-16 text-right">Tax</th>
+<th class="border-b border-slate-800 px-2 py-1.5 w-24 text-right">Amount</th>
+</tr>
+</thead>
+<tbody>
+${t.items.map((it, i) => `
+<tr class="align-top">
+<td class="border-b border-r border-slate-300 px-1.5 py-1.5 text-center">${i + 1}</td>
+<td class="border-b border-r border-slate-300 px-2 py-1.5 font-semibold text-slate-900">
+${esc(it.name)}
+${it.imei ? `<div class="text-[10px] font-mono font-normal text-slate-700 mt-0.5">IMEI/S.No: ${esc(it.imei)}</div>` : ''}
+</td>
+<td class="border-b border-r border-slate-300 px-1.5 py-1.5 text-center">${esc(it.hsn || '-')}</td>
+<td class="border-b border-r border-slate-300 px-1.5 py-1.5 text-center tabular-nums">${it.qty}</td>
+<td class="border-b border-r border-slate-300 px-2 py-1.5 text-right tabular-nums">${fmtINR(it.qty ? (it.taxable / it.qty) : it.rate)}</td>
+<td class="border-b border-r border-slate-300 px-1.5 py-1.5 text-center tabular-nums">${it.discount || 0}%</td>
+<td class="border-b border-r border-slate-300 px-2 py-1.5 text-right tabular-nums">${fmtINR(it.taxable)}</td>
+<td class="border-b border-r border-slate-300 px-1.5 py-1.5 text-right tabular-nums">
+<div>${fmtINR(it.taxAmt)}</div>
+<div class="text-[9px] text-slate-500">(${isNone ? 0 : it.gst}%)</div>
+</td>
+<td class="border-b border-slate-300 px-2 py-1.5 text-right font-bold tabular-nums">${fmtINR(it.lineTotal)}</td>
+</tr>
+`).join('')}
+<tr class="bg-slate-50 font-bold border-t border-b border-slate-800">
+<td colspan="3" class="border-r border-slate-800 px-2 py-1.5 text-right uppercase">Total</td>
+<td class="border-r border-slate-800 px-1.5 py-1.5 text-center tabular-nums">${totalQty}</td>
+<td colspan="2" class="border-r border-slate-800 px-2 py-1.5"></td>
+<td class="border-r border-slate-800 px-2 py-1.5 text-right tabular-nums">${fmtINR(t.subtotal)}</td>
+<td class="border-r border-slate-800 px-1.5 py-1.5 text-right tabular-nums">${fmtINR(t.totalTax)}</td>
+<td class="px-2 py-1.5 text-right tabular-nums">${fmtINR(t.subtotal + t.totalTax)}</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Totals & Tax Breakup Split -->
+<div class="grid grid-cols-1 sm:grid-cols-12 border-b border-slate-800">
+<!-- Left: HSN Tax Summary Table + Words -->
+<div class="sm:col-span-7 p-2.5 sm:border-r border-slate-800 space-y-2.5">
+<div>
+<p class="text-[10px] font-bold uppercase text-slate-600 mb-1">HSN / SAC Tax Summary</p>
+<table class="w-full border-collapse text-[10px]">
+<thead>
+<tr class="bg-slate-100 font-bold">
+<th class="border border-slate-800 px-2 py-1">HSN/SAC</th>
+<th class="border border-slate-800 px-2 py-1 text-right">Taxable</th>
+${isNone ? `
+<th class="border border-slate-800 px-2 py-1">Rate</th>
+<th class="border border-slate-800 px-2 py-1 text-right">Tax</th>
+` : isInter ? `
+<th class="border border-slate-800 px-2 py-1">IGST %</th>
+<th class="border border-slate-800 px-2 py-1 text-right">IGST Amt</th>
+` : `
+<th class="border border-slate-800 px-2 py-1">CGST %</th>
+<th class="border border-slate-800 px-2 py-1 text-right">CGST Amt</th>
+<th class="border border-slate-800 px-2 py-1">SGST %</th>
+<th class="border border-slate-800 px-2 py-1 text-right">SGST Amt</th>
+`}
+<th class="border border-slate-800 px-2 py-1 text-right">Total Tax</th>
+</tr>
+</thead>
+<tbody>${taxSummaryRows}</tbody>
+</table>
+</div>
+<div class="pt-1">
+<span class="text-[10px] font-bold uppercase text-slate-500">Amount Chargeable (in words):</span>
+<p class="font-bold text-slate-900 italic text-[11px] mt-0.5">${numberToIndianWords(t.grandTotal)}</p>
+</div>
+${s.upi ? `
+<div class="pt-2 flex items-center gap-3">
+<div id="invoice-upi-qr" class="p-1 bg-white border border-slate-300 rounded shrink-0"></div>
+<div class="text-[10px] text-slate-700 space-y-0.5">
+<p class="font-bold text-slate-900 uppercase">Scan &amp; Pay via UPI</p>
+<p>UPI ID: <span class="font-semibold">${esc(s.upi)}</span></p>
+<p>Amount: <span class="font-bold text-slate-900">${fmtINR(t.balance > 0 ? t.balance : t.grandTotal)}</span></p>
+</div>
+</div>
+` : ''}
+</div>
+<!-- Right: Busy Totals Breakdown -->
+<div class="sm:col-span-5 text-[11px]">
+<div class="flex justify-between px-3 py-1 border-b border-slate-200">
+<span>Taxable Value</span>
+<span class="font-semibold tabular-nums">${fmtINR(t.subtotal)}</span>
+</div>
+${isNone ? '' : isInter ? `
+<div class="flex justify-between px-3 py-1 border-b border-slate-200">
+<span>Add: IGST</span>
+<span class="tabular-nums">${fmtINR(t.totalTax)}</span>
+</div>
+` : `
+<div class="flex justify-between px-3 py-1 border-b border-slate-200">
+<span>Add: CGST</span>
+<span class="tabular-nums">${fmtINR(t.totalTax / 2)}</span>
+</div>
+<div class="flex justify-between px-3 py-1 border-b border-slate-200">
+<span>Add: SGST</span>
+<span class="tabular-nums">${fmtINR(t.totalTax / 2)}</span>
+</div>
+`}
+${t.roundDiff !== 0 ? `
+<div class="flex justify-between px-3 py-1 border-b border-slate-200 text-slate-600">
+<span>Round Off</span>
+<span class="tabular-nums">${(t.roundDiff >= 0 ? '+' : '') + fmtINR(t.roundDiff)}</span>
+</div>
+` : ''}
+<div class="flex justify-between px-3 py-2 bg-slate-100 border-b border-slate-800 font-extrabold text-sm">
+<span>Grand Total</span>
+<span class="tabular-nums">${fmtINR(t.grandTotal)}</span>
+</div>
+<div class="flex justify-between px-3 py-1 border-b border-slate-200 text-slate-700">
+<span>Received Amount</span>
+<span class="font-semibold tabular-nums">${fmtINR(t.paid)}</span>
+</div>
+<div class="flex justify-between px-3 py-1 font-bold ${t.balance > 0 ? 'text-rose-700' : 'text-emerald-700'}">
+<span>Balance Due</span>
+<span class="tabular-nums">${fmtINR(t.balance)}</span>
+</div>
+</div>
+</div>
+<!-- Terms, Declaration & Signature Footer -->
+<div class="grid grid-cols-1 sm:grid-cols-12">
+<div class="sm:col-span-7 p-2.5 sm:border-r border-slate-800 space-y-2 text-[10px]">
+${inv.notes ? `
+<div>
+<p class="font-bold uppercase text-slate-700">Terms &amp; Conditions:</p>
+<p class="whitespace-pre-line text-slate-700">${esc(inv.notes)}</p>
+</div>
+` : ''}
+<div class="pt-1 text-slate-600">
+<span class="font-bold">Declaration:</span> We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.
+</div>
+</div>
+<div class="sm:col-span-5 p-2.5 flex flex-col justify-between text-right min-h-[90px]">
+<p class="font-bold text-[11px] text-slate-900">For ${esc(s.bizName)}</p>
+<div class="pt-8 flex items-end justify-between text-[10px] text-slate-600">
+<span class="border-t border-slate-400 pt-0.5 px-2">Receiver's Signature</span>
+<span class="border-t border-slate-800 pt-0.5 px-2 font-semibold text-slate-900">Authorised Signatory</span>
+</div>
+</div>
+</div>
+</div>
+`;
+document.getElementById('preview-modal').classList.remove('hidden');
+if (s.upi) {
+const qrBox = document.getElementById('invoice-upi-qr');
+if (qrBox) {
+const payAmt = (t.balance > 0 ? t.balance : t.grandTotal).toFixed(2);
+const upiUri = `upi://pay?pa=${encodeURIComponent(s.upi)}&pn=${encodeURIComponent(s.bizName || 'Shop')}&am=${payAmt}&cu=INR`;
+renderOfflineUpiBadge(qrBox, upiUri);
+}
+}
+lucide.createIcons();
+}
+document.getElementById('btn-whatsapp-share').addEventListener('click', () => {
+if (!currentPreviewInvoice) return;
+const inv = currentPreviewInvoice;
+const t = calcInvoiceTotals(inv);
+const s = state.settings;
+const itemLines = t.items.map((it, i) =>
+`${i + 1}. ${it.name}${it.imei ? ' (IMEI: ' + it.imei + ')' : ''} x${it.qty} = ${fmtINR(it.lineTotal)}`
+).join('\n');
+const msg = `*${s.bizName}*\nInvoice: *${inv.number}* (${inv.date})\nParty: ${inv.customer.name || 'Customer'}\n\n${itemLines}\n\n*Grand Total:* ${fmtINR(t.grandTotal)}\n*Paid:* ${fmtINR(t.paid)}\n*Balance Due:* ${fmtINR(t.balance)}\n${s.upi ? 'UPI ID: ' + s.upi : ''}`;
+const rawPhone = (inv.customer.phone || '').replace(/\D/g, '');
+const waPhone = rawPhone.length === 10 ? '91' + rawPhone : rawPhone;
+const url = waPhone
+? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+: `https://wa.me/?text=${encodeURIComponent(msg)}`;
+window.open(url, '_blank', 'noopener');
+});
+document.getElementById('btn-preview-bill').addEventListener('click', () => openInvoicePreview(draft));
+document.getElementById('btn-close-preview').addEventListener('click', () => document.getElementById('preview-modal').classList.add('hidden'));
+document.getElementById('btn-print-now').addEventListener('click', () => window.print());
+// Invoices Tab
+function renderInvoices() {
+const fromDate = document.getElementById('inv-from-date').value;
+const toDate = document.getElementById('inv-to-date').value;
+const q = (document.getElementById('inv-search').value || '').toLowerCase();
+const enriched = state.invoices.map((inv) => ({ inv, t: calcInvoiceTotals(inv) }));
+const filtered = enriched.filter(({ inv, t }) => {
+const matchStatus = invoiceFilter === 'all' || t.status === invoiceFilter;
+const matchQuery = !q || inv.number.toLowerCase().includes(q) || (inv.customer.name || '').toLowerCase().includes(q);
+const matchFrom = !fromDate || (inv.date && inv.date >= fromDate);
+const matchTo = !toDate || (inv.date && inv.date <= toDate);
+return matchStatus && matchQuery && matchFrom && matchTo;
+});
+let totalBilled = 0, totalPaid = 0, totalDue = 0;
+filtered.forEach(({ t }) => {
+totalBilled += t.grandTotal;
+totalPaid += t.paid;
+totalDue += t.balance;
+});
+document.getElementById('invoice-kpis').innerHTML = `
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Total Billed</p>
+<p class="text-xl font-bold text-slate-900 mt-1 tabular-nums">${fmtINR(totalBilled)}</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Collected</p>
+<p class="text-xl font-bold text-emerald-600 mt-1 tabular-nums">${fmtINR(totalPaid)}</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Pending Due</p>
+<p class="text-xl font-bold text-rose-600 mt-1 tabular-nums">${fmtINR(totalDue)}</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Invoices Shown</p>
+<p class="text-xl font-bold text-indigo-600 mt-1 tabular-nums">${filtered.length}</p>
+</div>
+`;
+const tbody = document.getElementById('invoices-table-body');
+if (filtered.length === 0) {
+tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No invoices match your filter.</td></tr>`;
+return;
+}
+tbody.innerHTML = filtered.map(({ inv, t }) => {
+const badge = t.status === 'Paid'
+? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+: t.status === 'Partial'
+? 'bg-amber-50 text-amber-700 border-amber-200'
+: 'bg-rose-50 text-rose-700 border-rose-200';
+return `
+<tr class="hover:bg-slate-50/70">
+<td class="py-3 px-4 font-semibold text-indigo-600">${esc(inv.number)}</td>
+<td class="py-3 px-4 text-slate-600">${esc(inv.date)}</td>
+<td class="py-3 px-4 font-medium text-slate-900">${esc(inv.customer.name)}</td>
+<td class="py-3 px-4 text-right font-semibold tabular-nums">${fmtINR(t.grandTotal)}</td>
+<td class="py-3 px-4 text-right tabular-nums ${t.balance > 0 ? 'text-rose-600 font-medium' : 'text-slate-500'}">${fmtINR(t.balance)}</td>
+<td class="py-3 px-4">
+<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge}">${t.status}</span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+<button data-act="preview" data-id="${esc(inv.id)}" class="inv-act p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50" title="Print / View">
+<i data-lucide="printer" class="w-4 h-4"></i>
+</button>
+${t.balance > 0 ? `<button data-act="markpaid" data-id="${esc(inv.id)}" class="inv-act p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50" title="Mark Paid">
+<i data-lucide="check-circle-2" class="w-4 h-4"></i>
+</button>` : ''}
+<button data-act="edit" data-id="${esc(inv.id)}" class="inv-act p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50" title="Edit">
+<i data-lucide="pencil" class="w-4 h-4"></i>
+</button>
+<button data-act="delete" data-id="${esc(inv.id)}" class="inv-act p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50" title="Delete">
+<i data-lucide="trash-2" class="w-4 h-4"></i>
+</button>
+</div>
+</td>
+</tr>
+`;
+}).join('');
+tbody.querySelectorAll('.inv-act').forEach((btn) => {
+btn.addEventListener('click', () => {
+const id = btn.dataset.id;
+const act = btn.dataset.act;
+const inv = state.invoices.find((i) => i.id === id);
+if (!inv) return;
+if (act === 'preview') openInvoicePreview(inv);
+else if (act === 'markpaid') {
+inv.amountPaid = calcInvoiceTotals(inv).grandTotal;
+saveState();
+renderInvoices();
+showToast(`${inv.number} marked as Paid`);
+} else if (act === 'edit') {
+editingInvoiceId = inv.id;
+draft = JSON.parse(JSON.stringify(inv));
+switchTab('billing');
+} else if (act === 'delete') {
+openConfirm('Delete Invoice?', `Remove ${inv.number} permanently?`, () => {
+state.imeiStock.forEach((x) => {
+if (x.invoiceId === id) {
+x.status = 'In Stock';
+x.saleDate = '';
+x.salePrice = 0;
+x.customerName = '';
+x.invoiceNumber = '';
+x.invoiceId = '';
+}
+});
+state.invoices = state.invoices.filter((i) => i.id !== id);
+saveState();
+renderInvoices();
+showToast('Invoice deleted', 'info');
+});
+}
+});
+});
+lucide.createIcons();
+}
+document.getElementById('inv-search').addEventListener('input', renderInvoices);
+document.getElementById('inv-from-date').addEventListener('change', renderInvoices);
+document.getElementById('inv-to-date').addEventListener('change', renderInvoices);
+document.getElementById('btn-inv-clear-dates').addEventListener('click', () => {
+document.getElementById('inv-from-date').value = '';
+document.getElementById('inv-to-date').value = '';
+renderInvoices();
+});
+document.querySelectorAll('.status-filter').forEach((btn) => {
+btn.addEventListener('click', () => {
+invoiceFilter = btn.dataset.status;
+document.querySelectorAll('.status-filter').forEach((b) => {
+b.className = b.dataset.status === invoiceFilter
+? 'status-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white'
+: 'status-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200';
+});
+renderInvoices();
+});
+});
+document.getElementById('btn-goto-new-bill').addEventListener('click', () => {
+editingInvoiceId = null;
+draft = createEmptyDraft();
+switchTab('billing');
+});
+document.getElementById('btn-export-csv').addEventListener('click', () => {
+const fromDate = document.getElementById('inv-from-date').value;
+const toDate = document.getElementById('inv-to-date').value;
+const q = (document.getElementById('inv-search').value || '').toLowerCase();
+const exportList = state.invoices.filter((inv) => {
+const t = calcInvoiceTotals(inv);
+const matchStatus = invoiceFilter === 'all' || t.status === invoiceFilter;
+const matchQuery = !q || inv.number.toLowerCase().includes(q) || (inv.customer.name || '').toLowerCase().includes(q);
+const matchFrom = !fromDate || (inv.date && inv.date >= fromDate);
+const matchTo = !toDate || (inv.date && inv.date <= toDate);
+return matchStatus && matchQuery && matchFrom && matchTo;
+});
+const headers = ['Invoice No', 'Date', 'Customer', 'GSTIN', 'Taxable', 'Tax', 'Grand Total', 'Paid', 'Balance', 'Status'];
+const rows = exportList.map((inv) => {
+const t = calcInvoiceTotals(inv);
+return [inv.number, inv.date, inv.customer.name, inv.customer.gstin || '', t.subtotal.toFixed(2), t.totalTax.toFixed(2), t.grandTotal.toFixed(2), t.paid.toFixed(2), t.balance.toFixed(2), t.status]
+.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
+});
+const csv = [headers.join(','), ...rows].join('\n');
+const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = `invoices_${todayStr()}.csv`;
+a.click();
+URL.revokeObjectURL(url);
+showToast('CSV exported');
+});
+// Products Tab
+function renderProducts() {
+const q = (document.getElementById('prod-search').value || '').toLowerCase();
+const filtered = state.products.filter((p) => !q || p.name.toLowerCase().includes(q) || (p.hsn || '').toLowerCase().includes(q));
+const grid = document.getElementById('products-grid');
+if (filtered.length === 0) {
+grid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">No products found.</div>`;
+return;
+}
+grid.innerHTML = filtered.map((p) => `
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+<div>
+<div class="flex items-start justify-between gap-2">
+<h3 class="font-semibold text-slate-900">${esc(p.name)}</h3>
+<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">${p.gst}% GST</span>
+</div>
+<p class="text-xs text-slate-500 mt-1">HSN/SAC: ${esc(p.hsn || 'N/A')} • Unit: ${esc(p.unit || 'pcs')}</p>
+<p class="text-lg font-bold text-indigo-600 mt-2 tabular-nums">${fmtINR(p.price)}</p>
+</div>
+<div class="flex items-center justify-between pt-3 border-t border-slate-100">
+<button data-act="bill" data-id="${esc(p.id)}" class="prod-act text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
+<i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add to Bill
+</button>
+<div class="flex items-center gap-1">
+<button data-act="edit" data-id="${esc(p.id)}" class="prod-act p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+<button data-act="delete" data-id="${esc(p.id)}" class="prod-act p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+</div>
+</div>
+</div>
+`).join('');
+grid.querySelectorAll('.prod-act').forEach((btn) => {
+btn.addEventListener('click', () => {
+const p = state.products.find((x) => x.id === btn.dataset.id);
+if (!p) return;
+if (btn.dataset.act === 'bill') {
+const emptyIdx = draft.items.findIndex((i) => !i.name && Number(i.rate) === 0);
+const item = { name: p.name, hsn: p.hsn, qty: 1, rate: p.price, discount: 0, gst: p.gst };
+if (emptyIdx !== -1) draft.items[emptyIdx] = item;
+else draft.items.push(item);
+switchTab('billing');
+showToast(`${p.name} added to bill`);
+} else if (btn.dataset.act === 'edit') {
+openProductModal(p);
+} else if (btn.dataset.act === 'delete') {
+openConfirm('Delete Product?', `Remove "${p.name}" from catalog?`, () => {
+state.products = state.products.filter((x) => x.id !== p.id);
+saveState();
+renderProducts();
+showToast('Product removed', 'info');
+});
+}
+});
+});
+lucide.createIcons();
+}
+document.getElementById('prod-search').addEventListener('input', renderProducts);
+document.getElementById('btn-add-product').addEventListener('click', () => openProductModal(null));
+function openProductModal(prod) {
+document.getElementById('form-modal-title').textContent = prod ? 'Edit Product' : 'Add Product';
+document.getElementById('form-modal-body').innerHTML = `
+<form id="modal-prod-form" class="space-y-3">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Product / Service Name *</label>
+<input id="mp-name" type="text" required value="${esc(prod?.name || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">HSN / SAC</label>
+<input id="mp-hsn" type="text" value="${esc(prod?.hsn || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Unit</label>
+<input id="mp-unit" type="text" value="${esc(prod?.unit || 'pcs')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Rate (₹) *</label>
+<input id="mp-price" type="number" min="0" step="0.01" required value="${prod ? prod.price : ''}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">GST %</label>
+<select id="mp-gst" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+${[0, 5, 12, 18, 28].map((g) => `<option value="${g}" ${(prod?.gst ?? 18) === g ? 'selected' : ''}>${g}%</option>`).join('')}
+</select>
+</div>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Save Product</button>
+</div>
+</form>
+`;
+document.getElementById('form-modal').classList.remove('hidden');
+document.getElementById('modal-prod-form').addEventListener('submit', (e) => {
+e.preventDefault();
+const item = {
+id: prod ? prod.id : 'p_' + Date.now(),
+name: document.getElementById('mp-name').value.trim(),
+hsn: document.getElementById('mp-hsn').value.trim(),
+unit: document.getElementById('mp-unit').value.trim() || 'pcs',
+price: Number(document.getElementById('mp-price').value) || 0,
+gst: Number(document.getElementById('mp-gst').value) || 0
+};
+if (prod) {
+const idx = state.products.findIndex((x) => x.id === prod.id);
+if (idx !== -1) state.products[idx] = item;
+} else {
+state.products.unshift(item);
+}
+saveState();
+document.getElementById('form-modal').classList.add('hidden');
+renderProducts();
+showToast('Product saved');
+});
+}
+// Customers Tab + Brand/Price Segment CRM & WhatsApp Broadcast
+let custSegmentFilter = 'all';
+function detectBrand(modelName) {
+const m = (modelName || '').toLowerCase();
+if (m.includes('iphone') || m.includes('apple')) return 'Apple';
+if (m.includes('samsung') || m.includes('galaxy')) return 'Samsung';
+if (m.includes('oneplus')) return 'OnePlus';
+if (m.includes('redmi') || m.includes('xiaomi') || m.includes('poco')) return 'Xiaomi / Redmi';
+if (m.includes('vivo')) return 'Vivo';
+if (m.includes('oppo')) return 'Oppo';
+if (m.includes('realme')) return 'Realme';
+if (m.includes('motorola') || m.includes('moto')) return 'Motorola';
+if (m.includes('nokia')) return 'Nokia';
+const first = (modelName || '').trim().split(/\s+/)[0];
+return first ? first : 'Other';
+}
+function getPriceSegment(amount) {
+const val = Number(amount) || 0;
+if (val <= 0) return '';
+if (val < 10000) return 'Below 10k';
+if (val < 20000) return '10-20k';
+if (val < 30000) return '20-30k';
+if (val < 50000) return '30-50k';
+return '50k Above';
+}
+function getEnrichedCustomers() {
+const map = {};
+state.customers.forEach((c) => {
+const key = (c.name || '').trim().toLowerCase();
+map[key] = { ...c, purchases: [], brands: new Set(), segments: new Set(), lastDate: '', lastModel: '', lastAmount: 0 };
+});
+state.invoices.forEach((inv) => {
+const cname = (inv.customer?.name || '').trim();
+if (!cname) return;
+const key = cname.toLowerCase();
+if (!map[key]) {
+map[key] = {
+id: 'c_auto_' + key,
+name: cname,
+phone: inv.customer.phone || '',
+gstin: inv.customer.gstin || '',
+address: inv.customer.address || '',
+purchases: [], brands: new Set(), segments: new Set(), lastDate: '', lastModel: '', lastAmount: 0
+};
+}
+const t = calcInvoiceTotals(inv);
+t.items.forEach((it) => {
+const brand = detectBrand(it.name);
+const seg = getPriceSegment(it.lineTotal);
+if (brand) map[key].brands.add(brand);
+if (seg) map[key].segments.add(seg);
+map[key].purchases.push({ date: inv.date, model: it.name, brand, seg, amount: it.lineTotal, invNo: inv.number });
+if (!map[key].lastDate || inv.date >= map[key].lastDate) {
+map[key].lastDate = inv.date;
+map[key].lastModel = it.name;
+map[key].lastAmount = it.lineTotal;
+}
+});
+});
+return Object.values(map);
+}
+function getFilteredCustomers() {
+const all = getEnrichedCustomers();
+const q = (document.getElementById('cust-search').value || '').toLowerCase().trim();
+const brandVal = document.getElementById('cust-brand-filter').value;
+const cFrom = document.getElementById('cust-from-date').value;
+const cTo = document.getElementById('cust-to-date').value;
+return all.filter((c) => {
+const matchSeg = custSegmentFilter === 'all' || c.segments.has(custSegmentFilter);
+const matchBrand = brandVal === 'all' || c.brands.has(brandVal);
+const matchDate = (!cFrom && !cTo) || c.purchases.some((p) => (!cFrom || p.date >= cFrom) && (!cTo || p.date <= cTo));
+const matchQ = !q ||
+c.name.toLowerCase().includes(q) ||
+(c.phone || '').toLowerCase().includes(q) ||
+(c.gstin || '').toLowerCase().includes(q) ||
+(c.lastModel || '').toLowerCase().includes(q);
+return matchSeg && matchBrand && matchDate && matchQ;
+});
+}
+function sendWhatsAppToCustomer(c) {
+const template = document.getElementById('wa-broadcast-msg').value || 'Namaste {name} ji!';
+const text = template
+.replace(/\{name\}/gi, c.name || 'Customer')
+.replace(/\{model\}/gi, c.lastModel || 'Smartphone');
+const raw = (c.phone || '').replace(/\D/g, '');
+if (!raw) {
+showToast(`No phone number saved for ${c.name}`, 'error');
+return false;
+}
+const waNum = raw.length === 10 ? '91' + raw : raw;
+window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+return true;
+}
+function renderCustomers() {
+const all = getEnrichedCustomers();
+const brandSet = new Set();
+all.forEach((c) => c.brands.forEach((b) => brandSet.add(b)));
+const brandSel = document.getElementById('cust-brand-filter');
+const prevBrand = brandSel.value;
+brandSel.innerHTML = '<option value="all">All Brands</option>' +
+Array.from(brandSet).sort().map((b) => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+if (prevBrand && (prevBrand === 'all' || brandSet.has(prevBrand))) brandSel.value = prevBrand;
+// Update segment counts on filter pills
+document.querySelectorAll('.seg-filter').forEach((btn) => {
+const seg = btn.dataset.seg;
+const cnt = seg === 'all' ? all.length : all.filter((c) => c.segments.has(seg)).length;
+btn.textContent = (seg === 'all' ? 'All Buyers' : seg) + ` (${cnt})`;
+});
+const filtered = getFilteredCustomers();
+const withPhone = filtered.filter((c) => (c.phone || '').replace(/\D/g, '').length >= 10);
+document.getElementById('wa-target-summary').textContent =
+`${filtered.length} customer(s) matched (${withPhone.length} with valid phone numbers)`;
+const grid = document.getElementById('customers-grid');
+if (filtered.length === 0) {
+grid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">No customers match this Brand / Price / Date filter.</div>`;
+return;
+}
+grid.innerHTML = filtered.map((c) => {
+const segBadges = Array.from(c.segments).map((s) =>
+`<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">${esc(s)}</span>`
+).join('');
+const brandBadges = Array.from(c.brands).map((b) =>
+`<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-medium">${esc(b)}</span>`
+).join('');
+return `
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+<div>
+<div class="flex items-start justify-between gap-2">
+<h3 class="font-semibold text-slate-900">${esc(c.name)}</h3>
+<button data-act="wa" data-id="${esc(c.id)}" class="cust-act px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold hover:bg-emerald-100 flex items-center gap-1 shrink-0">
+<i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp
+</button>
+</div>
+<p class="text-xs text-slate-500 mt-1">${esc(c.phone || 'No phone')}</p>
+${c.lastModel ? `<p class="text-xs text-slate-700 mt-1">Last Buy: <span class="font-medium">${esc(c.lastModel)}</span> (${esc(c.lastDate)})</p>` : ''}
+<div class="flex flex-wrap gap-1 mt-2">${brandBadges} ${segBadges}</div>
+</div>
+<div class="flex items-center justify-between pt-3 border-t border-slate-100">
+<button data-act="bill" data-id="${esc(c.id)}" class="cust-act text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
+<i data-lucide="file-plus" class="w-3.5 h-3.5"></i> Create Bill
+</button>
+<div class="flex items-center gap-1">
+<button data-act="edit" data-id="${esc(c.id)}" class="cust-act p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+<button data-act="delete" data-id="${esc(c.id)}" class="cust-act p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+</div>
+</div>
+</div>
+`;
+}).join('');
+grid.querySelectorAll('.cust-act').forEach((btn) => {
+btn.addEventListener('click', () => {
+const c = filtered.find((x) => x.id === btn.dataset.id) || state.customers.find((x) => x.id === btn.dataset.id);
+if (!c) return;
+if (btn.dataset.act === 'wa') {
+sendWhatsAppToCustomer(c);
+} else if (btn.dataset.act === 'bill') {
+editingInvoiceId = null;
+draft = createEmptyDraft();
+draft.customer = { name: c.name, phone: c.phone, gstin: c.gstin, address: c.address };
+switchTab('billing');
+} else if (btn.dataset.act === 'edit') {
+openCustomerModal(c);
+} else if (btn.dataset.act === 'delete') {
+openConfirm('Delete Customer?', `Remove "${c.name}" from directory?`, () => {
+state.customers = state.customers.filter((x) => x.id !== c.id);
+saveState();
+renderCustomers();
+showToast('Customer removed', 'info');
+});
+}
+});
+});
+lucide.createIcons();
+}
+document.querySelectorAll('.seg-filter').forEach((btn) => {
+btn.addEventListener('click', () => {
+custSegmentFilter = btn.dataset.seg;
+document.querySelectorAll('.seg-filter').forEach((b) => {
+b.className = b.dataset.seg === custSegmentFilter
+? 'seg-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+: 'seg-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200';
+});
+renderCustomers();
+});
+});
+document.getElementById('cust-search').addEventListener('input', renderCustomers);
+document.getElementById('cust-brand-filter').addEventListener('change', renderCustomers);
+document.getElementById('cust-from-date').addEventListener('change', renderCustomers);
+document.getElementById('cust-to-date').addEventListener('change', renderCustomers);
+document.getElementById('btn-cust-clear-dates').addEventListener('click', () => {
+document.getElementById('cust-from-date').value = '';
+document.getElementById('cust-to-date').value = '';
+renderCustomers();
+});
+document.getElementById('btn-copy-wa-numbers').addEventListener('click', () => {
+const nums = getFilteredCustomers()
+.map((c) => (c.phone || '').trim())
+.filter(Boolean);
+if (nums.length === 0) {
+showToast('No phone numbers in current filter', 'error');
+return;
+}
+const txt = nums.join(', ');
+try {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(txt);
+} else {
+const ta = document.createElement('textarea');
+ta.value = txt;
+document.body.appendChild(ta);
+ta.select();
+document.execCommand('copy');
+ta.remove();
+}
+showToast(`Copied ${nums.length} phone number(s)`);
+} catch (e) {
+showToast('Could not copy numbers', 'error');
+}
+});
+document.getElementById('btn-wa-broadcast-all').addEventListener('click', () => {
+const targets = getFilteredCustomers().filter((c) => (c.phone || '').replace(/\D/g, '').length >= 10);
+if (targets.length === 0) {
+showToast('No customers with valid phone numbers in this filter', 'error');
+return;
+}
+let sent = 0;
+targets.forEach((c, idx) => {
+setTimeout(() => {
+if (sendWhatsAppToCustomer(c)) sent += 1;
+}, idx * 450);
+});
+showToast(`Opening WhatsApp for ${targets.length} customer(s)...`);
+});
+document.getElementById('btn-add-customer').addEventListener('click', () => openCustomerModal(null));
+function openCustomerModal(cust) {
+document.getElementById('form-modal-title').textContent = cust ? 'Edit Customer' : 'Add Customer';
+document.getElementById('form-modal-body').innerHTML = `
+<form id="modal-cust-form" class="space-y-3">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Customer / Business Name *</label>
+<input id="mc-name" type="text" required value="${esc(cust?.name || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Phone</label>
+<input id="mc-phone" type="text" value="${esc(cust?.phone || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">GSTIN</label>
+<input id="mc-gstin" type="text" value="${esc(cust?.gstin || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Address</label>
+<input id="mc-address" type="text" value="${esc(cust?.address || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Save Customer</button>
+</div>
+</form>
+`;
+document.getElementById('form-modal').classList.remove('hidden');
+document.getElementById('modal-cust-form').addEventListener('submit', (e) => {
+e.preventDefault();
+const c = {
+id: cust ? cust.id : 'c_' + Date.now(),
+name: document.getElementById('mc-name').value.trim(),
+phone: document.getElementById('mc-phone').value.trim(),
+gstin: document.getElementById('mc-gstin').value.trim().toUpperCase(),
+address: document.getElementById('mc-address').value.trim()
+};
+if (cust) {
+const idx = state.customers.findIndex((x) => x.id === cust.id);
+if (idx !== -1) state.customers[idx] = c;
+} else {
+state.customers.unshift(c);
+}
+saveState();
+document.getElementById('form-modal').classList.add('hidden');
+renderCustomers();
+showToast('Customer saved');
+});
+}
+document.getElementById('btn-close-form-modal').addEventListener('click', () => {
+document.getElementById('form-modal').classList.add('hidden');
+});
+// Settings Tab
+function renderSettings() {
+const s = state.settings;
+document.getElementById('set-biz-name').value = s.bizName || '';
+document.getElementById('set-gstin').value = s.gstin || '';
+document.getElementById('set-phone').value = s.phone || '';
+document.getElementById('set-email').value = s.email || '';
+document.getElementById('set-upi').value = s.upi || '';
+document.getElementById('set-prefix').value = s.prefix || 'INV-';
+document.getElementById('set-address').value = s.address || '';
+document.getElementById('set-terms').value = s.terms || '';
+}
+document.getElementById('settings-form').addEventListener('submit', (e) => {
+e.preventDefault();
+state.settings = {
+bizName: document.getElementById('set-biz-name').value.trim() || 'BillEase',
+gstin: document.getElementById('set-gstin').value.trim().toUpperCase(),
+phone: document.getElementById('set-phone').value.trim(),
+email: document.getElementById('set-email').value.trim(),
+upi: document.getElementById('set-upi').value.trim(),
+prefix: document.getElementById('set-prefix').value.trim() || 'INV-',
+address: document.getElementById('set-address').value.trim(),
+terms: document.getElementById('set-terms').value.trim()
+};
+saveState();
+document.getElementById('header-biz-name').textContent = state.settings.bizName;
+showToast('Business settings saved');
+});
+document.getElementById('btn-backup-json').addEventListener('click', () => {
+const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = `billease_backup_${todayStr()}.json`;
+a.click();
+URL.revokeObjectURL(url);
+showToast('Full backup downloaded');
+});
+document.getElementById('input-restore-json').addEventListener('change', (e) => {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = (ev) => {
+try {
+const parsed = JSON.parse(ev.target.result);
+if (!parsed || !parsed.settings || !Array.isArray(parsed.invoices) || !Array.isArray(parsed.imeiStock)) {
+showToast('Invalid backup file format', 'error');
+return;
+}
+openConfirm('Restore Backup?', 'This will replace your current bills, stock, and settings with the backup file.', () => {
+state = parsed;
+if (!Array.isArray(state.categories)) state.categories = defaultState().categories;
+saveState();
+editingInvoiceId = null;
+draft = createEmptyDraft();
+renderSettings();
+renderBilling();
+showToast('Backup restored successfully!');
+});
+} catch (err) {
+showToast('Could not read JSON backup', 'error');
+}
+e.target.value = '';
+};
+reader.readAsText(file);
+});
+document.getElementById('btn-reset-demo').addEventListener('click', () => {
+openConfirm('Reset All Data?', 'This will restore default sample invoices, products, and customers.', () => {
+state = defaultState();
+saveState();
+editingInvoiceId = null;
+draft = createEmptyDraft();
+renderSettings();
+showToast('Sample data restored', 'info');
+});
+});
+// IMEI Stock & Lifecycle Tracker
+function daysSince(dateStr) {
+if (!dateStr) return 0;
+const diff = new Date(todayStr()).getTime() - new Date(dateStr).getTime();
+return Math.max(0, Math.floor(diff / 86400000));
+}
+function getFilteredImeiBase() {
+const pFrom = document.getElementById('pur-from-date').value;
+const pTo = document.getElementById('pur-to-date').value;
+return state.imeiStock.filter((x) => {
+const d = x.status === 'Sold' && x.saleDate ? x.saleDate : x.purchaseDate;
+const matchFrom = !pFrom || (x.purchaseDate >= pFrom) || (x.status === 'Sold' && x.saleDate >= pFrom);
+const matchTo = !pTo || (x.purchaseDate <= pTo) || (x.status === 'Sold' && x.saleDate <= pTo);
+if (pFrom && pTo) return (x.purchaseDate >= pFrom && x.purchaseDate <= pTo) || (x.status === 'Sold' && x.saleDate >= pFrom && x.saleDate <= pTo);
+return matchFrom && matchTo;
+});
+}
+function renderImeiStock() {
+const pFrom = document.getElementById('pur-from-date').value;
+const pTo = document.getElementById('pur-to-date').value;
+const rangeStock = (pFrom || pTo) ? getFilteredImeiBase() : state.imeiStock;
+const total = rangeStock.length;
+const inStock = rangeStock.filter((x) => x.status === 'In Stock');
+const sold = rangeStock.filter((x) => {
+if (x.status !== 'Sold') return false;
+if (pFrom && (!x.saleDate || x.saleDate < pFrom)) return false;
+if (pTo && (!x.saleDate || x.saleDate > pTo)) return false;
+return true;
+});
+const stockVal = inStock.reduce((acc, x) => acc + (Number(x.purchasePrice) || 0), 0);
+const totalProfit = sold.reduce((acc, x) => acc + ((Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0)), 0);
+const aging30 = inStock.filter((x) => daysSince(x.purchaseDate) >= 30).length;
+document.getElementById('imei-kpis').innerHTML = `
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">In Stock / Total</p>
+<p class="text-xl font-bold text-emerald-600 mt-1 tabular-nums">${inStock.length} <span class="text-sm font-medium text-slate-400">/ ${total}</span></p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Sold Units</p>
+<p class="text-xl font-bold text-indigo-600 mt-1 tabular-nums">${sold.length}</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">In-Stock Cost</p>
+<p class="text-xl font-bold text-slate-900 mt-1 tabular-nums">${fmtINR(stockVal)}</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Net Profit (Sold)</p>
+<p class="text-xl font-bold ${totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1 tabular-nums">${fmtINR(totalProfit)}</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Aging (30+ Days)</p>
+<p class="text-xl font-bold ${aging30 > 0 ? 'text-amber-600' : 'text-slate-900'} mt-1 tabular-nums">${aging30} pcs</p>
+</div>
+`;
+// Model-wise Profit & Aging Summary (respects Date Range)
+const modelMap = {};
+rangeStock.forEach((x) => {
+const m = x.productName || 'Other';
+if (!modelMap[m]) modelMap[m] = { model: m, inStock: 0, maxAge: 0, sold: 0, profit: 0 };
+if (x.status === 'Sold') {
+const okSale = (!pFrom || (x.saleDate && x.saleDate >= pFrom)) && (!pTo || (x.saleDate && x.saleDate <= pTo));
+if (okSale) {
+modelMap[m].sold += 1;
+modelMap[m].profit += (Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0);
+}
+} else if (x.status === 'In Stock') {
+modelMap[m].inStock += 1;
+modelMap[m].maxAge = Math.max(modelMap[m].maxAge, daysSince(x.purchaseDate));
+}
+});
+const modelRows = Object.values(modelMap);
+document.getElementById('model-profit-body').innerHTML = modelRows.length === 0
+? '<tr><td colspan="5" class="py-6 text-center text-slate-400">No stock data yet.</td></tr>'
+: modelRows.map((m) => `
+<tr class="hover:bg-slate-50/70">
+<td class="py-2.5 px-4 font-semibold text-slate-900">${esc(m.model)}</td>
+<td class="py-2.5 px-3 text-center tabular-nums">${m.inStock}</td>
+<td class="py-2.5 px-3 text-center tabular-nums">
+${m.inStock > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${m.maxAge >= 30 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600'}">${m.maxAge}d</span>` : '-'}
+</td>
+<td class="py-2.5 px-3 text-center tabular-nums">${m.sold}</td>
+<td class="py-2.5 px-4 text-right font-bold tabular-nums ${m.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${m.sold > 0 ? fmtINR(m.profit) : '-'}</td>
+</tr>
+`).join('');
+const q = (document.getElementById('imei-search').value || '').toLowerCase().trim();
+const filtered = state.imeiStock.filter((x) => {
+const matchStatus = imeiFilter === 'all' || x.status === imeiFilter;
+const matchFrom = !pFrom || (x.purchaseDate && x.purchaseDate >= pFrom);
+const matchTo = !pTo || (x.purchaseDate && x.purchaseDate <= pTo);
+const matchQ = !q ||
+x.imei.toLowerCase().includes(q) ||
+(x.productName || '').toLowerCase().includes(q) ||
+(x.category || '').toLowerCase().includes(q) ||
+(x.supplier || '').toLowerCase().includes(q) ||
+(x.customerName || '').toLowerCase().includes(q) ||
+(x.invoiceNumber || '').toLowerCase().includes(q);
+return matchStatus && matchFrom && matchTo && matchQ;
+});
+const tbody = document.getElementById('imei-table-body');
+if (filtered.length === 0) {
+tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No IMEI records found.</td></tr>`;
+return;
+}
+tbody.innerHTML = filtered.map((x) => {
+const isSold = x.status === 'Sold';
+const isReturned = x.status === 'Returned';
+const badge = isSold
+? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+: isReturned
+? 'bg-amber-50 text-amber-700 border-amber-200'
+: 'bg-emerald-50 text-emerald-700 border-emerald-200';
+const margin = isSold ? (Number(x.salePrice) - Number(x.purchasePrice)) : null;
+return `
+<tr class="hover:bg-slate-50/70 align-top">
+<td class="py-3 px-4">
+<div class="font-mono font-semibold text-slate-900 text-xs sm:text-sm">${esc(x.imei)}</div>
+<div class="text-xs text-slate-600 mt-0.5">${esc(x.productName)} ${x.category ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">${esc(x.category)}</span>` : ''}</div>
+</td>
+<td class="py-3 px-4 text-xs text-slate-600">
+<div class="font-medium text-slate-800">${esc(x.purchaseDate || '-')}</div>
+<div>${esc(x.supplier || 'Direct Purchase')}</div>
+</td>
+<td class="py-3 px-4 text-right font-semibold tabular-nums text-slate-800">${fmtINR(x.purchasePrice)}</td>
+<td class="py-3 px-4 text-xs text-slate-600">
+${isSold ? `
+<div class="font-medium text-slate-900">${esc(x.customerName || '-')}</div>
+<div>${esc(x.saleDate || '-')} • <span class="text-indigo-600 font-medium">${esc(x.invoiceNumber || '')}</span></div>
+` : isReturned ? `<span class="text-amber-700 font-medium">Returned (${esc(x.returnNoteNo || '')})</span>` : '<span class="text-slate-400 italic">Not sold yet</span>'}
+</td>
+<td class="py-3 px-4 text-right tabular-nums">
+${isSold ? `
+<div class="font-semibold text-slate-900">${fmtINR(x.salePrice)}</div>
+<div class="text-[11px] ${margin >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${margin >= 0 ? '+' : ''}${fmtINR(margin)}</div>
+` : '<span class="text-slate-400">-</span>'}
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge}">${esc(x.status)}</span>
+${!isSold && !isReturned ? `<div class="text-[10px] mt-1 font-medium ${daysSince(x.purchaseDate) >= 30 ? 'text-amber-600' : 'text-slate-500'}">${daysSince(x.purchaseDate)}d in stock</div>` : ''}
+</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+${!isSold && !isReturned ? `<button data-act="sell" data-id="${esc(x.id)}" class="imei-act px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100" title="Bill this IMEI">Bill</button>` : ''}
+${isSold && x.invoiceId ? `<button data-act="viewinv" data-inv="${esc(x.invoiceId)}" class="imei-act p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50" title="View Invoice"><i data-lucide="printer" class="w-4 h-4"></i></button>` : ''}
+<button data-act="delete" data-id="${esc(x.id)}" class="imei-act p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+</div>
+</td>
+</tr>
+`;
+}).join('');
+tbody.querySelectorAll('.imei-act').forEach((btn) => {
+btn.addEventListener('click', () => {
+const act = btn.dataset.act;
+if (act === 'viewinv') {
+const inv = state.invoices.find((i) => i.id === btn.dataset.inv);
+if (inv) openInvoicePreview(inv);
+return;
+}
+const rec = state.imeiStock.find((x) => x.id === btn.dataset.id);
+if (!rec) return;
+if (act === 'sell') {
+const catProd = state.products.find((p) => p.name.toLowerCase() === rec.productName.toLowerCase());
+const emptyIdx = draft.items.findIndex((i) => !i.name && Number(i.rate) === 0);
+const item = {
+name: rec.productName,
+hsn: rec.hsn || '',
+imei: rec.imei,
+qty: 1,
+rate: catProd ? catProd.price : rec.purchasePrice,
+discount: 0,
+gst: rec.gst ?? 18
+};
+if (emptyIdx !== -1) draft.items[emptyIdx] = item;
+else draft.items.push(item);
+switchTab('billing');
+showToast(`IMEI ${rec.imei} added to bill`);
+} else if (act === 'delete') {
+openConfirm('Delete IMEI Record?', `Remove IMEI ${rec.imei} from stock history?`, () => {
+state.imeiStock = state.imeiStock.filter((x) => x.id !== rec.id);
+saveState();
+renderImeiStock();
+showToast('IMEI deleted', 'info');
+});
+}
+});
+});
+lucide.createIcons();
+}
+document.getElementById('imei-search').addEventListener('input', renderImeiStock);
+document.getElementById('pur-from-date').addEventListener('change', renderImeiStock);
+document.getElementById('pur-to-date').addEventListener('change', renderImeiStock);
+document.getElementById('btn-pur-clear-dates').addEventListener('click', () => {
+document.getElementById('pur-from-date').value = '';
+document.getElementById('pur-to-date').value = '';
+renderImeiStock();
+});
+document.querySelectorAll('.imei-filter').forEach((btn) => {
+btn.addEventListener('click', () => {
+imeiFilter = btn.dataset.status;
+document.querySelectorAll('.imei-filter').forEach((b) => {
+b.className = b.dataset.status === imeiFilter
+? 'imei-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white'
+: 'imei-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200';
+});
+renderImeiStock();
+});
+});
+document.getElementById('btn-export-stock-csv').addEventListener('click', () => {
+const headers = [
+'IMEI', 'Model', 'Category', 'HSN', 'GST %',
+'Purchase Date', 'Supplier', 'Purchase Cost',
+'Status', 'Days in Stock', 'Sale Date', 'Customer',
+'Invoice No', 'Sale Price', 'Net Profit', 'Return Note'
+];
+const q = (document.getElementById('imei-search').value || '').toLowerCase().trim();
+const pFrom = document.getElementById('pur-from-date').value;
+const pTo = document.getElementById('pur-to-date').value;
+const exportStock = state.imeiStock.filter((x) => {
+const matchStatus = imeiFilter === 'all' || x.status === imeiFilter;
+const matchFrom = !pFrom || (x.purchaseDate && x.purchaseDate >= pFrom);
+const matchTo = !pTo || (x.purchaseDate && x.purchaseDate <= pTo);
+const matchQ = !q ||
+x.imei.toLowerCase().includes(q) ||
+(x.productName || '').toLowerCase().includes(q) ||
+(x.category || '').toLowerCase().includes(q) ||
+(x.supplier || '').toLowerCase().includes(q) ||
+(x.customerName || '').toLowerCase().includes(q) ||
+(x.invoiceNumber || '').toLowerCase().includes(q);
+return matchStatus && matchFrom && matchTo && matchQ;
+});
+const rows = exportStock.map((x) => {
+const isSold = x.status === 'Sold';
+const profit = isSold ? ((Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0)).toFixed(2) : '';
+const age = x.status === 'In Stock' ? daysSince(x.purchaseDate) : '';
+return [
+x.imei, x.productName, x.category || '', x.hsn || '', x.gst ?? 18,
+x.purchaseDate || '', x.supplier || '', (Number(x.purchasePrice) || 0).toFixed(2),
+x.status, age, x.saleDate || '', x.customerName || '',
+x.invoiceNumber || '', isSold ? (Number(x.salePrice) || 0).toFixed(2) : '', profit, x.returnNoteNo || ''
+].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
+});
+const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = `stock_report_${todayStr()}.csv`;
+a.click();
+URL.revokeObjectURL(url);
+showToast('Stock report exported for Excel');
+});
+function renderPurchaseForm() {
+const dateEl = document.getElementById('pur-date');
+if (!dateEl.value) dateEl.value = todayStr();
+const catSel = document.getElementById('pur-category');
+const prevCat = catSel.value;
+catSel.innerHTML = state.categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+if (prevCat && state.categories.includes(prevCat)) catSel.value = prevCat;
+}
+document.getElementById('btn-toggle-new-cat').addEventListener('click', () => {
+document.getElementById('pur-new-cat-wrap').classList.toggle('hidden');
+document.getElementById('pur-new-cat-input').focus();
+});
+document.getElementById('btn-save-new-cat').addEventListener('click', () => {
+const val = document.getElementById('pur-new-cat-input').value.trim();
+if (!val) return;
+if (!state.categories.some((c) => c.toLowerCase() === val.toLowerCase())) {
+state.categories.push(val);
+saveState();
+}
+renderPurchaseForm();
+document.getElementById('pur-category').value = state.categories.find((c) => c.toLowerCase() === val.toLowerCase());
+document.getElementById('pur-new-cat-input').value = '';
+document.getElementById('pur-new-cat-wrap').classList.add('hidden');
+showToast(`Category "${val}" added`);
+});
+// Purchase Model Live Searchbar
+const purModelSearch = document.getElementById('pur-model-search');
+const purModelResults = document.getElementById('pur-model-results');
+function renderPurModelDropdown(query) {
+const q = (query || '').toLowerCase().trim();
+const matches = state.products.filter((p) =>
+!q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q)
+);
+if (matches.length === 0) {
+purModelResults.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-400">No existing model found — type new Model Name below</div>';
+} else {
+purModelResults.innerHTML = matches.map((p) => `
+<button type="button" data-pur-prod="${esc(p.id)}"
+class="pur-prod-opt w-full text-left px-3 py-2 hover:bg-emerald-50 transition flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="text-xs font-semibold text-slate-900 truncate">${esc(p.name)}</div>
+<div class="text-[10px] text-slate-500">${esc(p.category || 'General')} • HSN: ${esc(p.hsn || '-')} • GST ${p.gst}%</div>
+</div>
+<span class="text-[11px] font-semibold text-emerald-700 shrink-0">Select</span>
+</button>
+`).join('');
+purModelResults.querySelectorAll('.pur-prod-opt').forEach((btn) => {
+btn.addEventListener('click', () => {
+const p = state.products.find((x) => x.id === btn.dataset.purProd);
+if (p) {
+document.getElementById('pur-model-name').value = p.name;
+if (p.category && state.categories.includes(p.category)) {
+document.getElementById('pur-category').value = p.category;
+}
+document.getElementById('pur-hsn').value = p.hsn || '8517';
+document.getElementById('pur-gst').value = String(p.gst ?? 18);
+purModelSearch.value = p.name;
+}
+purModelResults.classList.add('hidden');
+});
+});
+}
+purModelResults.classList.remove('hidden');
+}
+purModelSearch.addEventListener('focus', () => renderPurModelDropdown(purModelSearch.value));
+purModelSearch.addEventListener('input', () => renderPurModelDropdown(purModelSearch.value));
+document.addEventListener('click', (e) => {
+if (!purModelSearch.contains(e.target) && !purModelResults.contains(e.target)) {
+purModelResults.classList.add('hidden');
+}
+});
+document.getElementById('btn-scan-purchase-imei').addEventListener('click', () => {
+openCameraScanner('Scan Purchase IMEIs', true, (code) => {
+const ta = document.getElementById('pur-imeis');
+const current = ta.value.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+if (!current.includes(code)) {
+current.push(code);
+ta.value = current.join('\n');
+showToast(`Scanned: ${code}`);
+} else {
+showToast(`Already in list: ${code}`, 'info');
+}
+});
+});
+document.getElementById('purchase-entry-form').addEventListener('submit', (e) => {
+e.preventDefault();
+const supplier = document.getElementById('pur-supplier').value.trim();
+const purchaseDate = document.getElementById('pur-date').value;
+const billNo = document.getElementById('pur-bill-no').value.trim();
+const productName = document.getElementById('pur-model-name').value.trim();
+const category = document.getElementById('pur-category').value;
+const purchasePrice = Number(document.getElementById('pur-cost').value) || 0;
+const hsn = document.getElementById('pur-hsn').value.trim();
+const gst = Number(document.getElementById('pur-gst').value) || 0;
+const rawImeis = document.getElementById('pur-imeis').value
+.split(/[\n,]+/)
+.map((s) => s.trim())
+.filter(Boolean);
+if (rawImeis.length === 0) {
+showToast('Enter at least one IMEI', 'error');
+return;
+}
+// Auto-add new model to catalog if not present
+const existingProd = state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase());
+if (!existingProd) {
+state.products.unshift({
+id: 'p_' + Date.now(),
+name: productName,
+category,
+hsn: hsn || '8517',
+price: purchasePrice,
+gst,
+unit: 'pcs'
+});
+}
+const existingSet = new Set(state.imeiStock.map((x) => x.imei));
+let added = 0, skipped = 0;
+rawImeis.forEach((imei, idx) => {
+if (existingSet.has(imei)) { skipped += 1; return; }
+existingSet.add(imei);
+state.imeiStock.unshift({
+id: 'im_' + Date.now() + '_' + idx,
+imei,
+productName,
+category,
+hsn,
+gst,
+purchaseDate,
+purchasePrice,
+supplier: billNo ? `${supplier} (${billNo})` : supplier,
+status: 'In Stock',
+saleDate: '',
+salePrice: 0,
+customerName: '',
+invoiceNumber: '',
+invoiceId: ''
+});
+added += 1;
+});
+saveState();
+document.getElementById('pur-imeis').value = '';
+document.getElementById('pur-model-search').value = '';
+renderImeiStock();
+showToast(`Purchase saved: ${added} IMEI(s) added` + (skipped ? ` (${skipped} duplicate skipped)` : ''));
+});
+// Offline Camera Barcode / IMEI Scanner (Native BarcodeDetector + getUserMedia)
+let camStream = null;
+let camRaf = null;
+let lastScannedCode = '';
+let lastScanTime = 0;
+function playBeep() {
+try {
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.type = 'sine';
+osc.frequency.value = 1040;
+gain.gain.value = 0.1;
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start();
+setTimeout(() => { osc.stop(); ctx.close(); }, 120);
+} catch (e) {}
+}
+function stopCameraScanner() {
+document.getElementById('scanner-modal').classList.add('hidden');
+if (camRaf) { cancelAnimationFrame(camRaf); camRaf = null; }
+if (camStream) {
+camStream.getTracks().forEach((tr) => tr.stop());
+camStream = null;
+}
+const qrReader = document.getElementById('qr-reader');
+if (qrReader) qrReader.innerHTML = '';
+}
+function openCameraScanner(title, continuous, onScan) {
+document.getElementById('scanner-title').textContent = title;
+const statusEl = document.getElementById('scanner-status');
+const qrReader = document.getElementById('qr-reader');
+statusEl.textContent = 'Starting camera... Please allow camera permission.';
+document.getElementById('scanner-modal').classList.remove('hidden');
+lucide.createIcons();
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+statusEl.textContent = 'Camera API unavailable in this browser. Please type IMEI manually.';
+return;
+}
+const video = document.createElement('video');
+video.setAttribute('playsinline', 'true');
+video.className = 'w-full rounded-xl';
+qrReader.innerHTML = '';
+qrReader.appendChild(video);
+navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+.then((stream) => {
+camStream = stream;
+video.srcObject = stream;
+return video.play();
+})
+.then(() => {
+if (!('BarcodeDetector' in window)) {
+statusEl.textContent = 'Camera open, but auto-barcode scan needs Chrome/Android BarcodeDetector. Please type IMEI manually.';
+return;
+}
+const detector = new BarcodeDetector({ formats: ['code_128', 'ean_13', 'ean_8', 'itf', 'qr_code', 'code_39'] });
+statusEl.textContent = continuous
+? 'Camera active — scan multiple IMEIs one by one.'
+: 'Camera active — point at IMEI barcode.';
+const scanFrame = async () => {
+if (!camStream) return;
+try {
+if (video.readyState >= 2) {
+const codes = await detector.detect(video);
+if (codes.length > 0) {
+const code = (codes[0].rawValue || '').trim();
+const now = Date.now();
+if (code && (code !== lastScannedCode || now - lastScanTime >= 2000)) {
+lastScannedCode = code;
+lastScanTime = now;
+playBeep();
+statusEl.textContent = `Scanned: ${code}`;
+onScan(code);
+if (!continuous) {
+setTimeout(stopCameraScanner, 350);
+return;
+}
+}
+}
+}
+} catch (e) {}
+camRaf = requestAnimationFrame(scanFrame);
+};
+camRaf = requestAnimationFrame(scanFrame);
+})
+.catch((err) => {
+statusEl.textContent = 'Camera unavailable or permission denied (' + (err?.message || err) + '). You can type IMEI manually.';
+});
+}
+document.getElementById('btn-close-scanner').addEventListener('click', stopCameraScanner);
+document.getElementById('btn-stop-scanner').addEventListener('click', stopCameraScanner);
+// Scan IMEI into New Bill
+document.getElementById('btn-scan-bill-imei').addEventListener('click', () => {
+openCameraScanner('Scan IMEI to Add to Bill', false, (code) => {
+const rec = state.imeiStock.find((x) => x.imei === code);
+if (rec && rec.status === 'Sold') {
+showToast(`IMEI ${code} is already marked Sold (${rec.invoiceNumber})`, 'error');
+return;
+}
+const emptyIdx = draft.items.findIndex((i) => !i.name && Number(i.rate) === 0);
+let newItem;
+if (rec) {
+const catProd = state.products.find((p) => p.name.toLowerCase() === rec.productName.toLowerCase());
+newItem = {
+name: rec.productName,
+hsn: rec.hsn || '',
+imei: rec.imei,
+qty: 1,
+rate: catProd ? catProd.price : rec.purchasePrice,
+discount: 0,
+gst: rec.gst ?? 18
+};
+} else {
+newItem = { name: 'Mobile / Device', hsn: '8517', imei: code, qty: 1, rate: 0, discount: 0, gst: 18 };
+}
+if (emptyIdx !== -1) draft.items[emptyIdx] = newItem;
+else draft.items.push(newItem);
+renderLineItems();
+updateSummaryUI();
+showToast(`Scanned IMEI ${code} added to bill`);
+});
+});
+// Scan IMEI to Search Lifecycle
+document.getElementById('btn-scan-search-imei').addEventListener('click', () => {
+openCameraScanner('Scan IMEI to Search History', false, (code) => {
+document.getElementById('imei-search').value = code;
+imeiFilter = 'all';
+document.querySelectorAll('.imei-filter').forEach((b) => {
+b.className = b.dataset.status === 'all'
+? 'imei-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white'
+: 'imei-filter px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200';
+});
+renderImeiStock();
+showToast(`Showing results for ${code}`, 'info');
+});
+});
+// Sale Return (Credit Note) & Purchase Return (Debit Note)
+let activeReturnMode = 'sale_return';
+function setReturnMode(mode) {
+activeReturnMode = mode;
+const isSale = mode === 'sale_return';
+document.getElementById('btn-mode-sale-ret').className = isSale
+? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-rose-600 shadow-sm transition'
+: 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+document.getElementById('btn-mode-pur-ret').className = !isSale
+? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-amber-700 shadow-sm transition'
+: 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+document.getElementById('ret-badge').textContent = isSale ? 'Credit Note' : 'Debit Note';
+document.getElementById('ret-badge').className = isSale
+? 'px-2.5 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-bold uppercase'
+: 'px-2.5 py-0.5 rounded-md bg-amber-600 text-white text-[11px] font-bold uppercase';
+document.getElementById('ret-form-title').textContent = isSale ? 'New Sale Return' : 'New Purchase Return';
+document.getElementById('ret-stock-hint').textContent = isSale
+? 'Returned IMEI will be restored to In Stock'
+: 'Returned IMEI will be marked Returned (removed from In Stock)';
+document.getElementById('ret-party-label').textContent = isSale ? 'Customer Name *' : 'Supplier Name *';
+document.getElementById('ret-sale-picker-wrap').classList.toggle('hidden', !isSale);
+document.getElementById('ret-pur-picker-wrap').classList.toggle('hidden', isSale);
+}
+document.getElementById('btn-mode-sale-ret').addEventListener('click', () => setReturnMode('sale_return'));
+document.getElementById('ret-from-date').addEventListener('change', renderReturnsTab);
+document.getElementById('ret-to-date').addEventListener('change', renderReturnsTab);
+document.getElementById('btn-ret-clear-dates').addEventListener('click', () => {
+document.getElementById('ret-from-date').value = '';
+document.getElementById('ret-to-date').value = '';
+renderReturnsTab();
+});
+document.getElementById('btn-mode-pur-ret').addEventListener('click', () => setReturnMode('purchase_return'));
+function renderReturnsTab() {
+const dateEl = document.getElementById('ret-date');
+if (!dateEl.value) dateEl.value = todayStr();
+document.getElementById('ret-sold-imei-search').value = '';
+document.getElementById('ret-found-bill-info').classList.add('hidden');
+document.getElementById('ret-instock-search').value = '';
+const rFrom = document.getElementById('ret-from-date').value;
+const rTo = document.getElementById('ret-to-date').value;
+const filteredReturns = state.returns.filter((r) => {
+const okFrom = !rFrom || (r.date && r.date >= rFrom);
+const okTo = !rTo || (r.date && r.date <= rTo);
+return okFrom && okTo;
+});
+// KPIs
+const srTotal = filteredReturns.filter((r) => r.type === 'sale_return').reduce((a, r) => a + (Number(r.amount) || 0), 0);
+const prTotal = filteredReturns.filter((r) => r.type === 'purchase_return').reduce((a, r) => a + (Number(r.amount) || 0), 0);
+document.getElementById('returns-kpis').innerHTML = `
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Sale Returns (Credit Notes)</p>
+<p class="text-xl font-bold text-rose-600 mt-1 tabular-nums">${fmtINR(srTotal)}</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Purchase Returns (Debit Notes)</p>
+<p class="text-xl font-bold text-amber-600 mt-1 tabular-nums">${fmtINR(prTotal)}</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+<p class="text-xs font-medium text-slate-500">Return Notes Shown</p>
+<p class="text-xl font-bold text-slate-900 mt-1 tabular-nums">${filteredReturns.length}</p>
+</div>
+`;
+// Table
+const tbody = document.getElementById('returns-table-body');
+if (filteredReturns.length === 0) {
+tbody.innerHTML = '<tr><td colspan="7" class="py-10 text-center text-slate-400">No sale or purchase returns found for this range.</td></tr>';
+} else {
+tbody.innerHTML = filteredReturns.map((r) => {
+const isSale = r.type === 'sale_return';
+const badge = isSale
+? 'bg-rose-50 text-rose-700 border-rose-200'
+: 'bg-amber-50 text-amber-700 border-amber-200';
+return `
+<tr class="hover:bg-slate-50/70">
+<td class="py-3 px-4 font-semibold text-slate-900">${esc(r.noteNumber)}</td>
+<td class="py-3 px-4"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge}">${isSale ? 'Sale Return (CN)' : 'Purchase Return (DN)'}</span></td>
+<td class="py-3 px-4 text-slate-600">${esc(r.date)}</td>
+<td class="py-3 px-4 font-medium text-slate-900">${esc(r.party)}</td>
+<td class="py-3 px-4">
+<div class="font-medium text-slate-800">${esc(r.model)}</div>
+${r.imei ? `<div class="text-xs font-mono text-slate-500">IMEI: ${esc(r.imei)}</div>` : ''}
+${r.reason ? `<div class="text-[11px] text-slate-400">${esc(r.reason)}</div>` : ''}
+</td>
+<td class="py-3 px-4 text-right font-bold tabular-nums">${fmtINR(r.amount)}</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+<button data-ret-act="print" data-id="${esc(r.id)}" class="ret-act p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50" title="Print Note"><i data-lucide="printer" class="w-4 h-4"></i></button>
+<button data-ret-act="delete" data-id="${esc(r.id)}" class="ret-act p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+</div>
+</td>
+</tr>
+`;
+}).join('');
+tbody.querySelectorAll('.ret-act').forEach((btn) => {
+btn.addEventListener('click', () => {
+const r = state.returns.find((x) => x.id === btn.dataset.id);
+if (!r) return;
+if (btn.dataset.retAct === 'print') {
+openReturnNotePreview(r);
+} else if (btn.dataset.retAct === 'delete') {
+openConfirm('Delete Return Note?', `Remove ${r.noteNumber}?`, () => {
+state.returns = state.returns.filter((x) => x.id !== r.id);
+saveState();
+renderReturnsTab();
+showToast('Return note deleted', 'info');
+});
+}
+});
+});
+}
+lucide.createIcons();
+}
+function openReturnNotePreview(r) {
+const s = state.settings;
+const isSale = r.type === 'sale_return';
+currentPreviewInvoice = null;
+document.getElementById('print-area').innerHTML = `
+<div class="border-2 border-slate-900 text-slate-900 text-xs bg-white">
+<div class="border-b border-slate-800 px-3 py-1 flex items-center justify-between bg-slate-100">
+<span class="text-[10px] font-semibold uppercase">${s.gstin ? 'GSTIN: ' + esc(s.gstin) : ''}</span>
+<span class="text-sm font-extrabold uppercase tracking-widest">${isSale ? 'CREDIT NOTE (SALE RETURN)' : 'DEBIT NOTE (PURCHASE RETURN)'}</span>
+<span class="text-[10px] italic">Original</span>
+</div>
+<div class="border-b border-slate-800 px-4 py-3 text-center">
+<h1 class="text-xl font-extrabold uppercase">${esc(s.bizName)}</h1>
+<p class="text-[11px] text-slate-700">${esc(s.address)} | Tel: ${esc(s.phone)}</p>
+</div>
+<div class="grid grid-cols-2 border-b border-slate-800 text-[11px]">
+<div class="p-3 border-r border-slate-800">
+<p class="text-[10px] font-bold uppercase text-slate-500">${isSale ? 'Customer:' : 'Supplier:'}</p>
+<p class="text-sm font-bold text-slate-900 mt-0.5">${esc(r.party)}</p>
+</div>
+<div class="p-3 space-y-1">
+<p><span class="font-bold">Note No.:</span> ${esc(r.noteNumber)}</p>
+<p><span class="font-bold">Date:</span> ${esc(r.date)}</p>
+<p><span class="font-bold">Settlement:</span> ${esc(r.mode)}</p>
+</div>
+</div>
+<table class="w-full border-collapse text-xs">
+<thead>
+<tr class="bg-slate-100 border-b border-slate-800 font-bold">
+<th class="p-2 text-left border-r border-slate-800">Model / Description</th>
+<th class="p-2 text-left border-r border-slate-800">IMEI / Serial No.</th>
+<th class="p-2 text-left border-r border-slate-800">Reason</th>
+<th class="text-right p-2">Return Amount (₹)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-slate-800">
+<td class="p-2.5 font-semibold border-r border-slate-300">${esc(r.model)}</td>
+<td class="p-2.5 font-mono border-r border-slate-300">${esc(r.imei || '-')}</td>
+<td class="p-2.5 border-r border-slate-300">${esc(r.reason || '-')}</td>
+<td class="p-2.5 text-right font-bold tabular-nums">${fmtINR(r.amount)}</td>
+</tr>
+</tbody>
+</table>
+<div class="p-3 flex justify-between items-end min-h-[80px]">
+<div class="text-[11px] italic font-semibold">${numberToIndianWords(r.amount)}</div>
+<div class="text-right text-[10px]">
+<p class="font-bold text-slate-900">For ${esc(s.bizName)}</p>
+<p class="mt-8 border-t border-slate-800 pt-0.5 px-2">Authorised Signatory</p>
+</div>
+</div>
+</div>
+`;
+document.getElementById('preview-modal').classList.remove('hidden');
+lucide.createIcons();
+}
+const retSoldSearch = document.getElementById('ret-sold-imei-search');
+const retSoldResults = document.getElementById('ret-sold-imei-results');
+const retFoundInfo = document.getElementById('ret-found-bill-info');
+function selectSoldImeiForReturn(rec) {
+if (!rec) return;
+document.getElementById('ret-party').value = rec.customerName || '';
+document.getElementById('ret-model').value = rec.productName || '';
+document.getElementById('ret-imei').value = rec.imei;
+document.getElementById('ret-amount').value = rec.salePrice || '';
+retSoldSearch.value = rec.imei;
+retSoldResults.classList.add('hidden');
+if (rec.invoiceNumber || rec.invoiceId) {
+retFoundInfo.innerHTML = `<span>Bill: <strong>${esc(rec.invoiceNumber || 'Linked')}</strong> (${esc(rec.saleDate || '-')})</span>` +
+(rec.invoiceId ? `<button type="button" id="btn-ret-view-orig-bill" class="underline font-semibold text-indigo-800">View Bill</button>` : '');
+retFoundInfo.classList.remove('hidden');
+const viewBtn = document.getElementById('btn-ret-view-orig-bill');
+if (viewBtn) {
+viewBtn.addEventListener('click', () => {
+const inv = state.invoices.find((i) => i.id === rec.invoiceId);
+if (inv) openInvoicePreview(inv);
+});
+}
+} else {
+retFoundInfo.classList.add('hidden');
+}
+}
+function renderSoldImeiSearch(query) {
+const q = (query || '').toLowerCase().trim();
+const soldList = state.imeiStock.filter((x) => x.status === 'Sold' && (
+!q ||
+x.imei.toLowerCase().includes(q) ||
+(x.invoiceNumber || '').toLowerCase().includes(q) ||
+(x.customerName || '').toLowerCase().includes(q) ||
+(x.productName || '').toLowerCase().includes(q)
+));
+if (soldList.length === 0) {
+retSoldResults.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-400">No matching sold IMEI / bill found</div>';
+} else {
+retSoldResults.innerHTML = soldList.map((x) => `
+<button type="button" data-sold-imei="${esc(x.imei)}"
+class="ret-sold-opt w-full text-left px-3 py-2 hover:bg-rose-50 transition flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="text-xs font-mono font-bold text-slate-900">${esc(x.imei)}</div>
+<div class="text-[11px] text-slate-600 truncate">${esc(x.productName)} • ${esc(x.customerName || 'Customer')}</div>
+</div>
+<div class="text-right shrink-0">
+<div class="text-[11px] font-semibold text-indigo-600">${esc(x.invoiceNumber || 'No Inv#')}</div>
+<div class="text-xs font-bold text-slate-800 tabular-nums">${fmtINR(x.salePrice)}</div>
+</div>
+</button>
+`).join('');
+retSoldResults.querySelectorAll('.ret-sold-opt').forEach((btn) => {
+btn.addEventListener('click', () => {
+const rec = state.imeiStock.find((x) => x.imei === btn.dataset.soldImei);
+selectSoldImeiForReturn(rec);
+});
+});
+}
+retSoldResults.classList.remove('hidden');
+}
+retSoldSearch.addEventListener('focus', () => renderSoldImeiSearch(retSoldSearch.value));
+retSoldSearch.addEventListener('input', () => renderSoldImeiSearch(retSoldSearch.value));
+retSoldSearch.addEventListener('keydown', (e) => {
+if (e.key === 'Enter') {
+e.preventDefault();
+const first = retSoldResults.querySelector('.ret-sold-opt');
+if (first) first.click();
+} else if (e.key === 'Escape') {
+retSoldResults.classList.add('hidden');
+}
+});
+document.addEventListener('click', (e) => {
+if (!retSoldSearch.contains(e.target) && !retSoldResults.contains(e.target)) {
+retSoldResults.classList.add('hidden');
+}
+});
+const retInStockSearch = document.getElementById('ret-instock-search');
+const retInStockResults = document.getElementById('ret-instock-results');
+function selectInStockImeiForReturn(rec) {
+if (!rec) return;
+document.getElementById('ret-party').value = rec.supplier || '';
+document.getElementById('ret-model').value = rec.productName || '';
+document.getElementById('ret-imei').value = rec.imei;
+document.getElementById('ret-amount').value = rec.purchasePrice || '';
+retInStockSearch.value = `${rec.imei} — ${rec.productName}`;
+retInStockResults.classList.add('hidden');
+}
+function renderInStockImeiSearch(query) {
+const q = (query || '').toLowerCase().trim();
+const list = state.imeiStock.filter((x) => x.status === 'In Stock' && (
+!q ||
+x.imei.toLowerCase().includes(q) ||
+(x.productName || '').toLowerCase().includes(q) ||
+(x.supplier || '').toLowerCase().includes(q)
+));
+if (list.length === 0) {
+retInStockResults.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-400">No matching in-stock IMEI or model found</div>';
+} else {
+retInStockResults.innerHTML = list.map((x) => `
+<button type="button" data-instock-imei="${esc(x.imei)}"
+class="ret-instock-opt w-full text-left px-3 py-2 hover:bg-amber-50 transition flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="text-xs font-mono font-bold text-slate-900">${esc(x.imei)}</div>
+<div class="text-[11px] text-slate-600 truncate">${esc(x.productName)} • ${esc(x.supplier || 'Direct Purchase')}</div>
+</div>
+<div class="text-right shrink-0">
+<div class="text-[10px] text-slate-500">${esc(x.purchaseDate || '-')}</div>
+<div class="text-xs font-bold text-amber-700 tabular-nums">${fmtINR(x.purchasePrice)}</div>
+</div>
+</button>
+`).join('');
+retInStockResults.querySelectorAll('.ret-instock-opt').forEach((btn) => {
+btn.addEventListener('click', () => {
+const rec = state.imeiStock.find((x) => x.imei === btn.dataset.instockImei);
+selectInStockImeiForReturn(rec);
+});
+});
+}
+retInStockResults.classList.remove('hidden');
+}
+retInStockSearch.addEventListener('focus', () => renderInStockImeiSearch(retInStockSearch.value));
+retInStockSearch.addEventListener('input', () => renderInStockImeiSearch(retInStockSearch.value));
+retInStockSearch.addEventListener('keydown', (e) => {
+if (e.key === 'Enter') {
+e.preventDefault();
+const first = retInStockResults.querySelector('.ret-instock-opt');
+if (first) first.click();
+} else if (e.key === 'Escape') {
+retInStockResults.classList.add('hidden');
+}
+});
+document.addEventListener('click', (e) => {
+if (!retInStockSearch.contains(e.target) && !retInStockResults.contains(e.target)) {
+retInStockResults.classList.add('hidden');
+}
+});
+document.getElementById('return-entry-form').addEventListener('submit', (e) => {
+e.preventDefault();
+const isSale = activeReturnMode === 'sale_return';
+const seq = String(state.nextRetSeq || 1).padStart(3, '0');
+const noteNumber = (isSale ? 'CN-2026-' : 'DN-2026-') + seq;
+const imeiClean = document.getElementById('ret-imei').value.trim();
+const record = {
+id: 'ret_' + Date.now(),
+noteNumber,
+type: activeReturnMode,
+date: document.getElementById('ret-date').value,
+party: document.getElementById('ret-party').value.trim(),
+model: document.getElementById('ret-model').value.trim(),
+imei: imeiClean,
+amount: Number(document.getElementById('ret-amount').value) || 0,
+reason: document.getElementById('ret-reason').value.trim(),
+mode: document.getElementById('ret-mode').value
+};
+if (imeiClean) {
+const stockRec = state.imeiStock.find((x) => x.imei === imeiClean);
+if (stockRec) {
+if (isSale) {
+stockRec.status = 'In Stock';
+stockRec.saleDate = '';
+stockRec.salePrice = 0;
+stockRec.customerName = '';
+stockRec.invoiceNumber = '';
+stockRec.invoiceId = '';
+} else {
+stockRec.status = 'Returned';
+stockRec.returnNoteNo = noteNumber;
+}
+}
+}
+state.returns.unshift(record);
+state.nextRetSeq = (state.nextRetSeq || 1) + 1;
+saveState();
+document.getElementById('ret-imei').value = '';
+document.getElementById('ret-reason').value = '';
+document.getElementById('ret-amount').value = '';
+renderReturnsTab();
+showToast(`${noteNumber} saved` + (imeiClean ? ' & IMEI stock updated' : ''));
+});
+// Init
+// ---------------- MOBILE WORLD SYNC (Google Sheet) ----------------
+const SYNC_API = 'https://script.google.com/macros/s/AKfycbxwtWKMN8xW8b_nlA5L2V1hEcjqVCPfuE3mMikxCax3sdbD17JygF07hW9c0TMdxrlG-Q/exec';
+const SYNC_COLLS = ['invoices', 'imeiStock', 'products', 'customers', 'returns'];
+const SYNC_KEY = STORAGE_KEY + '_sync';
+let syncMeta = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || 'null') || {}; } catch (e) { return {}; } })();
+syncMeta.since = syncMeta.since || 0;
+syncMeta.base = syncMeta.base || {};      // last known json per coll|id
+syncMeta.pending = syncMeta.pending || {}; // coll|id -> change
+let shopPin = localStorage.getItem('mwbill_pin') || '';
+let syncBusy = false, syncAgainFlag = false, syncDebounce = null;
+
+function syncPersist() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncMeta)); } catch (e) {} }
+function syncBadge(t, color) {
+  const el = document.getElementById('sync-badge');
+  if (el) { el.textContent = t; el.style.background = color || '#e2e8f0'; }
+}
+function singleRecords() {
+  return {
+    'settings|main': state.settings,
+    'meta|categories': { list: state.categories }
+  };
+}
+function collectChanges() {
+  const now = Date.now();
+  const seen = {};
+  const add = (coll, id, obj) => {
+    const key = coll + '|' + id;
+    seen[key] = true;
+    const js = JSON.stringify(obj);
+    if (syncMeta.base[key] !== js) {
+      syncMeta.base[key] = js;
+      syncMeta.pending[key] = { coll, id, updatedAt: now, deleted: false, data: obj };
+    }
+  };
+  SYNC_COLLS.forEach((c) => (state[c] || []).forEach((r) => { if (r && r.id) add(c, r.id, r); }));
+  const singles = singleRecords();
+  Object.keys(singles).forEach((k) => { const [c, id] = k.split('|'); add(c, id, singles[k]); });
+  Object.keys(syncMeta.base).forEach((key) => {
+    if (!seen[key] && syncMeta.base[key] !== '__deleted__') {
+      const [coll, id] = [key.slice(0, key.indexOf('|')), key.slice(key.indexOf('|') + 1)];
+      let last = {}; try { last = JSON.parse(syncMeta.base[key]) || {}; } catch (e) {}
+      syncMeta.base[key] = '__deleted__';
+      syncMeta.pending[key] = { coll, id, updatedAt: now, deleted: true, data: last };
+    }
+  });
+  syncPersist();
+}
+function recalcSeqs() {
+  let mx = 0;
+  (state.invoices || []).forEach((i) => { const m = String(i.number || '').match(/(\d+)\s*$/); if (m) mx = Math.max(mx, parseInt(m[1], 10)); });
+  state.nextSeq = Math.max(state.nextSeq || 1, mx + 1);
+  let mr = 0;
+  (state.returns || []).forEach((r) => { const m = String(r.noteNumber || r.number || '').match(/(\d+)\s*$/); if (m) mr = Math.max(mr, parseInt(m[1], 10)); });
+  state.nextRetSeq = Math.max(state.nextRetSeq || 1, mr + 1);
+}
+function applyRemote(records) {
+  let changed = false;
+  records.forEach((r) => {
+    const key = r.coll + '|' + r.id;
+    if (syncMeta.pending[key]) return; // local change waiting, keep it
+    if (r.coll === 'settings') {
+      if (r.data && !r.deleted) { state.settings = Object.assign({}, state.settings, r.data); syncMeta.base[key] = JSON.stringify(state.settings); changed = true; }
+      return;
+    }
+    if (r.coll === 'meta' && r.id === 'categories') {
+      if (r.data && Array.isArray(r.data.list)) { state.categories = r.data.list; syncMeta.base[key] = JSON.stringify(r.data); changed = true; }
+      return;
+    }
+    if (SYNC_COLLS.indexOf(r.coll) < 0) return;
+    const arr = state[r.coll] || (state[r.coll] = []);
+    const i = arr.findIndex((x) => x.id === r.id);
+    if (r.deleted) {
+      if (i > -1) { arr.splice(i, 1); changed = true; }
+      syncMeta.base[key] = '__deleted__';
+    } else if (r.data) {
+      const obj = Object.assign({}, r.data, { id: r.id });
+      const js = JSON.stringify(obj);
+      if (i > -1) { if (JSON.stringify(arr[i]) !== js) { arr[i] = obj; changed = true; } }
+      else {
+        if (r.coll === 'products' || r.coll === 'customers') arr.push(obj); else arr.unshift(obj);
+        changed = true;
+      }
+      syncMeta.base[key] = js;
+    }
+  });
+  if (changed) {
+    state.invoices.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+  }
+  return changed;
+}
+function askPin() {
+  const p = (prompt('BillEase ka 4 digit Shop PIN daalo (pehli baar jo daaloge wahi PIN ban jayega)') || '').trim();
+  if (!/^\d{4}$/.test(p)) return false;
+  shopPin = p; localStorage.setItem('mwbill_pin', p);
+  return true;
+}
+function canRerender() {
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;
+  const modal = document.querySelector('.fixed.inset-0:not(.hidden)');
+  if (modal) return false;
+  return true;
+}
+let syncRenderPending = false;
+function rerenderAfterSync() {
+  if (!canRerender()) { syncRenderPending = true; return; }
+  syncRenderPending = false;
+  try {
+    const hb = document.getElementById('header-biz-name');
+    if (hb && state.settings && state.settings.bizName) hb.textContent = state.settings.bizName;
+    if (activeTab === 'billing') {
+      if (!editingInvoiceId && draft && !draft.items.some((it) => it.name)) draft = createEmptyDraft();
+      renderBilling();
+    } else switchTab(activeTab);
+  } catch (e) {}
+}
+async function syncNow() {
+  if (syncBusy) { syncAgainFlag = true; return; }
+  if (!shopPin && !askPin()) { syncBadge('PIN chahiye', '#fde68a'); return; }
+  syncBusy = true;
+  if (syncMeta.inited) collectChanges();
+  const sending = Object.values(syncMeta.pending);
+  syncBadge(sending.length ? 'Save ho raha...' : 'Sync...', '#e0e7ff');
+  try {
+    const res = await fetch(SYNC_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin: shopPin, since: syncMeta.since, changes: sending }) });
+    const data = await res.json();
+    if (!data.ok) {
+      if (data.pinError) { shopPin = ''; localStorage.removeItem('mwbill_pin'); alert(data.error || 'Galat PIN'); }
+      syncBadge('Sync fail', '#fecaca');
+    } else {
+      sending.forEach((c) => {
+        const key = c.coll + '|' + c.id;
+        if (syncMeta.pending[key] && syncMeta.pending[key].updatedAt === c.updatedAt) delete syncMeta.pending[key];
+      });
+      let changed = false;
+      (data.fixed || []).forEach((f) => {
+        const inv = state.invoices.find((x) => x.id === f.id);
+        if (inv && inv.number !== f.number) {
+          const old = inv.number; inv.number = f.number;
+          (state.imeiStock || []).forEach((x) => { if (x.invoiceId === f.id) x.invoiceNumber = f.number; });
+          syncMeta.base['invoices|' + f.id] = JSON.stringify(inv);
+          changed = true;
+          try { showToast(`Bill no. ${old} doosre phone pe ban chuka tha, ab ${f.number} hai`); } catch (e) {}
+        }
+      });
+      if (applyRemote(data.records || [])) changed = true;
+      syncMeta.since = data.since || syncMeta.since;
+      if (!syncMeta.inited) { syncMeta.inited = true; syncAgainFlag = true; }
+      recalcSeqs();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      syncPersist();
+      if (changed) rerenderAfterSync();
+      const left = Object.keys(syncMeta.pending).length;
+      const t = new Date();
+      syncBadge(left ? `${left} baaki` : '✓ ' + t.toTimeString().slice(0, 5), left ? '#fde68a' : '#bbf7d0');
+    }
+  } catch (e) {
+    syncBadge(navigator.onLine === false ? 'Offline' : 'Net slow', '#fde68a');
+  }
+  syncBusy = false;
+  if (syncAgainFlag) { syncAgainFlag = false; setTimeout(syncNow, 300); }
+}
+function scheduleSync() { clearTimeout(syncDebounce); syncDebounce = setTimeout(syncNow, 400); }
+function startSync() {
+  const hdr = document.getElementById('header-biz-name');
+  if (hdr && !document.getElementById('sync-badge')) {
+    const b = document.createElement('button');
+    b.id = 'sync-badge'; b.type = 'button';
+    b.style.cssText = 'margin-left:8px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e2e8f0;color:#0f172a;white-space:nowrap;';
+    b.textContent = 'Sync...';
+    b.addEventListener('click', syncNow);
+    hdr.insertAdjacentElement('afterend', b);
+  }
+  syncNow();
+  setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
+  setInterval(() => { if (syncRenderPending) rerenderAfterSync(); }, 2000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+  window.addEventListener('online', syncNow);
+}
+
+switchTab('billing');
+startSync();
+})();
+</script>
+</body>
+</html>
