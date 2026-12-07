@@ -3560,7 +3560,8 @@ document.getElementById('return-entry-form').addEventListener('submit', (e) => {
 e.preventDefault();
 const isSale = activeReturnMode === 'sale_return';
 const seq = String(state.nextRetSeq || 1).padStart(3, '0');
-const noteNumber = (isSale ? 'CN-2026-' : 'DN-2026-') + seq;
+const retYear = String(document.getElementById('ret-date').value || new Date().toISOString()).slice(0, 4);
+const noteNumber = (isSale ? 'CN-' : 'DN-') + retYear + '-' + seq;
 const imeiClean = document.getElementById('ret-imei').value.trim();
 const record = {
 id: 'ret_' + Date.now(),
