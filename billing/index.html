@@ -3104,7 +3104,8 @@ function purReadItem() {
   const gst = Number(document.getElementById('pur-gst').value) || 0;
   const imeis = document.getElementById('pur-imeis').value.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
   const qty = imeis.length ? 0 : Math.round(Number((document.getElementById('pur-qty') || {}).value) || 0);
-  return { productName, category, purchasePrice, hsn, gst, imeis, qty };
+  const brand = ((document.getElementById('pur-brand') || {}).value || '').trim() || brandGuess(productName) || '';
+  return { productName, category, purchasePrice, hsn, gst, imeis, qty, brand };
 }
 function purItemEmpty(it) { return !it.productName && !it.imeis.length && !it.qty; }
 function purValid(it) {
@@ -3113,7 +3114,7 @@ function purValid(it) {
   return true;
 }
 function purClearItem() {
-  ['pur-model-name', 'pur-cost', 'pur-imeis', 'pur-qty', 'pur-model-search'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['pur-model-name', 'pur-cost', 'pur-imeis', 'pur-qty', 'pur-model-search', 'pur-brand'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
 }
 function purRenderQueue() {
   let box = document.getElementById('pur-queue');
@@ -3127,7 +3128,7 @@ function purRenderQueue() {
   let pcs = 0, amt = 0;
   box.innerHTML = `<div class="text-xs font-bold text-emerald-800">Is bill ke items</div>` + purQueue.map((it, i) => {
     const n = it.imeis.length || it.qty; pcs += n; amt += n * it.purchasePrice;
-    return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1.5"><div class="min-w-0"><div class="font-semibold truncate">${esc(it.productName)}</div><div class="text-xs text-slate-500">${n} pc${it.imeis.length ? ' (IMEI)' : ''} × ${fmtINR(it.purchasePrice)}</div></div><button type="button" data-i="${i}" class="pur-q-del text-rose-600 text-lg px-2">×</button></div>`;
+    return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1.5"><div class="min-w-0"><div class="font-semibold truncate">${esc(it.productName)}</div><div class="text-xs text-slate-500">${it.brand ? esc(it.brand) + ' · ' : ''}${n} pc${it.imeis.length ? ' (IMEI)' : ''} × ${fmtINR(it.purchasePrice)}</div></div><button type="button" data-i="${i}" class="pur-q-del text-rose-600 text-lg px-2">×</button></div>`;
   }).join('') + `<div class="text-xs text-emerald-900 pt-1">Kul: <b>${purQueue.length}</b> model · <b>${pcs}</b> piece · <b>${fmtINR(amt)}</b></div>`;
   box.querySelectorAll('.pur-q-del').forEach((b) => b.addEventListener('click', () => { purQueue.splice(Number(b.dataset.i), 1); purRenderQueue(); }));
 }
@@ -3137,22 +3138,24 @@ function purCommit(supplier, billNo, purchaseDate, it) {
   if (!it.imeis.length) {
     let pp = state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase());
     if (!pp) { pp = { id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: productName, category, hsn: hsn || '', price: purchasePrice, gst, unit: 'pcs' }; state.products.unshift(pp); }
-    pp.trackQty = true;
+    pp.trackQty = true; if (it.brand) pp.brand = it.brand;
     if (!(pp.stockIn || []).length) pp.stockIn = [stkOpening(pp.name, 0)];
     const se = { id: 'si_' + Date.now() + '_' + Math.floor(Math.random() * 1000), t: 'in', q: it.qty, d: purchaseDate };
     if (sup) se.s = sup; if (purchasePrice) se.c = purchasePrice;
     pp.stockIn = pp.stockIn.concat([se]);
     return { added: it.qty, skipped: 0 };
   }
-  if (!state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase())) {
-    state.products.unshift({ id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), trackQty: false, name: productName, category, hsn: hsn || '8517', price: purchasePrice, gst, unit: 'pcs' });
+  const ep = state.products.find((p) => p.name.toLowerCase() === productName.toLowerCase());
+  if (ep && it.brand) ep.brand = it.brand;
+  if (!ep) {
+    state.products.unshift({ id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), trackQty: false, brand: it.brand || '', name: productName, category, hsn: hsn || '8517', price: purchasePrice, gst, unit: 'pcs' });
   }
   const existingSet = new Set(state.imeiStock.map((x) => x.imei));
   let added = 0, skipped = 0;
   it.imeis.forEach((imei, idx) => {
     if (existingSet.has(imei)) { skipped += 1; return; }
     existingSet.add(imei);
-    state.imeiStock.unshift({ id: 'im_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_' + idx, imei, productName, category, hsn, gst, purchaseDate, purchasePrice, supplier: sup, status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '' });
+    state.imeiStock.unshift({ id: 'im_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_' + idx, imei, productName, brand: it.brand || '', category, hsn, gst, purchaseDate, purchasePrice, supplier: sup, status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '' });
     added += 1;
   });
   return { added, skipped };
@@ -4203,6 +4206,40 @@ function stkWarnBill(inv) {
   renderProducts = function () { const r = orp.apply(this, arguments); stkDecorate(); return r; };
 })();
 function stkOpening(name, v) { const tmp = { name, stockIn: [] }; return { id: 'si_' + Date.now(), t: 'open', q: v - stkOf(tmp), d: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) }; }
+// ---------------- BRAND (sub-category) ----------------
+function brandOfImei(x) { const p = state.products.find((q) => stkKey(q.name) === stkKey(x.productName)); return (x.brand || (p && p.brand) || brandGuess(x.productName) || 'Other').trim(); }
+function brandOfProd(p) { return (p.brand || brandGuess(p.name) || 'Other').trim(); }
+function brandGuess(n) { const g = detectBrand(n); return g && brandList().includes(g) ? g : ''; }
+function brandList() {
+  const s = new Set(['Apple', 'Samsung', 'Vivo', 'Oppo', 'Realme', 'Xiaomi / Redmi', 'OnePlus', 'Motorola', 'Nokia', 'Infinix', 'Tecno', 'Itel', 'Lava', 'boAt', 'Noise', 'Portronics']);
+  state.products.forEach((p) => { if (p.brand) s.add(p.brand); });
+  state.imeiStock.forEach((x) => { if (x.brand) s.add(x.brand); });
+  return [...s].sort((a, b) => a.localeCompare(b));
+}
+function brandFillList() { const dl = document.getElementById('pur-brand-list'); if (dl) dl.innerHTML = brandList().map((b) => `<option value="${esc(b)}"></option>`).join(''); }
+function brandRenderSummary() {
+  const kp = document.getElementById('imei-kpis'); if (!kp) return;
+  let box = document.getElementById('brand-stock');
+  if (!box) { box = document.createElement('div'); box.id = 'brand-stock'; box.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm'; kp.insertAdjacentElement('afterend', box); }
+  const m = {};
+  state.imeiStock.forEach((x) => { if (x.status !== 'In Stock') return; const b = brandOfImei(x); (m[b] = m[b] || { ph: 0, pc: 0, val: 0 }).ph++; m[b].val += Number(x.purchasePrice) || 0; });
+  state.products.forEach((p) => { if (!stkTracked(p) || !(p.stockIn || []).length) return; const q = stkOf(p); if (q <= 0) return; const b = brandOfProd(p); (m[b] = m[b] || { ph: 0, pc: 0, val: 0 }).pc += q; const last = (p.stockIn || []).filter((e) => e.c).slice(-1)[0]; if (last) m[b].val += q * last.c; });
+  const rows = Object.keys(m).sort((a, b) => (m[b].ph + m[b].pc) - (m[a].ph + m[a].pc));
+  box.innerHTML = `<p class="text-sm font-bold text-slate-900 mb-2">Brand-wise stock</p>` + (rows.length ? `<div class="divide-y divide-slate-100 text-sm">${rows.map((b) => `<div class="flex items-center justify-between py-1.5"><span class="font-semibold">${esc(b)}</span><span class="text-xs text-slate-600">${m[b].ph ? `<b class="text-emerald-700">${m[b].ph}</b> phone` : ''}${m[b].ph && m[b].pc ? ' · ' : ''}${m[b].pc ? `<b class="text-indigo-700">${m[b].pc}</b> piece` : ''}${m[b].val ? ' · ' + fmtINR(m[b].val) : ''}</span></div>`).join('')}</div>` : '<p class="text-xs text-slate-400">Abhi stock khaali hai</p>');
+}
+(function brandInit() {
+  const cat = document.getElementById('pur-category'); if (!cat) return;
+  const wrap = cat.parentElement;
+  const d = document.createElement('div'); d.className = 'mt-2';
+  d.innerHTML = `<label class="block text-xs font-semibold text-slate-600 mb-1">Brand (sub-category)</label><input id="pur-brand" list="pur-brand-list" type="text" placeholder="e.g., Samsung, boAt" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" /><datalist id="pur-brand-list"></datalist>`;
+  wrap.appendChild(d);
+  brandFillList();
+  const mn = document.getElementById('pur-model-name');
+  const auto = () => { const b = document.getElementById('pur-brand'); if (!b.value.trim()) { const g = brandGuess(mn.value); if (g) b.value = g; } };
+  mn.addEventListener('change', auto); mn.addEventListener('blur', auto);
+  const orr = renderImeiStock;
+  renderImeiStock = function () { const r = orr.apply(this, arguments); try { brandRenderSummary(); brandFillList(); } catch (e) {} return r; };
+})();
 
 })();
 </script>
