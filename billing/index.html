@@ -1836,6 +1836,7 @@ const waNew = !editingInvoiceId;
 let savedId = editingInvoiceId;
 if (editingInvoiceId) {
 // Release previously linked IMEIs for this invoice
+state.imeiStock = state.imeiStock.filter((x) => !(x.noPur && x.invoiceId === editingInvoiceId));
 state.imeiStock.forEach((x) => {
 if (x.invoiceId === editingInvoiceId) {
 x.status = 'In Stock';
@@ -1868,6 +1869,8 @@ rec.saleDate = payload.date;
 rec.customerName = payload.customer.name.trim();
 rec.invoiceNumber = payload.number;
 rec.invoiceId = savedId;
+} else {
+state.imeiStock.unshift({ id: 'np_' + Date.now() + '_' + Math.floor(Math.random() * 1000), imei: imeiClean, productName: it.name, brand: '', category: '', hsn: it.hsn || '8517', gst: Number(it.gst) || 18, purchaseDate: payload.date, purchasePrice: 0, supplier: 'Purchase entry baaki', noPur: true, status: 'Sold', salePrice: Number((it.lineTotal / (Number(it.qty) || 1)).toFixed(2)), saleDate: payload.date, customerName: payload.customer.name.trim(), invoiceNumber: payload.number, invoiceId: savedId });
 }
 });
 // Auto-save new customer if not in directory
@@ -2256,6 +2259,7 @@ draft = JSON.parse(JSON.stringify(inv));
 switchTab('billing');
 } else if (act === 'delete') {
 openConfirm('Delete Invoice?', `Remove ${inv.number} permanently?`, () => {
+state.imeiStock = state.imeiStock.filter((x) => !(x.noPur && x.invoiceId === id));
 state.imeiStock.forEach((x) => {
 if (x.invoiceId === id) {
 x.status = 'In Stock';
@@ -2840,7 +2844,7 @@ if (pTo && (!x.saleDate || x.saleDate > pTo)) return false;
 return true;
 });
 const stockVal = inStock.reduce((acc, x) => acc + (Number(x.purchasePrice) || 0), 0);
-const totalProfit = sold.reduce((acc, x) => acc + ((Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0)), 0);
+const totalProfit = sold.reduce((acc, x) => acc + (x.noPur ? 0 : (Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0)), 0);
 const aging30 = inStock.filter((x) => daysSince(x.purchaseDate) >= 30).length;
 document.getElementById('imei-kpis').innerHTML = `
 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -2873,7 +2877,7 @@ if (x.status === 'Sold') {
 const okSale = (!pFrom || (x.saleDate && x.saleDate >= pFrom)) && (!pTo || (x.saleDate && x.saleDate <= pTo));
 if (okSale) {
 modelMap[m].sold += 1;
-modelMap[m].profit += (Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0);
+if (!x.noPur) modelMap[m].profit += (Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0);
 }
 } else if (x.status === 'In Stock') {
 modelMap[m].inStock += 1;
@@ -3060,7 +3064,7 @@ return matchStatus && matchFrom && matchTo && matchQ;
 });
 const rows = exportStock.map((x) => {
 const isSold = x.status === 'Sold';
-const profit = isSold ? ((Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0)).toFixed(2) : '';
+const profit = isSold && !x.noPur ? ((Number(x.salePrice) || 0) - (Number(x.purchasePrice) || 0)).toFixed(2) : '';
 const age = x.status === 'In Stock' ? daysSince(x.purchaseDate) : '';
 return [
 x.imei, x.productName, x.category || '', x.hsn || '', x.gst ?? 18,
@@ -3221,7 +3225,11 @@ function purCommit(supplier, billNo, purchaseDate, it) {
   const existingSet = new Set(state.imeiStock.map((x) => x.imei));
   let added = 0, skipped = 0;
   it.imeis.forEach((imei, idx) => {
-    if (existingSet.has(imei)) { skipped += 1; return; }
+    if (existingSet.has(imei)) {
+      const np = state.imeiStock.find((x) => x.imei === imei && x.noPur);
+      if (np) { Object.assign(np, { productName, brand: it.brand || np.brand || '', category, hsn, gst, purchaseDate, purchasePrice, supplier: sup }); delete np.noPur; added += 1; return; }
+      skipped += 1; return;
+    }
     existingSet.add(imei);
     state.imeiStock.unshift({ id: 'im_' + Date.now() + '_' + Math.floor(Math.random() * 1000) + '_' + idx, imei, productName, brand: it.brand || '', category, hsn, gst, purchaseDate, purchasePrice, supplier: sup, status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '' });
     added += 1;
@@ -4288,7 +4296,8 @@ function aisBlank(it) { return !String(it.name || '').trim() && !(Number(it.rate
 function aisStockLabel(p) {
   const k = stkKey(p.name);
   const ph = state.imeiStock.filter((x) => x.status === 'In Stock' && stkKey(x.productName) === k);
-  if (ph.length) return { txt: `In Stock: ${ph.length}`, cost: ph[0].purchasePrice };
+  const npc = state.imeiStock.filter((x) => x.noPur && x.status === 'Sold' && stkKey(x.productName) === k).length;
+  if (ph.length || npc || state.imeiStock.some((x) => stkKey(x.productName) === k)) { const lc = state.imeiStock.filter((x) => !x.noPur && stkKey(x.productName) === k).slice(-1)[0]; return { txt: `In Stock: ${ph.length - npc}`, cost: ph.length ? ph[0].purchasePrice : lc ? lc.purchasePrice : 0 }; }
   if (stkTracked(p) && (p.stockIn || []).length) { const l = (p.stockIn || []).filter((e) => e.c).slice(-1)[0]; return { txt: `In Stock: ${stkOf(p)}`, cost: l ? l.c : 0 }; }
   return { txt: '', cost: 0 };
 }
@@ -4325,7 +4334,9 @@ function aisImeiUI() {
   const nm = aisEl('ais-name').value.trim();
   const btn = aisEl('ais-imei-btn');
   const avail = nm ? getPendingImeisForModel(nm, AIS.idx) : [];
-  btn.classList.toggle('hidden', !avail.length && !AIS.imeis.length);
+  const pr = nm ? state.products.find((p) => stkKey(p.name) === stkKey(nm)) : null;
+  const phone = nm && (!pr || !stkTracked(pr));
+  btn.classList.toggle('hidden', !avail.length && !AIS.imeis.length && !phone);
   btn.textContent = `Select IMEI No.${AIS.imeis.length ? ` (${AIS.imeis.length} Selected)` : avail.length ? ` (${avail.length} in stock)` : ''}`;
 }
 function aisPickImei() {
@@ -4713,8 +4724,9 @@ function vsData() {
     const r = m[k] || (m[k] = { name: x.productName, cat: brandOfImei(x), brand: brandOfImei(x), sale: 0, cost: 0, q: 0, val: 0, min: 0, off: false });
     if (!r.imei) { r.imei = true; r.q = 0; r.val = 0; }
     if (x.status === 'In Stock') { r.q++; r.val += Number(x.purchasePrice) || 0; if (!r.cost) r.cost = Number(x.purchasePrice) || 0; }
+    else if (x.noPur && x.status === 'Sold') r.q--;
   });
-  return Object.values(m).map((r) => { if (!r.imei) r.val = Math.max(r.q, 0) * r.cost; else if (r.q) r.cost = r.val / r.q; return r; }).sort((a, b) => a.name.localeCompare(b.name));
+  return Object.values(m).map((r) => { if (!r.imei) r.val = Math.max(r.q, 0) * r.cost; else if (r.q > 0) r.cost = r.val / r.q; return r; }).sort((a, b) => a.name.localeCompare(b.name));
 }
 function vsFilter(L) {
   const q = (document.getElementById('vs-q').value || '').trim().toLowerCase();
@@ -5519,7 +5531,7 @@ function rpBind() {
     box.innerHTML = `<div class="px-3 py-2 text-xs font-semibold text-slate-500 bg-slate-50">Saved Items</div>` + list.map((p) => {
       const s = aisStockLabel(p); const n = s.txt ? Number(s.txt.replace(/[^\d.-]/g, '')) : null;
       const sc = n == null ? 'text-slate-400' : n > 0 ? 'text-emerald-700' : 'text-rose-600';
-      return `<button type="button" data-id="${esc(p.id)}" class="ais-opt w-full text-left px-3 py-2 border-t border-slate-100"><div class="flex justify-between gap-2"><span class="text-sm font-semibold">${esc(p.name)}</span><span class="text-xs font-bold ${sc} whitespace-nowrap">${n == null ? '' : n > 0 ? 'Stock: ' + n : 'Stock nahi'}</span></div><div class="flex gap-4 text-[11px] text-slate-500"><span>Purchase: ${s.cost ? fmtINR(s.cost) : '-'}</span><span>Sale: ${p.price ? fmtINR(p.price) : '-'}</span></div></button>`;
+      return `<button type="button" data-id="${esc(p.id)}" class="ais-opt w-full text-left px-3 py-2 border-t border-slate-100"><div class="flex justify-between gap-2"><span class="text-sm font-semibold">${esc(p.name)}</span><span class="text-xs font-bold ${sc} whitespace-nowrap">${n == null ? '' : 'Stock: ' + n}</span></div><div class="flex gap-4 text-[11px] text-slate-500"><span>Purchase: ${s.cost ? fmtINR(s.cost) : '-'}</span><span>Sale: ${p.price ? fmtINR(p.price) : '-'}</span></div></button>`;
     }).join('');
     box.classList.remove('hidden');
     box.querySelectorAll('.ais-opt').forEach((b) => b.addEventListener('click', () => {
