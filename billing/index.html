@@ -4700,17 +4700,17 @@ brandRenderSummary = function () {
 };
 
 // ---------------- VYAPAR-STYLE STOCK (Items + Stock Summary) ----------------
-const VS = { view: 'sum', cat: 'All', stk: 'All', lim: 40 };
+const VS = { view: 'sum', cat: 'All', stk: 'All', act: 'A', lim: 40 };
 function vsData() {
   const m = {};
   state.products.forEach((p) => {
     const k = stkKey(p.name); if (!k) return;
     const last = (p.stockIn || []).filter((e) => e.c).slice(-1)[0];
-    m[k] = { name: p.name, cat: (p.category || '').trim() || brandOfProd(p), brand: brandOfProd(p), sale: Number(p.price) || 0, cost: last ? Number(last.c) : 0, q: stkTracked(p) ? stkOf(p) : 0, imei: false, val: 0 };
+    m[k] = { name: p.name, cat: (p.category || '').trim() || brandOfProd(p), brand: brandOfProd(p), sale: Number(p.price) || 0, cost: last ? Number(last.c) : 0, q: stkTracked(p) ? stkOf(p) : 0, imei: false, val: 0, min: Number(p.minQty) || 0, off: !!p.inactive };
   });
   state.imeiStock.forEach((x) => {
     const k = stkKey(x.productName); if (!k) return;
-    const r = m[k] || (m[k] = { name: x.productName, cat: brandOfImei(x), brand: brandOfImei(x), sale: 0, cost: 0, q: 0, val: 0 });
+    const r = m[k] || (m[k] = { name: x.productName, cat: brandOfImei(x), brand: brandOfImei(x), sale: 0, cost: 0, q: 0, val: 0, min: 0, off: false });
     if (!r.imei) { r.imei = true; r.q = 0; r.val = 0; }
     if (x.status === 'In Stock') { r.q++; r.val += Number(x.purchasePrice) || 0; if (!r.cost) r.cost = Number(x.purchasePrice) || 0; }
   });
@@ -4718,28 +4718,29 @@ function vsData() {
 }
 function vsFilter(L) {
   const q = (document.getElementById('vs-q').value || '').trim().toLowerCase();
-  return L.filter((r) => (VS.cat === 'All' || r.cat === VS.cat) && (VS.stk === 'All' || (VS.stk === 'In' ? r.q > 0 : VS.stk === 'Low' ? r.q <= 0 : r.q < 0)) && (!q || r.name.toLowerCase().includes(q) || r.brand.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q)));
+  return L.filter((r) => ((VS.act === 'I') === !!r.off) && (VS.cat === 'All' || r.cat === VS.cat) && (VS.stk === 'All' || (VS.stk === 'In' ? r.q > 0 : VS.stk === 'Low' ? r.q <= (r.min || 0) : r.q < 0)) && (!q || r.name.toLowerCase().includes(q) || r.brand.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q)));
 }
 const vsQty = (q) => (Math.round(q * 100) / 100).toFixed(1);
 function vsRender() {
-  const L = vsData(); const F = vsFilter(L);
+  const L0 = vsData(); const L = L0.filter((r) => (VS.act === 'I') === !!r.off); const F = vsFilter(L0);
   document.querySelectorAll('.vs-tab').forEach((b) => { const on = b.dataset.sv === VS.view; b.className = 'vs-tab flex-1 py-2 rounded-full text-sm font-semibold border ' + (on ? 'bg-rose-50 border-rose-400 text-rose-600' : 'bg-white border-slate-300 text-slate-600'); });
-  const low = L.filter((r) => r.q <= 0).length, val = L.reduce((s, r) => s + (r.q > 0 ? r.val : 0), 0);
+  const low = L.filter((r) => r.q <= (r.min || 0)).length, val = L.reduce((s, r) => s + (r.q > 0 ? r.val : 0), 0);
   document.getElementById('vs-head').innerHTML = VS.view === 'sum'
     ? `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="bg-white border border-slate-200 rounded-xl p-3"><div class="text-[11px] text-slate-500">No. of Items</div><div class="text-lg font-bold">${L.length}</div></div><button type="button" id="vs-low" class="text-left bg-white border ${VS.stk === 'Low' ? 'border-rose-400' : 'border-slate-200'} rounded-xl p-3"><div class="text-[11px] text-slate-500">Low Stock Items</div><div class="text-lg font-bold text-rose-600">${low}</div></button><div class="bg-white border border-slate-200 rounded-xl p-3"><div class="text-[11px] text-slate-500">Stock Value</div><div class="text-sm font-bold text-emerald-700" style="word-break:break-all">${fmtINR(val)}</div></div></div>`
     : `<div class="text-xs text-slate-500">${F.length} items</div>`;
   const lb = document.getElementById('vs-low'); if (lb) lb.onclick = () => { VS.stk = VS.stk === 'Low' ? 'All' : 'Low'; VS.lim = 40; vsRender(); };
   const cats = ['All'].concat([...new Set(L.map((r) => r.cat))].sort());
   const chip = (t, on, a) => `<button type="button" ${a} class="shrink-0 px-3 py-1.5 rounded-full border ${on ? 'bg-indigo-50 border-indigo-400 text-indigo-700 font-semibold' : 'bg-white border-slate-300 text-slate-600'}">${esc(t)}</button>`;
-  document.getElementById('vs-chips').innerHTML = [['All', 'Stock - All'], ['In', 'In Stock'], ['Low', 'Low / Zero'], ['Neg', 'Minus Stock']].map(([k, t]) => chip(t, VS.stk === k, `data-stk="${k}"`)).join('') + '<span class="shrink-0 w-px bg-slate-300 mx-1"></span>' + cats.map((c) => chip(c === 'All' ? 'Category - All' : c, VS.cat === c, `data-cat="${esc(c)}"`)).join('');
+  document.getElementById('vs-chips').innerHTML = [['A', `Active (${L0.filter((r) => !r.off).length})`], ['I', `Inactive (${L0.filter((r) => r.off).length})`]].map(([k, t]) => chip(t, VS.act === k, `data-act="${k}"`)).join('') + '<span class="shrink-0 w-px bg-slate-300 mx-1"></span>' + [['All', 'Stock - All'], ['In', 'In Stock'], ['Low', 'Low / Zero'], ['Neg', 'Minus Stock']].map(([k, t]) => chip(t, VS.stk === k, `data-stk="${k}"`)).join('') + '<span class="shrink-0 w-px bg-slate-300 mx-1"></span>' + cats.map((c) => chip(c === 'All' ? 'Category - All' : c, VS.cat === c, `data-cat="${esc(c)}"`)).join('');
+  document.querySelectorAll('#vs-chips [data-act]').forEach((b) => b.onclick = () => { VS.act = b.dataset.act; VS.lim = 40; vsRender(); });
   document.querySelectorAll('#vs-chips [data-stk]').forEach((b) => b.onclick = () => { VS.stk = b.dataset.stk; VS.lim = 40; vsRender(); });
   document.querySelectorAll('#vs-chips [data-cat]').forEach((b) => b.onclick = () => { VS.cat = b.dataset.cat; VS.lim = 40; vsRender(); });
   const S = F.slice(0, VS.lim);
-  const tag = (r) => `<span class="shrink-0 text-[10px] font-semibold tracking-wide uppercase bg-slate-100 text-slate-500 rounded px-2 py-0.5">${esc(r.cat)}</span>`;
+  const tag = (r) => `<span class="shrink-0 flex items-center gap-2">${r.min > 0 && r.q <= r.min ? '<span class="text-[10px] font-bold bg-rose-100 text-rose-600 rounded px-2 py-0.5">Maal mangao</span>' : ''}<span class="text-[10px] font-semibold tracking-wide uppercase bg-slate-100 text-slate-500 rounded px-2 py-0.5">${esc(r.cat)}</span><button type="button" data-vxs="${esc(stkKey(r.name))}" class="text-emerald-600 text-base leading-none px-1" title="WhatsApp share">↗</button></span>`;
   const qc = (q) => q > 0 ? 'text-emerald-600' : q < 0 ? 'text-rose-600' : 'text-slate-400';
   document.getElementById('vs-list').innerHTML = S.length ? S.map((r) => VS.view === 'sum'
-    ? `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-900">${esc(r.name)}</div>${tag(r)}</div><div class="text-xs text-slate-600 mt-1">Stock Value: <b>${fmtINR(r.q > 0 ? r.val : 0)}</b> <span class="mx-1">·</span> Stock Qty: <b class="${qc(r.q)}">${vsQty(r.q)}</b>${r.imei ? ' <span class="text-indigo-500">· IMEI</span>' : ''}</div></div>`
-    : `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-900">${esc(r.name)}</div>${tag(r)}</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px"><div><div class="text-[11px] text-slate-500">Sale Price</div><div class="text-sm font-semibold">${fmtINR(r.sale)}</div></div><div><div class="text-[11px] text-slate-500">Purchase Price</div><div class="text-sm font-semibold">${fmtINR(r.cost)}</div></div><div><div class="text-[11px] text-slate-500">In Stock</div><div class="text-sm font-bold ${qc(r.q)}">${vsQty(r.q)}</div></div></div></div>`).join('')
+    ? `<div data-vxk="${esc(stkKey(r.name))}" style="cursor:pointer" class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-900">${esc(r.name)}</div>${tag(r)}</div><div class="text-xs text-slate-600 mt-1">Stock Value: <b>${fmtINR(r.q > 0 ? r.val : 0)}</b> <span class="mx-1">·</span> Stock Qty: <b class="${qc(r.q)}">${vsQty(r.q)}</b>${r.imei ? ' <span class="text-indigo-500">· IMEI</span>' : ''}</div></div>`
+    : `<div data-vxk="${esc(stkKey(r.name))}" style="cursor:pointer" class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-900">${esc(r.name)}</div>${tag(r)}</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px"><div><div class="text-[11px] text-slate-500">Sale Price</div><div class="text-sm font-semibold">${fmtINR(r.sale)}</div></div><div><div class="text-[11px] text-slate-500">Purchase Price</div><div class="text-sm font-semibold">${fmtINR(r.cost)}</div></div><div><div class="text-[11px] text-slate-500">In Stock</div><div class="text-sm font-bold ${qc(r.q)}">${vsQty(r.q)}</div></div></div></div>`).join('')
     : '<div class="text-center text-sm text-slate-500 py-8">Koi item nahi mila</div>';
   document.getElementById('vs-more').classList.toggle('hidden', F.length <= VS.lim);
 }
@@ -4946,6 +4947,263 @@ function lyHist() {
 }
 try { lyPanel(); } catch (e) {}
 window.lyList = lyList; window.lyOpen = lyOpen; window.lyHist = lyHist; window.lyBack = () => switchTab('menu');
+// ---------------- VYAPAR ITEMS PLUS (details, adjust, low, pdf, active, import/export, scan, share) ----------------
+const VX = {};
+function vxProd(k, make) {
+  let p = state.products.find((x) => stkKey(x.name) === k);
+  if (!p && make) {
+    const r = vsData().find((x) => stkKey(x.name) === k); if (!r) return null;
+    p = { id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: r.name, category: r.cat, brand: r.brand, hsn: '8517', price: r.sale || 0, gst: 18, unit: 'pcs', trackQty: r.imei ? false : undefined };
+    state.products.unshift(p);
+  }
+  return p || null;
+}
+function vxModal(title, html) { document.getElementById('form-modal-title').textContent = title; document.getElementById('form-modal-body').innerHTML = html; document.getElementById('form-modal').classList.remove('hidden'); try { lucide.createIcons(); } catch (e) {} }
+function vxClose() { document.getElementById('form-modal').classList.add('hidden'); }
+const vxD = (d) => { const s = String(d || ''); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : s; };
+function vxHist(k) {
+  const H = []; const p = vxProd(k);
+  if (p) (p.stockIn || []).forEach((e) => {
+    const q = Number(e.q) || 0;
+    const lab = e.t === 'open' ? 'Opening stock' : e.t === 'in' ? 'Purchase' + (e.sup ? ' · ' + e.sup : '') : e.t === 'set' ? 'Ginti sahi ki' : (q >= 0 ? 'Add Stock' : 'Reduce Stock') + (e.why ? ' · ' + e.why : '');
+    H.push({ d: e.d || '', lab, sub: e.note || e.bn || '', q, amt: Math.abs(q) * (Number(e.c) || 0) });
+  });
+  const G = {};
+  state.imeiStock.forEach((x) => { if (stkKey(x.productName) !== k) return; const g = (x.purchaseDate || '') + '|' + (x.supplier || ''); (G[g] = G[g] || { d: x.purchaseDate || '', sup: x.supplier || '', q: 0, amt: 0 }); G[g].q++; G[g].amt += Number(x.purchasePrice) || 0; });
+  Object.values(G).forEach((g) => H.push({ d: g.d, lab: g.sup === 'Vyapar Opening Stock' ? 'Vyapar Opening' : 'Purchase' + (g.sup ? ' · ' + g.sup : ''), sub: 'IMEI', q: g.q, amt: g.amt }));
+  (state.invoices || []).forEach((inv) => (inv.items || []).forEach((it) => { if (stkKey(it.name) !== k) return; const q = Number(it.qty) || 1; H.push({ d: inv.date || '', lab: 'Sale · ' + (inv.number || ''), sub: (inv.customer || {}).name || '', q: -q, amt: q * (Number(it.rate) || 0) }); }));
+  (state.returns || []).forEach((r) => { if (stkKey(r.model) !== k) return; const q = Number(r.qty) || 1; const s = r.type === 'sale'; H.push({ d: r.date || '', lab: (s ? 'Sale Return · ' : 'Purchase Return · ') + (r.noteNumber || ''), sub: r.party || r.customerName || '', q: s ? q : -q, amt: Number(r.amount || r.refund || r.value) || 0 }); });
+  return H.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+}
+function vxDetail(k) {
+  const r = vsData().find((x) => stkKey(x.name) === k); if (!r) return;
+  const p = vxProd(k); const H = vxHist(k);
+  const qc = r.q > 0 ? 'text-emerald-600' : r.q < 0 ? 'text-rose-600' : 'text-slate-400';
+  const cell = (l, v, c) => `<div><div class="text-[11px] text-slate-500">${l}</div><div class="text-sm font-bold ${c || ''}">${v}</div></div>`;
+  const low = r.min > 0 && r.q <= r.min;
+  vxModal('Item Details', `<div class="space-y-3">
+<div class="bg-slate-50 rounded-xl p-3"><div class="font-bold text-slate-900">${esc(r.name)}</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">${cell('Sale Price', fmtINR(r.sale))}${cell('Purchase Price', fmtINR(r.cost))}${cell('In Stock', vsQty(r.q), qc)}${cell('Stock Value', fmtINR(r.q > 0 ? r.val : 0))}${cell('Brand', esc(r.brand))}${cell('Min Stock', r.min || '-', low ? 'text-rose-600' : '')}</div>
+${low ? '<div class="mt-2 text-xs font-bold text-rose-600">Stock kam hai, maal mangao</div>' : ''}${r.off ? '<div class="mt-2 text-xs font-bold text-slate-500">Ye item Inactive hai</div>' : ''}</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+${r.imei ? '<div class="text-[11px] text-slate-500 p-2 rounded-lg bg-indigo-50">IMEI wale phone ka stock Purchase / Sale / Return se badalta hai</div>' : '<button type="button" id="vx-adj" class="py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">Adjust Stock</button>'}
+<button type="button" id="vx-share" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">WhatsApp Share</button>
+<button type="button" id="vx-min" class="py-2 rounded-xl border border-slate-300 text-sm font-semibold">Min Stock set karo</button>
+<button type="button" id="vx-act" class="py-2 rounded-xl border border-slate-300 text-sm font-semibold">${r.off ? 'Active karo' : 'Inactive karo'}</button>
+${p ? '<button type="button" id="vx-edit" class="py-2 rounded-xl border border-slate-300 text-sm font-semibold" style="grid-column:span 2">Item Edit karo</button>' : ''}</div>
+<div><div class="font-bold text-slate-800 mb-1">Stock History (${H.length})</div>
+<div class="border border-slate-200 rounded-xl overflow-hidden">${H.length ? H.slice(0, 200).map((h) => `<div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100"><div class="min-w-0"><div class="text-sm font-semibold truncate">${esc(h.lab)}</div><div class="text-[11px] text-slate-500 truncate">${vxD(h.d)}${h.sub ? ' · ' + esc(h.sub) : ''}</div></div><div class="text-right shrink-0"><div class="text-sm font-bold ${h.q >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${h.q > 0 ? '+' : ''}${vsQty(h.q)}</div><div class="text-[11px] text-slate-500">${h.amt ? fmtINR(h.amt) : ''}</div></div></div>`).join('') : '<div class="p-4 text-center text-sm text-slate-500">Abhi koi history nahi</div>'}</div></div></div>`);
+  const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
+  on('vx-adj', () => vxAdjust(k));
+  on('vx-share', () => vxShare(k));
+  on('vx-edit', () => { vxClose(); openProductModal(p); });
+  on('vx-act', () => { const pp = vxProd(k, true); pp.inactive = !r.off; saveState(); vsRender(); showToast(pp.inactive ? 'Item Inactive ho gaya (list se chhupa)' : 'Item Active ho gaya'); vxDetail(k); });
+  on('vx-min', () => {
+    const v = prompt('Minimum stock kitna rakhna hai? (isse kam hone par Low Stock mein dikhega)', r.min || '');
+    if (v === null) return; const n = Math.max(0, Math.round(Number(v)));
+    if (!isFinite(n)) { showToast('Sahi number daalo', 'error'); return; }
+    const pp = vxProd(k, true); pp.minQty = n; saveState(); vsRender(); showToast('Min stock: ' + n); vxDetail(k);
+  });
+}
+function vxAdjust(k) {
+  const p = vxProd(k, true); if (!p) return; const cur = stkOf(p);
+  const r = vsData().find((x) => stkKey(x.name) === k) || {};
+  VX.mode = 'add'; VX.why = '';
+  const reasons = ['Damage', 'Demo', 'Gift', 'Galti', 'Maal aaya', 'Other'];
+  vxModal('Adjust Stock', `<div class="space-y-3"><div><div class="font-bold">${esc(p.name)}</div><div class="text-xs text-slate-500">Abhi stock: <b>${vsQty(cur)}</b></div></div>
+<div class="flex gap-6"><label class="flex items-center gap-2 text-sm font-semibold"><input type="radio" name="vx-m" value="add" checked> Add Stock</label><label class="flex items-center gap-2 text-sm font-semibold"><input type="radio" name="vx-m" value="red"> Reduce Stock</label></div>
+<label class="block text-xs text-slate-500">Date<input id="vx-d" type="date" value="${todayStr()}" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></label>
+<label class="block text-xs text-slate-500">Quantity<input id="vx-q" type="number" inputmode="numeric" min="1" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></label>
+<label class="block text-xs text-slate-500">Price (per pc)<input id="vx-c" type="number" inputmode="decimal" value="${r.cost ? Math.round(r.cost * 100) / 100 : ''}" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></label>
+<div><div class="text-xs text-slate-500 mb-1">Reason</div><div class="flex flex-wrap gap-2" id="vx-why">${reasons.map((w) => `<button type="button" data-w="${w}" class="px-3 py-1.5 rounded-full border border-slate-300 text-xs">${w}</button>`).join('')}</div></div>
+<label class="block text-xs text-slate-500">Details<input id="vx-n" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Jaise: 2 piece toote mile"></label>
+<div id="vx-new" class="text-sm font-bold text-slate-700"></div>
+<button type="button" id="vx-save" class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold">Add Stock</button></div>`);
+  const upd = () => { const q = Math.max(0, Math.round(Number(document.getElementById('vx-q').value) || 0)); const red = VX.mode === 'red'; document.getElementById('vx-new').textContent = q ? 'Naya stock: ' + vsQty(cur + (red ? -q : q)) : ''; document.getElementById('vx-new').className = 'text-sm font-bold ' + (red ? 'text-rose-600' : 'text-emerald-700'); const b = document.getElementById('vx-save'); b.textContent = red ? 'Reduce Stock' : 'Add Stock'; b.className = 'w-full py-3 rounded-xl text-white font-bold ' + (red ? 'bg-rose-600' : 'bg-indigo-600'); };
+  document.querySelectorAll('input[name="vx-m"]').forEach((x) => x.onchange = () => { VX.mode = x.value; upd(); });
+  document.getElementById('vx-q').oninput = upd;
+  document.querySelectorAll('#vx-why [data-w]').forEach((b) => b.onclick = () => { VX.why = b.dataset.w; document.querySelectorAll('#vx-why [data-w]').forEach((x) => x.className = 'px-3 py-1.5 rounded-full border text-xs ' + (x.dataset.w === VX.why ? 'bg-indigo-600 text-white' : 'border-slate-300')); });
+  document.getElementById('vx-save').onclick = () => {
+    const q = Math.round(Number(document.getElementById('vx-q').value));
+    if (!isFinite(q) || q <= 0) { showToast('Quantity daalo', 'error'); return; }
+    const c = Number(document.getElementById('vx-c').value) || 0;
+    const e = { id: 'si_' + Date.now(), t: 'adj', q: VX.mode === 'red' ? -q : q, d: document.getElementById('vx-d').value || todayStr(), c, why: VX.why, note: document.getElementById('vx-n').value.trim() };
+    p.stockIn = (p.stockIn || []).concat([e]); p.trackQty = true; saveState();
+    try { renderProducts(); } catch (er) {} vsRender();
+    showToast(`${p.name}: stock ab ${vsQty(stkOf(p))}`); vxDetail(k);
+  };
+}
+function vxShareText(k) {
+  const r = vsData().find((x) => stkKey(x.name) === k) || {}; const s = state.settings || {};
+  return `*${s.bizName || 'Mobile World'}*${s.address ? '\n' + s.address : ''}\n\n📱 *${r.name}*${r.sale ? '\nPrice: *' + fmtINR(r.sale) + '*' : ''}\nEMI / Finance available\n${r.q > 0 ? '✅ Stock mein hai' : 'Stock ke liye call karein'}\n\nShop aayein ya call karein: ${s.phone || ''}`;
+}
+function vxShare(k) {
+  const t = vxShareText(k);
+  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+}
+// ---- PDF options
+const VXP = { name: '', cols: { sale: false, cost: true, qty: true, val: true, imei: false, dt: true } };
+function vxPdfRows() {
+  const F = vsFilter(vsData());
+  return F.map((r) => ({ r, imeis: r.imei ? state.imeiStock.filter((x) => x.status === 'In Stock' && stkKey(x.productName) === stkKey(r.name)).map((x) => x.imei) : [] }));
+}
+function vxPdfAsk() {
+  VXP.name = 'Stock_Summary_' + vxD(todayStr()).replace(/\//g, '-');
+  const L = [['sale', 'Sale Price'], ['cost', 'Purchase Price'], ['qty', 'Stock Quantity'], ['val', 'Stock Value'], ['imei', 'IMEI list'], ['dt', 'Date & Time']];
+  vxModal('PDF mein kya dikhe?', `<div class="space-y-2"><div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"><span id="vx-pn" class="text-xs text-slate-600 truncate">${esc(VXP.name)}</span><button type="button" id="vx-ren" class="text-xs font-bold text-indigo-600">Naam badlo</button></div>
+${L.map(([k, t]) => `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>${t}</span><input type="checkbox" data-pc="${k}" ${VXP.cols[k] ? 'checked' : ''} class="w-5 h-5"></label>`).join('')}
+<div class="text-[11px] text-slate-500">Abhi ke filter wale ${vsFilter(vsData()).length} items PDF mein aayenge</div>
+<div class="font-bold text-slate-800 pt-2">PDF Options</div>
+<button type="button" data-po="open" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Open / Print PDF</button>
+<button type="button" data-po="share" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Share PDF (WhatsApp)</button>
+<button type="button" data-po="save" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Save PDF to Phone</button></div>`);
+  document.querySelectorAll('[data-pc]').forEach((c) => c.onchange = () => { VXP.cols[c.dataset.pc] = c.checked; });
+  document.getElementById('vx-ren').onclick = () => { const v = prompt('PDF ka naam', VXP.name); if (v && v.trim()) { VXP.name = v.trim().replace(/[\\/:*?"<>|]/g, '_'); document.getElementById('vx-pn').textContent = VXP.name; } };
+  document.querySelectorAll('[data-po]').forEach((b) => b.onclick = () => vxPdfGo(b.dataset.po));
+}
+function vxPdfHtml() {
+  const C = VXP.cols, R = vxPdfRows(); const H = ['Item', 'Category'];
+  if (C.sale) H.push('Sale Price'); if (C.cost) H.push('Purchase Price'); if (C.qty) H.push('Stock Qty'); if (C.val) H.push('Stock Value');
+  let tq = 0, tv = 0;
+  const rows = R.map(({ r, imeis }) => { const v = r.q > 0 ? r.val : 0; tq += r.q; tv += v; const c = [esc(r.name) + (C.imei && imeis.length ? `<div style="font-size:9px;color:#555">${imeis.join(', ')}</div>` : ''), esc(r.cat)]; if (C.sale) c.push(fmtINR(r.sale)); if (C.cost) c.push(fmtINR(r.cost)); if (C.qty) c.push(vsQty(r.q)); if (C.val) c.push(fmtINR(v)); return '<tr>' + c.map((x, i) => `<td${i > 1 ? ' class="n"' : ''}>${x}</td>`).join('') + '</tr>'; }).join('');
+  const tot = '<tr><th colspan="' + (2 + (C.sale ? 1 : 0) + (C.cost ? 1 : 0)) + '">TOTAL (' + R.length + ' items)</th>' + (C.qty ? `<th>${vsQty(tq)}</th>` : '') + (C.val ? `<th>${fmtINR(tv)}</th>` : '') + '</tr>';
+  return `<html><head><title>${esc(VXP.name)}</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3px 5px;vertical-align:top}td.n{text-align:right}</style></head><body><h3>${esc((state.settings || {}).bizName || 'Mobile World')} - Stock Summary</h3>${C.dt ? '<div>' + new Date().toLocaleString('en-IN') + '</div><br>' : ''}<table><tr>${H.map((h) => `<th>${h}</th>`).join('')}</tr>${rows}${tot}</table><script>setTimeout(()=>print(),300)<\/script></body></html>`;
+}
+async function vxPdfBlob() {
+  if (!window.jspdf) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const C = VXP.cols, R = vxPdfRows(); const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  const rs = (n) => 'Rs ' + (Math.round(Number(n) || 0)).toLocaleString('en-IN');
+  const cols = [['Item', 78, 'l'], ['Category', 30, 'l']];
+  if (C.sale) cols.push(['Sale', 20, 'r']); if (C.cost) cols.push(['Purchase', 22, 'r']); if (C.qty) cols.push(['Qty', 12, 'r']); if (C.val) cols.push(['Value', 24, 'r']);
+  const tw = cols.reduce((s, c) => s + c[1], 0), sc = 196 / tw; cols.forEach((c) => c[1] *= sc);
+  let y = 12;
+  pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.text(((state.settings || {}).bizName || 'Mobile World') + ' - Stock Summary', 7, y); y += 6;
+  pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); if (C.dt) { pdf.text(new Date().toLocaleString('en-IN'), 7, y); y += 5; }
+  const head = () => { pdf.setFillColor(226, 232, 240); pdf.rect(7, y - 4, 196, 6, 'F'); pdf.setFont('helvetica', 'bold'); let x = 7; cols.forEach(([t, w, a]) => { pdf.text(t, a === 'r' ? x + w - 1 : x + 1, y, { align: a === 'r' ? 'right' : 'left' }); x += w; }); pdf.setFont('helvetica', 'normal'); y += 6; };
+  head(); let tq = 0, tv = 0;
+  R.forEach(({ r, imeis }) => {
+    const v = r.q > 0 ? r.val : 0; tq += r.q; tv += v;
+    const nm = pdf.splitTextToSize(String(r.name), cols[0][1] - 2); const im = C.imei && imeis.length ? pdf.splitTextToSize(imeis.join(', '), cols[0][1] - 2) : [];
+    const h = 4.2 * (nm.length + im.length) + 1.5;
+    if (y + h > 288) { pdf.addPage(); y = 12; head(); }
+    const vals = [null, String(r.cat || '').slice(0, 18)]; if (C.sale) vals.push(rs(r.sale)); if (C.cost) vals.push(rs(r.cost)); if (C.qty) vals.push(vsQty(r.q)); if (C.val) vals.push(rs(v));
+    let x = 7; pdf.text(nm, x + 1, y); if (im.length) { pdf.setFontSize(7); pdf.setTextColor(90); pdf.text(im, x + 1, y + 4.2 * nm.length); pdf.setFontSize(9); pdf.setTextColor(0); }
+    x += cols[0][1]; for (let i = 1; i < cols.length; i++) { const [, w, a] = cols[i]; pdf.text(vals[i], a === 'r' ? x + w - 1 : x + 1, y, { align: a === 'r' ? 'right' : 'left' }); x += w; }
+    pdf.setDrawColor(226, 232, 240); pdf.line(7, y + h - 3.2, 203, y + h - 3.2); y += h;
+  });
+  if (y > 282) { pdf.addPage(); y = 12; }
+  pdf.setFont('helvetica', 'bold'); pdf.text('TOTAL (' + R.length + ' items)', 8, y + 2); const tx = []; if (C.val) tx.push('Value ' + rs(tv)); if (C.qty) tx.push('Qty ' + vsQty(tq)); pdf.text(tx.join('   '), 202, y + 2, { align: 'right' });
+  return pdf.output('blob');
+}
+async function vxPdfGo(how) {
+  if (how === 'open') { const w = window.open('', '_blank'); if (!w) return; w.document.write(vxPdfHtml()); w.document.close(); return; }
+  showToast('PDF ban rahi hai...');
+  let blob; try { blob = await vxPdfBlob(); } catch (e) { showToast('PDF nahi bani, internet check karo', 'error'); return; }
+  const name = VXP.name + '.pdf';
+  if (how === 'share') {
+    if (window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, '', 'Stock Summary - ' + ((state.settings || {}).bizName || 'Mobile World')); return; }
+    const f = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  showToast('PDF save ho gayi (Downloads)');
+}
+// ---- Active / Inactive bulk
+function vxBulk(makeOff) {
+  const L = vsData().filter((r) => !!r.off !== makeOff);
+  VX.sel = new Set();
+  vxModal(makeOff ? 'Mark Items Inactive' : 'Mark Items Active', `<div class="space-y-2"><input id="vx-bq" placeholder="Item search karo" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><div class="flex justify-between text-xs"><button type="button" id="vx-ball" class="font-bold text-indigo-600">Sab chuno (dikh rahe)</button><span id="vx-bn" class="text-slate-500">0 chune</span></div><div id="vx-bl" class="border border-slate-200 rounded-xl" style="max-height:52vh;overflow:auto"></div><button type="button" id="vx-bs" class="w-full py-3 rounded-xl ${makeOff ? 'bg-slate-800' : 'bg-emerald-600'} text-white font-bold">${makeOff ? 'Inactive karo' : 'Active karo'}</button><div class="text-[11px] text-slate-500">${makeOff ? 'Inactive item list se chhup jaata hai. Delete nahi hota, history aur stock safe rehta hai.' : ''}</div></div>`);
+  const draw = () => { const q = (document.getElementById('vx-bq').value || '').toLowerCase(); const S = L.filter((r) => !q || r.name.toLowerCase().includes(q)).slice(0, 300); VX.vis = S; document.getElementById('vx-bl').innerHTML = S.map((r) => { const k = stkKey(r.name); return `<label class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 text-sm"><span class="min-w-0"><span class="font-semibold">${esc(r.name)}</span><span class="block text-[11px] text-slate-500">Stock: ${vsQty(r.q)}</span></span><input type="checkbox" data-bk="${esc(k)}" ${VX.sel.has(k) ? 'checked' : ''} class="w-5 h-5"></label>`; }).join('') || '<div class="p-4 text-center text-sm text-slate-500">Koi item nahi</div>'; document.querySelectorAll('[data-bk]').forEach((c) => c.onchange = () => { c.checked ? VX.sel.add(c.dataset.bk) : VX.sel.delete(c.dataset.bk); document.getElementById('vx-bn').textContent = VX.sel.size + ' chune'; }); };
+  document.getElementById('vx-bq').oninput = draw;
+  document.getElementById('vx-ball').onclick = () => { (VX.vis || []).forEach((r) => VX.sel.add(stkKey(r.name))); draw(); document.getElementById('vx-bn').textContent = VX.sel.size + ' chune'; };
+  document.getElementById('vx-bs').onclick = () => { if (!VX.sel.size) { showToast('Pehle item chuno', 'error'); return; } VX.sel.forEach((k) => { const p = vxProd(k, true); if (p) p.inactive = makeOff; }); saveState(); vxClose(); vsRender(); showToast(VX.sel.size + ' items ' + (makeOff ? 'Inactive' : 'Active') + ' ho gaye'); };
+  draw();
+}
+// ---- Import / Export
+const VX_H = ['Item Name', 'Category', 'Brand', 'Sale Price', 'Purchase Price', 'Qty', 'Min Stock', 'Unit', 'HSN', 'GST', 'Status'];
+function vxCsv(rows, name) { const csv = '\ufeff' + rows.map((r) => r.map((c) => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function vxExport() {
+  const R = vsData().map((r) => { const p = vxProd(stkKey(r.name)) || {}; return [r.name, r.cat, r.brand, r.sale, Math.round(r.cost * 100) / 100, r.q, r.min || '', p.unit || 'pcs', p.hsn || '', p.gst != null ? p.gst : '', r.off ? 'Inactive' : 'Active']; });
+  vxCsv([VX_H].concat(R), 'Items_' + todayStr() + '.csv'); showToast(R.length + ' items Excel (CSV) mein export');
+}
+function vxParseCsv(t) {
+  const out = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < t.length; i++) { const ch = t[i]; if (q) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else if (ch === '"') q = true; else if (ch === ',') { row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cur); out.push(row); row = []; cur = ''; } else cur += ch; }
+  if (cur || row.length) { row.push(cur); out.push(row); }
+  return out.filter((r) => r.some((c) => String(c).trim()));
+}
+async function vxReadFile(f) {
+  if (/\.csv$/i.test(f.name) || f.type === 'text/csv') return vxParseCsv((await f.text()).replace(/^\ufeff/, ''));
+  if (!window.XLSX) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const wb = window.XLSX.read(await f.arrayBuffer(), { type: 'array' });
+  return window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+}
+function vxMapRows(A) {
+  let hi = A.findIndex((r) => r.some((c) => /item|name|naam/i.test(String(c)))); if (hi < 0) hi = 0;
+  const H = A[hi].map((c) => String(c).trim().toLowerCase());
+  const col = (...re) => H.findIndex((h) => re.some((x) => x.test(h)));
+  const ci = { n: col(/^item ?name$/, /^item$/, /^name$/, /naam/, /item/), c: col(/categ/), b: col(/brand/, /sub ?cat/), s: col(/sale/, /mrp/, /selling/), p: col(/purchase/, /cost/, /^rate$/), q: col(/^qty$/, /quantity/, /stock ?qty/, /^stock$/, /opening/), m: col(/min/), u: col(/unit/), h: col(/hsn/), g: col(/gst/, /tax/) };
+  const num = (v) => { const n = Number(String(v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+  return A.slice(hi + 1).map((r) => ({ name: String(r[ci.n] || '').trim(), cat: ci.c >= 0 ? String(r[ci.c] || '').trim() : '', brand: ci.b >= 0 ? String(r[ci.b] || '').trim() : '', sale: ci.s >= 0 ? num(r[ci.s]) : 0, cost: ci.p >= 0 ? num(r[ci.p]) : 0, qty: ci.q >= 0 ? Math.round(num(r[ci.q])) : 0, min: ci.m >= 0 ? Math.round(num(r[ci.m])) : 0, unit: ci.u >= 0 ? String(r[ci.u] || '').trim() : '', hsn: ci.h >= 0 ? String(r[ci.h] || '').trim() : '', gst: ci.g >= 0 && String(r[ci.g]).trim() !== '' ? num(r[ci.g]) : 18 })).filter((x) => x.name);
+}
+function vxImport() {
+  vxModal('Import Items (Excel se)', `<div class="space-y-3 text-sm"><ol style="list-style:decimal;padding-left:20px" class="space-y-1 text-slate-700"><li>Sample Excel download karo</li><li>Item Name, Category, Brand, Sale Price, Purchase Price, Qty bharo</li><li>File chuno, preview dekho</li><li>Save: naye items jud jayenge</li></ol>
+<button type="button" id="vx-samp" class="w-full py-2.5 rounded-xl border border-slate-300 font-semibold">Sample Excel download</button>
+<label class="block w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-center cursor-pointer">Excel File Chuno<input id="vx-file" type="file" accept=".csv,.xlsx,.xls,text/csv" class="hidden"></label>
+<div id="vx-prev"></div></div>`);
+  document.getElementById('vx-samp').onclick = () => vxCsv([VX_H, ['Boat Rockerz 255', 'Accessories', 'Boat', 1499, 1050, 10, 3, 'pcs', '8518', 18, 'Active'], ['Tempered Glass', 'Accessories', '', 99, 18, 200, 50, 'pcs', '7007', 18, 'Active']], 'Items_Sample.csv');
+  document.getElementById('vx-file').onchange = async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    let rows; try { rows = vxMapRows(await vxReadFile(f)); } catch (e) { showToast('File nahi padh paaye', 'error'); return; }
+    const have = new Set(vsData().map((r) => stkKey(r.name))); const seen = new Set();
+    const NEW = [], SKIP = [];
+    rows.forEach((x) => { const k = stkKey(x.name); if (have.has(k) || seen.has(k)) SKIP.push(x); else { seen.add(k); NEW.push(x); } });
+    document.getElementById('vx-prev').innerHTML = `<div class="border border-slate-200 rounded-xl p-3 space-y-1"><div class="font-bold">Preview: ${NEW.length} naye items</div>${NEW.slice(0, 40).map((x) => `<div class="flex justify-between gap-2 text-xs"><span class="truncate">${esc(x.name)}</span><span class="shrink-0">${fmtINR(x.cost)} · ${x.qty} pcs</span></div>`).join('')}${NEW.length > 40 ? `<div class="text-xs text-slate-500">...aur ${NEW.length - 40}</div>` : ''}${SKIP.length ? `<div class="text-xs text-rose-600">${SKIP.length} items pehle se hain, skip honge</div>` : ''}</div>${NEW.length ? '<button type="button" id="vx-isave" class="mt-2 w-full py-3 rounded-xl bg-indigo-600 text-white font-bold">Save (' + NEW.length + ' items)</button>' : ''}`;
+    const sb = document.getElementById('vx-isave'); if (sb) sb.onclick = () => {
+      const d = todayStr();
+      NEW.forEach((x, i) => { const p = { id: 'p_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000), name: x.name, category: x.cat || 'Accessories', brand: x.brand, hsn: x.hsn, price: x.sale, gst: x.gst, unit: x.unit || 'pcs', minQty: x.min || 0, trackQty: true, stockIn: x.qty ? [{ id: 'si_' + Date.now() + '_' + i, t: 'open', q: x.qty, d, c: x.cost }] : (x.cost ? [{ id: 'si_' + Date.now() + '_' + i, t: 'open', q: 0, d, c: x.cost }] : []) }; state.products.unshift(p); });
+      saveState(); vxClose(); try { renderProducts(); } catch (e) {} vsRender(); showToast(NEW.length + ' items import ho gaye');
+    };
+  };
+}
+// ---- Scan
+function vxScan() {
+  openCameraScanner('Item / IMEI Scan', false, (code) => {
+    setTimeout(() => {
+      const rec = state.imeiStock.find((x) => String(x.imei) === code);
+      if (!rec) { const qi = document.getElementById('vs-q'); qi.value = code; VS.lim = 40; vsRender(); showToast('Scan: ' + code); return; }
+      const k = stkKey(rec.productName); const p = vxProd(k);
+      vxModal('Scan Result', `<div class="space-y-2"><div class="text-sm font-bold text-emerald-600">Mila: ${esc(code)}</div><div class="font-bold text-lg">${esc(rec.productName)}</div><div class="text-sm text-slate-600">${esc(rec.status)} · Rate ${fmtINR(rec.purchasePrice)}${rec.status === 'Sold' ? ' · Bill ' + esc(rec.invoiceNumber || '') : ''}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${rec.status === 'In Stock' ? '<button type="button" id="vx-sb" class="py-2.5 rounded-xl bg-rose-600 text-white font-bold">Bill mein jodo</button>' : ''}<button type="button" id="vx-si" class="py-2.5 rounded-xl bg-indigo-600 text-white font-bold">Item dekho</button></div></div>`);
+      document.getElementById('vx-si').onclick = () => vxDetail(k);
+      const sb = document.getElementById('vx-sb'); if (sb) sb.onclick = () => {
+        if (draft.items.some((i) => String(i.imei || '') === code)) { showToast('Ye IMEI bill mein pehle se hai', 'error'); return; }
+        const it = { name: rec.productName, hsn: rec.hsn || '', imei: rec.imei, qty: 1, rate: p && p.price ? p.price : rec.purchasePrice, discount: 0, gst: rec.gst ?? 18 };
+        const ei = draft.items.findIndex((i) => !i.name && Number(i.rate) === 0); if (ei !== -1) draft.items[ei] = it; else draft.items.push(it);
+        vxClose(); switchTab('billing'); try { renderLineItems(); updateSummaryUI(); } catch (e) {} showToast('IMEI bill mein jud gaya');
+      };
+    }, 400);
+  });
+}
+// ---- More menu
+function vxMore() {
+  const B = [['Mark Items Active', () => vxBulk(false)], ['Mark Items Inactive', () => vxBulk(true)], ['Low Stock Summary', () => { vxClose(); VS.view = 'sum'; VS.stk = 'Low'; VS.act = 'A'; VS.lim = 40; vsRender(); }], ['Import Items (Excel)', vxImport], ['Export Items (Excel)', () => { vxClose(); vxExport(); }]];
+  vxModal('More Options', B.map(([t], i) => `<button type="button" data-mo="${i}" class="w-full flex justify-between items-center px-3 py-3 border-b border-slate-100 text-sm font-semibold"><span>${t}</span><span class="text-slate-400">›</span></button>`).join(''));
+  document.querySelectorAll('[data-mo]').forEach((b) => b.onclick = () => B[+b.dataset.mo][1]());
+}
+(function vxInit() {
+  const pb = document.getElementById('vs-pdf'); const nb = pb.cloneNode(true); pb.parentNode.replaceChild(nb, pb); nb.addEventListener('click', vxPdfAsk);
+  const mk = (id, html, cls, f) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = cls; b.innerHTML = html; b.addEventListener('click', f); return b; };
+  const q = document.getElementById('vs-q').parentNode;
+  q.insertAdjacentElement('afterend', mk('vs-scan', '📷', 'px-3 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 text-xs font-bold', vxScan));
+  document.getElementById('vs-xls').insertAdjacentElement('afterend', mk('vs-moreopt', '⋮', 'px-3 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 text-sm font-bold', vxMore));
+  document.getElementById('vs-list').addEventListener('click', (e) => {
+    const sh = e.target.closest('[data-vxs]'); if (sh) { e.stopPropagation(); vxShare(sh.dataset.vxs); return; }
+    const c = e.target.closest('[data-vxk]'); if (c) vxDetail(c.dataset.vxk);
+  });
+  try { lucide.createIcons(); } catch (e) {}
+})();
+window.vxDetail = vxDetail; window.vxPdfBlob = vxPdfBlob; window.vxShareText = vxShareText;
+
 })();
 </script>
 </body>
