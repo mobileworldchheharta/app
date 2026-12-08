@@ -4500,21 +4500,30 @@ function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; retur
   const exp = document.getElementById('btn-export-stock-csv'); if (!exp) return;
   const b = document.createElement('button'); b.type = 'button'; b.id = 'btn-vy-import';
   b.className = 'px-3.5 py-2 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-700 text-sm font-semibold self-start sm:self-auto';
-  b.textContent = '⬇ 340 IMEI Stock Import karo';
+  b.textContent = '⬇ 340 IMEI Stock + Rate Import';
   exp.insertAdjacentElement('afterend', b);
   b.addEventListener('click', async () => {
     let data;
-    try { const r = await fetch('vyapar_2026-12-08.json?v=1', { cache: 'no-store' }); data = await r.json(); }
+    try { const r = await fetch('vyapar_2026-12-08.json?v=2', { cache: 'no-store' }); data = await r.json(); }
     catch (e) { showToast('File load nahi hui, internet check karo'); return; }
     const have = new Set(state.imeiStock.map((x) => x.imei));
     let nNew = 0, nOld = 0; data.items.forEach((it) => it.i.forEach((x) => (have.has(x) ? nOld++ : nNew++)));
-    if (!nNew) { showToast(`Sab ${nOld} IMEI pehle se stock mein hain`); return; }
-    if (!confirm(`Vyapar list: ${data.items.length} model.\n${nNew} naye IMEI add honge (In Stock, rate 0).\n${nOld} pehle se hain, skip honge.\n\nImport karein?`)) return;
+    // rate fill: already-imported IMEIs with rate 0 get the MW2 per-pc rate
+    let nRate = 0;
+    data.items.forEach((it) => {
+      if (!it.p) return;
+      const set = new Set(it.i);
+      state.imeiStock.forEach((x) => { if (set.has(x.imei) && !(Number(x.purchasePrice) > 0)) { x.purchasePrice = it.p; nRate++; } });
+      const pp = state.products.find((p) => p.name.toLowerCase() === it.n.toLowerCase());
+      if (pp && !(Number(pp.price) > 0)) pp.price = it.p;
+    });
+    if (!nNew) { saveState(); try { renderImeiStock(); } catch (e) {} showToast(nRate ? `${nRate} IMEI ka rate update hua` : `Sab ${nOld} IMEI pehle se stock mein hain`); return; }
+    if (!confirm(`Vyapar list: ${data.items.length} model.\n${nNew} naye IMEI add honge (In Stock, MW2 rate ke saath).\n${nOld} pehle se hain, skip honge.\n\nImport karein?`)) return;
     let added = 0, skipped = 0;
     data.items.forEach((it) => {
       if (it.c && !state.categories.some((c) => c.toLowerCase() === it.c.toLowerCase())) state.categories.push(it.c);
       const brand = (typeof brandGuess === 'function' ? brandGuess(it.n) : '') || '';
-      const r = purCommit('Vyapar Opening Stock', '', data.date, { productName: it.n, category: it.c, purchasePrice: 0, hsn: it.h, gst: 18, brand, imeis: it.i, qty: it.i.length });
+      const r = purCommit('Vyapar Opening Stock', '', data.date, { productName: it.n, category: it.c, purchasePrice: it.p || 0, hsn: it.h, gst: 18, brand, imeis: it.i, qty: it.i.length });
       added += r.added; skipped += r.skipped;
     });
     saveState();
