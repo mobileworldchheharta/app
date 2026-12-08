@@ -1945,6 +1945,7 @@ document.getElementById('print-area').innerHTML = `
 <div class="p-2.5 sm:border-r border-slate-800 space-y-0.5">
 <p class="text-[10px] font-bold uppercase text-slate-500">Party Details (Billed To):</p>
 <p class="text-sm font-bold text-slate-900">${esc(inv.customer.name || 'Cash / Walk-in Customer')}</p>
+${inv.financeBy ? `<p class="text-xs font-bold text-indigo-700">Financed by: ${esc(inv.financeBy)}</p>` : ''}
 ${inv.customer.address ? `<p class="text-[11px] text-slate-700">${esc(inv.customer.address)}</p>` : ''}
 ${inv.customer.phone ? `<p class="text-[11px] text-slate-700">Mobile: ${esc(inv.customer.phone)}</p>` : ''}
 <p class="text-[11px] font-semibold text-slate-800 pt-0.5">GSTIN / UIN: ${esc(inv.customer.gstin || 'Unregistered')}</p>
@@ -4836,6 +4837,49 @@ function bnSync(tab) {
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.br-row')) { open['stock-value'] = true; setTimeout(ensure, 0); } }, true);
   if (typeof renderImeiStock === 'function') { const o = renderImeiStock; renderImeiStock = function () { const r = o.apply(this, arguments); try { ensure(); } catch (e) {} return r; }; }
   setInterval(ensure, 1500); ensure();
+})();
+
+// ---------------- CASH / FINANCE toggle on Sale screen (2026-12-08) ----------------
+(function cfInit() {
+  const title = document.getElementById('builder-title'); if (!title) return;
+  const BASE = ['Bajaj Finance', 'Chola Finance', 'IDFC Finance', 'AXIO Finance', 'Poonawalla Finance', 'DMI Finance'];
+  const cos = () => { let x = []; try { x = JSON.parse(localStorage.getItem('mw_fin_cos') || '[]'); } catch (e) {} return BASE.concat(x.filter((c) => !BASE.includes(c))); };
+  const w = document.createElement('div'); w.id = 'cf-tg'; w.className = 'w-full space-y-2';
+  w.innerHTML = `<div class="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 p-0.5 text-sm font-semibold"><button type="button" data-cf="cash" class="cf-b px-5 py-1.5 rounded-full">Cash</button><button type="button" data-cf="fin" class="cf-b px-5 py-1.5 rounded-full">Finance</button></div>
+<div id="cf-fin" class="hidden rounded-xl border border-indigo-200 bg-indigo-50 p-3 space-y-2"><label class="block text-xs font-semibold text-indigo-800">Finance Company</label><select id="cf-sel" class="w-full px-3 py-2.5 rounded-xl border border-indigo-300 bg-white text-sm"></select>
+<div id="cf-add" class="hidden flex gap-2"><input id="cf-new" placeholder="Company ka naam likho" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /><button type="button" id="cf-save" class="px-4 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Save</button></div>
+<p id="cf-note" class="text-[11px] text-indigo-700"></p></div>`;
+  title.parentElement.parentElement.appendChild(w);
+  const ap = document.getElementById('inv-amount-paid'), sel = w.querySelector('#cf-sel'), addBox = w.querySelector('#cf-add');
+  const pm = document.getElementById('inv-pay-mode');
+  const setPM = (v) => { if (v && ![...pm.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v; o.dataset.fin = '1'; pm.appendChild(o); } draft.payMode = v; pm.value = v; };
+  const isFin = () => draft.saleType === 'finance';
+  const fillSel = () => { const l = cos(); if (draft.financeBy && !l.includes(draft.financeBy)) l.push(draft.financeBy); sel.innerHTML = '<option value="">-- Company chuno --</option>' + l.map((c) => `<option>${esc(c)}</option>`).join('') + '<option value="__add">+ Add New Company</option>'; sel.value = draft.financeBy || ''; };
+  const paint = () => {
+    w.querySelectorAll('.cf-b').forEach((b) => { const on = (b.dataset.cf === 'fin') === isFin(); b.className = 'cf-b px-5 py-1.5 rounded-full ' + (on ? (b.dataset.cf === 'fin' ? 'bg-indigo-600 text-white shadow' : 'bg-emerald-600 text-white shadow') : 'text-slate-600'); });
+    w.querySelector('#cf-fin').classList.toggle('hidden', !isFin());
+    if (draft.payMode && pm.value !== draft.payMode) setPM(draft.payMode);
+    if (sel.value !== '__add' && sel.value !== (draft.financeBy || '')) fillSel();
+    w.querySelector('#cf-note').textContent = draft.financeBy ? 'Bill par customer naam ke neeche likha aayega: Financed by ' + draft.financeBy : 'Company select karo';
+  };
+  const fillFull = () => { const t = calcInvoiceTotals(draft); draft.amountPaid = Math.max(0, t.grandTotal - (t.loy || 0)); ap.value = draft.amountPaid; };
+  w.querySelectorAll('.cf-b').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.cf === 'fin') draft.saleType = 'finance'; else { draft.saleType = 'cash'; if (draft.financeBy && draft.payMode === draft.financeBy) setPM('Cash'); draft.financeBy = ''; addBox.classList.add('hidden'); }
+    fillFull(); updateSummaryUI();
+  }));
+  sel.addEventListener('change', () => {
+    if (sel.value === '__add') { addBox.classList.remove('hidden'); w.querySelector('#cf-new').focus(); return; }
+    addBox.classList.add('hidden'); draft.financeBy = sel.value; if (sel.value) setPM(sel.value); paint();
+  });
+  w.querySelector('#cf-save').addEventListener('click', () => {
+    const v = w.querySelector('#cf-new').value.trim(); if (!v) { showToast('Naam likho', 'error'); return; }
+    let x = []; try { x = JSON.parse(localStorage.getItem('mw_fin_cos') || '[]'); } catch (e) {}
+    if (!cos().some((c) => c.toLowerCase() === v.toLowerCase())) { x.push(v); localStorage.setItem('mw_fin_cos', JSON.stringify(x)); }
+    draft.financeBy = cos().find((c) => c.toLowerCase() === v.toLowerCase()) || v; w.querySelector('#cf-new').value = ''; addBox.classList.add('hidden'); setPM(draft.financeBy); fillSel(); paint(); showToast(v + ' add ho gayi');
+  });
+  const ou = updateSummaryUI;
+  updateSummaryUI = function () { const r = ou.apply(this, arguments); try { paint(); } catch (e) {} return r; };
+  fillSel(); paint();
 })();
 })();
 </script>
