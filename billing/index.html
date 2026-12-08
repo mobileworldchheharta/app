@@ -330,7 +330,7 @@ background: white !important; font-size: 11px !important;
 <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
 <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
 <div class="flex items-center gap-2.5 min-w-0">
-<div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+<div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
 <i data-lucide="receipt-indian-rupee" class="w-5 h-5"></i>
 </div>
 <div class="min-w-0">
@@ -842,8 +842,21 @@ class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono foc
 <div id="vs-chips" class="flex gap-2 overflow-x-auto pb-1 text-xs"></div>
 <div id="vs-list" class="space-y-2"></div>
 <button type="button" id="vs-more" class="w-full py-2 text-sm font-semibold text-indigo-600 hidden">Aur dikhao</button>
-<div style="height:64px"></div><button type="button" id="vs-add" style="position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:40" class="px-5 py-3 rounded-full bg-rose-600 text-white text-sm font-bold shadow-lg">+ Add New Item</button>
+<div style="height:64px"></div><button type="button" id="vs-add" style="position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:40" class="px-5 py-3 rounded-full bg-rose-600 text-white text-sm font-bold shadow-lg">+ Add New Item</button>
 </section>
+<section id="tab-home" class="tab-panel hidden space-y-3 max-w-3xl mx-auto">
+<div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm">
+<p class="text-sm font-bold text-slate-800 mb-2">Quick Links</p>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px" id="vh-ql"></div>
+</div>
+<div id="vh-kpi" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
+<input id="vh-q" placeholder="Bill no. ya customer search karo" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" />
+<div id="vh-list" class="space-y-2"></div>
+<button type="button" id="vh-more" class="w-full py-2 text-sm font-semibold text-indigo-600 hidden">Aur dikhao</button>
+<div style="height:70px"></div>
+<button type="button" id="vh-add" style="position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:40" class="px-5 py-3 rounded-full bg-rose-600 text-white text-sm font-bold shadow-lg">+ Add New Sale</button>
+</section>
+<section id="tab-menu" class="tab-panel hidden space-y-3 max-w-3xl mx-auto"><div id="vm-body"></div><div style="height:70px"></div></section>
 <!-- TAB 3C: SALE RETURN & PURCHASE RETURN -->
 <section id="tab-returns" class="tab-panel hidden space-y-6">
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1179,11 +1192,29 @@ Done / Close
 </div>
 <!-- Toast Notification -->
 <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
+<nav id="vy-bnav" class="no-print" style="position:fixed;left:0;right:0;bottom:0;z-index:45;background:#fff;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)">
+<button type="button" class="bn-btn" data-bn="home" style="padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600"><i data-lucide="home" class="w-5 h-5"></i>HOME</button>
+<button type="button" class="bn-btn" data-bn="invoices" style="padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600"><i data-lucide="bar-chart-3" class="w-5 h-5"></i>DASHBOARD</button>
+<button type="button" class="bn-btn" data-bn="stock" style="padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600"><i data-lucide="box" class="w-5 h-5"></i>ITEMS</button>
+<button type="button" class="bn-btn" data-bn="menu" style="padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600"><i data-lucide="menu" class="w-5 h-5"></i>MENU</button>
+</nav>
 <script>
 // Offline Inline SVG Icons (Zero CDN)
 window.lucide = {
 createIcons: function () {
 const paths = {
+'home': '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+'bar-chart-3': '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+'box': '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+'undo-2': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+'layout-grid': '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+'receipt': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+'repeat': '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+'smartphone': '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+'clipboard-check': '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+'file-text': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+'boxes': '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M12 22V12"/>',
 'receipt-indian-rupee': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M13 17.5 8 13h2c2.2 0 4-1.3 4-3s-1.8-3-4-3"/>',
 'file-plus-2': '<path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M3 15h6"/><path d="M6 12v6"/>',
 'file-plus': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 15h6"/><path d="M12 18v-6"/>',
@@ -4707,6 +4738,60 @@ function vsRows() { const F = vsFilter(vsData()); return F.map((r) => [r.name, r
     w.document.write(`<html><head><title>Stock Summary ${todayStr()}</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3px 5px}td.n{text-align:right}</style></head><body><h3>Mobile World - Stock Summary (${todayStr()})</h3><table><tr>${H.map((h) => `<th>${h}</th>`).join('')}</tr>${R.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td></tr>`).join('')}<tr><th colspan="4">TOTAL</th><th>${R.reduce((s, r) => s + r[4], 0)}</th><th>${fmtINR(tot)}</th></tr></table><script>setTimeout(()=>print(),300)<\/script></body></html>`);
     w.document.close();
   });
+})();
+
+// ---------------- VYAPAR-STYLE SHELL: bottom nav, Home, Menu ----------------
+const VH = { lim: 30 };
+function vhRender() {
+  const ql = [['file-plus-2', 'Add Sale', 'billing'], ['shopping-bag', 'Purchase', 'imei'], ['undo-2', 'Return', 'returns'], ['layout-grid', 'Show All', 'menu']];
+  document.getElementById('vh-ql').innerHTML = ql.map(([ic, t, tab]) => `<button type="button" data-go="${tab}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0" class="text-xs text-slate-700"><span style="width:40px;height:40px;display:flex;align-items:center;justify-content:center" class="rounded-xl bg-rose-50 text-rose-600"><i data-lucide="${ic}" class="w-5 h-5"></i></span>${t}</button>`).join('');
+  const td = todayStr(); let tS = 0, tN = 0, due = 0;
+  const E = (state.invoices || []).map((inv) => ({ inv, t: calcInvoiceTotals(inv) }));
+  E.forEach(({ inv, t }) => { if (inv.date === td) { tS += t.grandTotal; tN++; } due += t.balance; });
+  const k = (l, v, c) => `<div class="bg-white border border-slate-200 rounded-xl p-3"><div class="text-[11px] text-slate-500">${l}</div><div class="text-sm font-bold ${c}" style="word-break:break-all">${v}</div></div>`;
+  document.getElementById('vh-kpi').innerHTML = k('Aaj ki Sale', fmtINR(tS), 'text-emerald-700') + k('Aaj ke Bill', tN, 'text-slate-900') + k('Total Baaki', fmtINR(due), 'text-rose-600');
+  const q = (document.getElementById('vh-q').value || '').trim().toLowerCase();
+  const F = E.filter(({ inv }) => !q || String(inv.number || '').toLowerCase().includes(q) || String((inv.customer || {}).name || '').toLowerCase().includes(q) || String((inv.customer || {}).phone || '').includes(q)).sort((a, b) => String(b.inv.date || '').localeCompare(String(a.inv.date || '')));
+  const S = F.slice(0, VH.lim);
+  document.getElementById('vh-list').innerHTML = S.length ? S.map(({ inv, t }) => `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
+<div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-slate-900 truncate">${esc((inv.customer || {}).name || 'Cash Sale')}</div><span class="inline-block mt-1 text-[10px] font-bold rounded px-2 py-0.5 ${t.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">SALE · ${esc(t.status)}</span></div><div class="text-right text-xs text-slate-500"><div>#${esc(inv.number || '')}</div><div>${esc(inv.date || '')}</div></div></div>
+<div class="flex items-end justify-between mt-2"><div style="display:flex;gap:28px"><div><div class="text-[11px] text-slate-500">Total</div><div class="text-sm font-semibold">${fmtINR(t.grandTotal)}</div></div><div><div class="text-[11px] text-slate-500">Balance</div><div class="text-sm font-semibold ${t.balance > 0.01 ? 'text-rose-600' : ''}">${fmtINR(t.balance)}</div></div></div>
+<button type="button" data-prev="${esc(inv.id)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold flex items-center gap-1"><i data-lucide="printer" class="w-4 h-4"></i>Print</button></div></div>`).join('') : '<div class="text-center text-sm text-slate-500 py-8">Abhi koi bill nahi</div>';
+  document.getElementById('vh-more').classList.toggle('hidden', F.length <= VH.lim);
+  document.querySelectorAll('#tab-home [data-go]').forEach((b) => b.onclick = () => switchTab(b.dataset.go));
+  document.querySelectorAll('#vh-list [data-prev]').forEach((b) => b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.prev); if (inv) openInvoicePreview(inv); });
+  try { lucide.createIcons(); } catch (e) {}
+}
+function vmRender() {
+  const G = [
+    ['Sale', [['file-plus-2', 'Naya Bill (Sale Invoice)', 'billing'], ['receipt', 'Sale History / Invoices', 'invoices'], ['undo-2', 'Sale Return / Purchase Return', 'returns']]],
+    ['Purchase & Stock', [['shopping-bag', 'Purchase / IMEI Stock', 'imei'], ['box', 'Items / Stock Summary', 'stock']]],
+    ['Customers', [['users', 'Customers & Loyalty', 'customers']]],
+    ['Dukaan ke Apps', [['file-text', 'Cash Memo', '../cash-memo/'], ['repeat', 'Buyback', '../buyback/'], ['smartphone', 'Second Hand Devices', '../second-hand-devices/'], ['clipboard-check', 'Stock Tally', '../stock-tally/']]],
+    ['Others', [['settings', 'Settings / Backup', 'settings']]],
+  ];
+  document.getElementById('vm-body').innerHTML = G.map(([h, L]) => `<div class="bg-white border border-slate-200 rounded-2xl shadow-sm"><div class="px-4 pt-3 pb-1 text-xs font-bold text-slate-500 uppercase tracking-wide">${h}</div>${L.map(([ic, t, go]) => go.startsWith('../') ? `<a href="${go}" style="text-decoration:none" class="flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></a>` : `<button type="button" data-go="${go}" class="w-full text-left flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></button>`).join('')}</div>`).join('');
+  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => switchTab(b.dataset.go));
+  try { lucide.createIcons(); } catch (e) {}
+}
+function bnSync(tab) {
+  const map = { home: 'home', invoices: 'invoices', stock: 'stock', menu: 'menu' };
+  const cur = map[tab] || (tab === 'billing' ? 'home' : 'menu');
+  document.querySelectorAll('.bn-btn').forEach((b) => { b.style.color = b.dataset.bn === cur ? '#e11d48' : '#64748b'; });
+}
+(function vyShellInit() {
+  document.body.style.paddingBottom = '64px';
+  const osw = switchTab;
+  switchTab = function (tab) {
+    osw(tab);
+    try { if (tab === 'home') vhRender(); if (tab === 'menu') vmRender(); if (tab === 'stock') vsRender(); bnSync(tab); window.scrollTo(0, 0); } catch (e) { console.error(e); }
+  };
+  document.querySelectorAll('.bn-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.bn)));
+  document.getElementById('vh-add').addEventListener('click', () => switchTab('billing'));
+  document.getElementById('vh-q').addEventListener('input', () => { VH.lim = 30; vhRender(); });
+  document.getElementById('vh-more').addEventListener('click', () => { VH.lim += 40; vhRender(); });
+  ['desktop-nav', 'mobile-nav'].forEach((id) => { const n = document.getElementById(id); if (!n) return; const h = document.createElement('button'); h.className = 'nav-btn'; h.dataset.tab = 'home'; h.innerHTML = '<i data-lucide="home" class="w-4 h-4"></i> Home'; h.addEventListener('click', () => switchTab('home')); n.insertBefore(h, n.firstChild); });
+  if (activeTab === 'billing' && !(draft && draft.items && draft.items.some((it) => it.name))) switchTab('home'); else bnSync(activeTab);
 })();
 })();
 </script>
