@@ -4403,9 +4403,17 @@ ${Number(it.discount) ? `<div class="flex justify-between text-amber-600"><span>
 // ---------------- BRAND (sub-category) ----------------
 function brandOfImei(x) { const p = state.products.find((q) => stkKey(q.name) === stkKey(x.productName)); return (x.brand || (p && p.brand) || brandGuess(x.productName) || 'Other').trim(); }
 function brandOfProd(p) { return (p.brand || brandGuess(p.name) || 'Other').trim(); }
-function brandGuess(n) { const g = detectBrand(n); return g && brandList().includes(g) ? g : ''; }
+function brandGuess(n) {
+  const l = String(n || '').trim().toLowerCase();
+  const AL = [['one plus', 'OnePlus'], ['oneplus', 'OnePlus'], ['nokai', 'Nokia'], ['i kall', 'I Kall'], ['ikall', 'I Kall'], ['poco', 'Xiaomi / Redmi'], ['mi ', 'Xiaomi / Redmi'], ['moto', 'Motorola'], ['iphone', 'Apple'], ['pixel', 'Google']];
+  for (const [k, v] of AL) if (l.startsWith(k)) return v;
+  const L = brandList();
+  const g = detectBrand(n); const hit = g && L.find((b) => b.toLowerCase() === String(g).toLowerCase());
+  if (hit) return hit;
+  return L.find((b) => l.startsWith(b.toLowerCase() + ' ')) || '';
+}
 function brandList() {
-  const s = new Set(['Apple', 'Samsung', 'Vivo', 'Oppo', 'Realme', 'Xiaomi / Redmi', 'OnePlus', 'Motorola', 'Nokia', 'Infinix', 'Tecno', 'Itel', 'Lava', 'boAt', 'Noise', 'Portronics']);
+  const s = new Set(['Apple', 'Samsung', 'Vivo', 'Oppo', 'Realme', 'Xiaomi / Redmi', 'OnePlus', 'Motorola', 'Nokia', 'Infinix', 'Tecno', 'Itel', 'Lava', 'boAt', 'Noise', 'Portronics', 'AI+', 'Nothing', 'HMD', 'Jio', 'iQOO', 'Boltt', 'LG', 'Caul', 'I Kall', 'Google']);
   (state.brands || []).forEach((b) => s.add(b));
   state.products.forEach((p) => { if (p.brand) s.add(p.brand); });
   state.imeiStock.forEach((x) => { if (x.brand) s.add(x.brand); });
@@ -4504,7 +4512,7 @@ function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; retur
   exp.insertAdjacentElement('afterend', b);
   b.addEventListener('click', async () => {
     let data;
-    try { const r = await fetch('vyapar_2026-12-08.json?v=4', { cache: 'no-store' }); data = await r.json(); }
+    try { const r = await fetch('vyapar_2026-12-08.json?v=5', { cache: 'no-store' }); data = await r.json(); }
     catch (e) { showToast('File load nahi hui, internet check karo'); return; }
     const have = new Set(state.imeiStock.map((x) => x.imei));
     let nNew = 0, nOld = 0; data.items.forEach((it) => it.i.forEach((x) => (have.has(x) ? nOld++ : nNew++)));
@@ -4516,6 +4524,7 @@ function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; retur
       state.imeiStock = state.imeiStock.filter((x) => !(rs.has(x.imei) && x.supplier === 'Vyapar Opening Stock' && x.status === 'In Stock'));
       nDel = before - state.imeiStock.length;
     }
+    data.items.forEach((it) => { if (!it.b) return; const set = new Set(it.i); state.imeiStock.forEach((x) => { if (set.has(x.imei) && (!x.brand || x.brand === 'Other')) { x.brand = it.b; nRate += 0; } }); const pp = state.products.find((p) => p.name.toLowerCase() === it.n.toLowerCase()); if (pp && !pp.brand) pp.brand = it.b; if (!Array.isArray(state.brands)) state.brands = []; if (!state.brands.includes(it.b)) state.brands.push(it.b); });
     // rate fill: already-imported IMEIs with rate 0 get the MW2 per-pc rate
     let nRate = 0;
     data.items.forEach((it) => {
@@ -4530,7 +4539,7 @@ function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; retur
     let added = 0, skipped = 0;
     data.items.forEach((it) => {
       if (it.c && !state.categories.some((c) => c.toLowerCase() === it.c.toLowerCase())) state.categories.push(it.c);
-      const brand = (typeof brandGuess === 'function' ? brandGuess(it.n) : '') || '';
+      const brand = it.b || (typeof brandGuess === 'function' ? brandGuess(it.n) : '') || '';
       const r = purCommit('Vyapar Opening Stock', '', data.date, { productName: it.n, category: it.c, purchasePrice: it.p || 0, hsn: it.h, gst: 18, brand, imeis: it.i, qty: it.i.length });
       added += r.added; skipped += r.skipped;
     });
@@ -4594,6 +4603,28 @@ function svList(L) {
 (function svInit() {
   const orr = renderImeiStock; renderImeiStock = function () { const r = orr.apply(this, arguments); try { svRender(); } catch (e) { console.error(e); } return r; };
 })();
+// ---------------- BRAND-WISE REPORT (tap brand -> models, Excel) ----------------
+brandRenderSummary = function () {
+  const kp = document.getElementById('imei-kpis'); if (!kp) return;
+  let box = document.getElementById('brand-stock');
+  if (!box) { box = document.createElement('div'); box.id = 'brand-stock'; box.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm'; kp.insertAdjacentElement('afterend', box); }
+  const m = {};
+  svData().forEach((r) => { const b = r.brand || 'Other'; const x = m[b] || (m[b] = { ph: 0, pc: 0, val: 0, models: 0 }); x.models++; if (r.imei) x.ph += r.q; else x.pc += r.q; x.val += r.val; });
+  const rows = Object.keys(m).sort((a, b) => m[b].val - m[a].val || (m[b].ph + m[b].pc) - (m[a].ph + m[a].pc));
+  box.innerHTML = `<div class="flex items-center justify-between mb-2"><p class="text-sm font-bold text-slate-900">Brand-wise stock <span class="text-xs font-normal text-slate-500">(brand dabao, uske model dikhenge)</span></p><button type="button" id="br-xl" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Excel</button></div>` +
+    (rows.length ? `<div class="divide-y divide-slate-100 text-sm">${rows.map((b) => `<button type="button" data-br="${esc(b)}" class="br-row w-full flex items-center justify-between py-2 text-left"><span><span class="font-semibold">${esc(b)}</span> <span class="text-xs text-slate-400">${m[b].models} model</span></span><span class="text-xs text-slate-600 text-right">${m[b].ph ? `<b class="text-emerald-700">${m[b].ph}</b> phone` : ''}${m[b].ph && m[b].pc ? ' · ' : ''}${m[b].pc ? `<b class="text-indigo-700">${m[b].pc}</b> piece` : ''}<br><b class="text-slate-900">${fmtINR(m[b].val)}</b></span></button>`).join('')}</div>` : '<p class="text-xs text-slate-400">Abhi stock khaali hai</p>');
+  box.querySelectorAll('.br-row').forEach((el) => el.addEventListener('click', () => {
+    const q = document.getElementById('sv-q'); if (!q) return;
+    q.value = el.dataset.br; svList(); document.getElementById('stock-value').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  box.querySelector('#br-xl').addEventListener('click', () => {
+    const L = svData(); const out = [['Brand', 'Model', 'Qty', 'Avg Rate', 'Value']];
+    rows.forEach((b) => { L.filter((r) => (r.brand || 'Other') === b).forEach((r) => out.push([b, r.name, r.q, r.q ? Math.round(r.val / r.q) : 0, Math.round(r.val)])); out.push([b + ' TOTAL', '', m[b].ph + m[b].pc, '', Math.round(m[b].val)]); });
+    out.push(['GRAND TOTAL', '', L.reduce((s, r) => s + r.q, 0), '', Math.round(L.reduce((s, r) => s + r.val, 0))]);
+    const csv = '\ufeff' + out.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Brand_Report_' + todayStr() + '.csv'; a.click();
+  });
+};
 </script>
 </body>
 </html>
