@@ -4793,6 +4793,31 @@ function bnSync(tab) {
   ['desktop-nav', 'mobile-nav'].forEach((id) => { const n = document.getElementById(id); if (!n) return; const h = document.createElement('button'); h.className = 'nav-btn'; h.dataset.tab = 'home'; h.innerHTML = '<i data-lucide="home" class="w-4 h-4"></i> Home'; h.addEventListener('click', () => switchTab('home')); n.insertBefore(h, n.firstChild); });
   if (activeTab === 'billing' && !(draft && draft.items && draft.items.some((it) => it.name))) switchTab('home'); else bnSync(activeTab);
 })();
+
+// ---------------- COLLAPSIBLE SECTIONS on IMEI Stock page (2026-12-08) ----------------
+(function colInit() {
+  const SECS = [['brand-stock', 'Brand-wise Stock'], ['stock-value', 'Total Stock Value'], ['model-profit', 'Model-wise Profit & Stock Aging']];
+  const open = {};
+  function elOf(id) { if (id === 'model-profit') { const b = document.getElementById('model-profit-body'); return b ? b.closest('.rounded-2xl') : null; } return document.getElementById(id); }
+  function ensure() {
+    SECS.forEach(([id, label]) => {
+      const el = elOf(id); if (!el) return;
+      let t = document.getElementById('col-' + id);
+      if (!t || t.nextElementSibling !== el) {
+        if (t) t.remove();
+        t = document.createElement('button'); t.type = 'button'; t.id = 'col-' + id;
+        t.className = 'w-full flex items-center justify-between px-4 py-3 rounded-2xl border border-slate-200 bg-white shadow-sm text-sm font-bold text-slate-800';
+        t.addEventListener('click', () => { open[id] = !open[id]; ensure(); });
+        el.insertAdjacentElement('beforebegin', t);
+      }
+      t.innerHTML = `<span>${label}</span><span class="text-slate-500">${open[id] ? '▲ Band karo' : '▼ Kholo'}</span>`;
+      el.style.display = open[id] ? '' : 'none';
+    });
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.br-row')) { open['stock-value'] = true; setTimeout(ensure, 0); } }, true);
+  if (typeof renderImeiStock === 'function') { const o = renderImeiStock; renderImeiStock = function () { const r = o.apply(this, arguments); try { ensure(); } catch (e) {} return r; }; }
+  setInterval(ensure, 1500); ensure();
+})();
 })();
 </script>
 </body>
