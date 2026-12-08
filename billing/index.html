@@ -1288,7 +1288,7 @@ const STORAGE_KEY = 'mw_billease_state_v1';
 const defaultState = () => ({
 settings: {
 bizName: 'Mobile World',
-gstin: '',
+gstin: '03ABPFM6027K1Z1',
 phone: '+91 73473 42219',
 email: '',
 upi: '',
@@ -5675,6 +5675,7 @@ ${s.phone || s.email ? `<div style="font-size:11px">${s.phone ? 'Ph: ' + esc(s.p
 }
 function tallyFit() { const pa = document.getElementById('print-area'); const pg = pa && pa.querySelector('.tally-page'); if (!pg) return; const W = pa.clientWidth - 24; pg.style.zoom = W > 0 && W < 780 ? (W / 780).toFixed(4) : ''; }
 (function tallyInit() {
+  if (state && state.settings && !state.settings.gstin) { state.settings.gstin = '03ABPFM6027K1Z1'; try { saveState(); } catch (e) {} }
   window.addEventListener('resize', tallyFit);
   const st = document.createElement('style');
   st.textContent = '#print-area.tally-on{padding:12px !important}@media print{#print-area .tally-page{min-height:0 !important;height:279mm;width:auto !important;zoom:1 !important}#print-area.tally-on{padding:0 !important}}';
