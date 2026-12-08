@@ -5914,12 +5914,18 @@ function pbDetail(g) {
     if (old && !document.querySelector('#vm-body [data-go="purlist"]')) {
       const nb = old.cloneNode(true); nb.dataset.go = 'purlist'; nb.querySelector('span').textContent = 'Purchase Bills';
       old.parentElement.insertBefore(nb, old); nb.onclick = () => switchTab('purlist');
-      old.querySelector('span').textContent = 'IMEI Stock / Purani Purchase Entry';
+      old.querySelector('span').textContent = 'IMEI Stock (History)';
       try { lucide.createIcons(); } catch (e) {}
     }
     return r;
   };
   window.addEventListener('popstate', () => {});
+  // old purchase entry form removed from screen (2026-12-09); new Purchase Bills is the only entry
+  const pf = document.getElementById('purchase-entry-form'); if (pf) pf.style.display = 'none';
+  const ti = document.querySelector('#tab-imei h2'); if (ti) ti.textContent = 'IMEI Stock (History)';
+  const tp = ti && ti.nextElementSibling; if (tp) tp.textContent = 'Har IMEI ki purchase aur sale history. Nayi purchase Menu > Purchase Bills se daalo.';
+  const tg = document.querySelector('#tab-imei .bg-emerald-600'); if (tg) tg.textContent = 'IMEI';
+  if (ti) { const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'px-3.5 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold self-start'; nb.textContent = '+ Add Purchase'; nb.onclick = () => pbOpenForm(); const ex = document.getElementById('btn-export-stock-csv'); ex.parentElement.insertBefore(nb, ex); }
 })();
 
 })();
