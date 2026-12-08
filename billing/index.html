@@ -4504,7 +4504,7 @@ function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; retur
   exp.insertAdjacentElement('afterend', b);
   b.addEventListener('click', async () => {
     let data;
-    try { const r = await fetch('vyapar_2026-12-08.json?v=2', { cache: 'no-store' }); data = await r.json(); }
+    try { const r = await fetch('vyapar_2026-12-08.json?v=3', { cache: 'no-store' }); data = await r.json(); }
     catch (e) { showToast('File load nahi hui, internet check karo'); return; }
     const have = new Set(state.imeiStock.map((x) => x.imei));
     let nNew = 0, nOld = 0; data.items.forEach((it) => it.i.forEach((x) => (have.has(x) ? nOld++ : nNew++)));
