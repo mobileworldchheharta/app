@@ -4503,50 +4503,53 @@ function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; retur
 })();
 
 })();
-// ---------------- VYAPAR IMEI STOCK IMPORT (one-time, 2026-12-08) ----------------
-(function vyImportInit() {
-  const exp = document.getElementById('btn-export-stock-csv'); if (!exp) return;
-  const b = document.createElement('button'); b.type = 'button'; b.id = 'btn-vy-import';
-  b.className = 'px-3.5 py-2 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-700 text-sm font-semibold self-start sm:self-auto';
-  b.textContent = '⬇ 334 IMEI Stock + Rate Import';
-  exp.insertAdjacentElement('afterend', b);
-  b.addEventListener('click', async () => {
-    let data;
-    try { const r = await fetch('vyapar_2026-12-08.json?v=5', { cache: 'no-store' }); data = await r.json(); }
-    catch (e) { showToast('File load nahi hui, internet check karo'); return; }
-    const have = new Set(state.imeiStock.map((x) => x.imei));
-    let nNew = 0, nOld = 0; data.items.forEach((it) => it.i.forEach((x) => (have.has(x) ? nOld++ : nNew++)));
-    // remove IMEIs Rohit said are not in stock (only untouched Vyapar opening stock)
-    let nDel = 0;
-    if (Array.isArray(data.remove) && data.remove.length) {
-      const rs = new Set(data.remove);
-      const before = state.imeiStock.length;
-      state.imeiStock = state.imeiStock.filter((x) => !(rs.has(x.imei) && x.supplier === 'Vyapar Opening Stock' && x.status === 'In Stock'));
-      nDel = before - state.imeiStock.length;
-    }
-    data.items.forEach((it) => { if (!it.b) return; const set = new Set(it.i); state.imeiStock.forEach((x) => { if (set.has(x.imei) && (!x.brand || x.brand === 'Other')) { x.brand = it.b; nRate += 0; } }); const pp = state.products.find((p) => p.name.toLowerCase() === it.n.toLowerCase()); if (pp && !pp.brand) pp.brand = it.b; if (!Array.isArray(state.brands)) state.brands = []; if (!state.brands.includes(it.b)) state.brands.push(it.b); });
-    // rate fill: already-imported IMEIs with rate 0 get the MW2 per-pc rate
-    let nRate = 0;
-    data.items.forEach((it) => {
-      if (!it.p) return;
-      const set = new Set(it.i);
-      state.imeiStock.forEach((x) => { if (set.has(x.imei) && !(Number(x.purchasePrice) > 0)) { x.purchasePrice = it.p; nRate++; } });
-      const pp = state.products.find((p) => p.name.toLowerCase() === it.n.toLowerCase());
-      if (pp && !(Number(pp.price) > 0)) pp.price = it.p;
+// ---------------- VYAPAR IMEI STOCK IMPORT (auto once + button, 2026-12-08) ----------------
+async function vyImport(auto) {
+  let data;
+  try { const r = await fetch('vyapar_2026-12-08.json?v=6', { cache: 'no-store' }); data = await r.json(); }
+  catch (e) { if (!auto) showToast('File load nahi hui, internet check karo'); return; }
+  let nDel = 0, nRate = 0, added = 0, nBrand = 0;
+  if (Array.isArray(data.remove) && data.remove.length) {
+    const rs = new Set(data.remove); const before = state.imeiStock.length;
+    state.imeiStock = state.imeiStock.filter((x) => !(rs.has(x.imei) && x.supplier === 'Vyapar Opening Stock' && x.status === 'In Stock'));
+    nDel = before - state.imeiStock.length;
+  }
+  if (!Array.isArray(state.brands)) state.brands = [];
+  const byImei = {}; state.imeiStock.forEach((x) => { byImei[x.imei] = x; });
+  data.items.forEach((it) => {
+    if (it.c && !state.categories.some((c) => c.toLowerCase() === it.c.toLowerCase())) state.categories.push(it.c);
+    if (it.b && !state.brands.includes(it.b)) state.brands.push(it.b);
+    let pp = state.products.find((p) => stkKey(p.name) === stkKey(it.n));
+    if (!pp) { pp = { id: 'vyp_' + stkKey(it.n).replace(/[^a-z0-9]+/g, '_'), trackQty: false, brand: it.b || '', name: it.n, category: it.c, hsn: it.h || '8517', price: it.p || 0, gst: 18, unit: 'pcs' }; state.products.unshift(pp); }
+    else { if (!pp.brand && it.b) pp.brand = it.b; if (!(Number(pp.price) > 0) && it.p) pp.price = it.p; }
+    it.i.forEach((imei) => {
+      const x = byImei[imei];
+      if (x) {
+        if (!(Number(x.purchasePrice) > 0) && it.p) { x.purchasePrice = it.p; nRate++; }
+        if ((!x.brand || x.brand === 'Other') && it.b) { x.brand = it.b; nBrand++; }
+        return;
+      }
+      const rec = { id: 'vy_' + imei.replace(/[^A-Za-z0-9]/g, ''), imei, productName: it.n, brand: it.b || '', category: it.c, hsn: it.h || '8517', gst: 18, purchaseDate: data.date, purchasePrice: it.p || 0, supplier: 'Vyapar Opening Stock', status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '' };
+      state.imeiStock.unshift(rec); byImei[imei] = rec; added++;
     });
-    if (!nNew) { saveState(); try { renderImeiStock(); } catch (e) {} showToast((nRate || nDel) ? `${nRate} IMEI ka rate update, ${nDel} hataye` : `Sab ${nOld} IMEI pehle se stock mein hain`); return; }
-    if (!confirm(`Vyapar list: ${data.items.length} model.\n${nNew} naye IMEI add honge (In Stock, MW2 rate ke saath).\n${nOld} pehle se hain, skip honge.\n\nImport karein?`)) return;
-    let added = 0, skipped = 0;
-    data.items.forEach((it) => {
-      if (it.c && !state.categories.some((c) => c.toLowerCase() === it.c.toLowerCase())) state.categories.push(it.c);
-      const brand = it.b || (typeof brandGuess === 'function' ? brandGuess(it.n) : '') || '';
-      const r = purCommit('Vyapar Opening Stock', '', data.date, { productName: it.n, category: it.c, purchasePrice: it.p || 0, hsn: it.h, gst: 18, brand, imeis: it.i, qty: it.i.length });
-      added += r.added; skipped += r.skipped;
-    });
-    saveState();
-    try { renderPurchaseForm(); renderImeiStock(); } catch (e) {}
-    showToast(`${added} IMEI add hue, ${skipped} skip${nDel ? ', ' + nDel + ' hataye' : ''}`);
   });
+  try { localStorage.setItem('mw_vy_import_v6', '1'); } catch (e) {}
+  if (added || nRate || nDel || nBrand) saveState();
+  try { renderPurchaseForm(); renderImeiStock(); } catch (e) {}
+  const msg = added || nRate || nDel ? `Stock import: ${added} IMEI add${nRate ? ', ' + nRate + ' rate update' : ''}${nDel ? ', ' + nDel + ' hataye' : ''}` : 'Saara Vyapar stock pehle se app mein hai';
+  if (!auto || added || nRate || nDel) showToast(msg);
+}
+(function vyImportInit() {
+  const exp = document.getElementById('btn-export-stock-csv');
+  if (exp) {
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'btn-vy-import';
+    b.className = 'px-3.5 py-2 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-700 text-sm font-semibold self-start sm:self-auto';
+    b.textContent = '⬇ 334 IMEI Stock + Rate Import';
+    exp.insertAdjacentElement('afterend', b);
+    b.addEventListener('click', () => vyImport(false));
+  }
+  let done = false; try { done = localStorage.getItem('mw_vy_import_v6') === '1'; } catch (e) {}
+  if (!done) setTimeout(() => vyImport(true), 6000);
 })();
 // ---------------- STOCK VALUE (total + model-wise) ----------------
 function svData() {
