@@ -5693,6 +5693,235 @@ function tallyFit() { const pa = document.getElementById('print-area'); const pg
   };
 })();
 
+// ---------------- VYAPAR-STYLE PURCHASE BILLS (2026-12-09) ----------------
+const PB = { f: 'month', q: '', lim: 40, bill: null, it: null, editIdx: -1 };
+function pbSplitSup(s) { const m = String(s || '').match(/^(.*?)\s*\(([^()]*)\)\s*$/); return m ? { name: m[1].trim(), bill: m[2].trim() } : { name: String(s || '').trim(), bill: '' }; }
+function pbBills() {
+  const G = {};
+  const add = (sup, d, row) => {
+    const k = (d || '') + '|' + (sup || '');
+    const g = G[k] || (G[k] = Object.assign({ key: k, date: d || '', amt: 0, pcs: 0, rows: [] }, pbSplitSup(sup)));
+    g.rows.push(row); g.amt += row.amt; g.pcs += row.q;
+  };
+  (state.imeiStock || []).forEach((x) => { if (x.noPur || !x.purchaseDate) return; add(x.supplier || '', x.purchaseDate, { name: x.productName, imei: x.imei, q: 1, rate: Number(x.purchasePrice) || 0, amt: Number(x.purchasePrice) || 0, st: x.status }); });
+  (state.products || []).forEach((p) => (p.stockIn || []).forEach((e) => { if (e.t !== 'in' || !(Number(e.q) > 0)) return; const r = Number(e.c) || 0; add(e.s || '', e.d, { name: p.name, imei: '', q: Number(e.q), rate: r, amt: r * Number(e.q) }); }));
+  return Object.values(G).sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.amt - a.amt);
+}
+function pbRange(f) {
+  const t = pbToday(); const y = +t.slice(0, 4), m = +t.slice(5, 7);
+  const ym = (yy, mm) => yy + '-' + String(mm).padStart(2, '0');
+  if (f === 'month') return [ym(y, m) + '-01', t];
+  if (f === 'last') { const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1; return [ym(py, pm) + '-01', ym(py, pm) + '-31']; }
+  if (f === 'year') { const fy = m >= 4 ? y : y - 1; return [fy + '-04-01', t]; }
+  return ['', '9999'];
+}
+function pbPanel() {
+  if (document.getElementById('tab-purlist')) return;
+  const s = document.createElement('section'); s.id = 'tab-purlist'; s.className = 'tab-panel hidden space-y-3 max-w-3xl mx-auto';
+  s.innerHTML = `<div class="flex items-center gap-2"><button type="button" id="pl-back" class="p-2 -ml-2 text-slate-700" style="background:none;font-size:20px">←</button><h2 class="text-lg font-bold text-slate-900 flex-1">Purchase List</h2><button type="button" id="pl-old" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 bg-white">IMEI Stock</button></div>
+<div id="pl-head"></div>
+<input id="pl-q" placeholder="Party, bill no., model ya IMEI search karo" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" />
+<div id="pl-list" class="space-y-2"></div>
+<button type="button" id="pl-more" class="w-full py-2 text-sm font-semibold text-indigo-600 hidden" style="background:none">Aur dikhao</button>
+<div style="height:70px"></div>
+<button type="button" id="pl-add" style="position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:40" class="px-5 py-3 rounded-full bg-rose-600 text-white text-sm font-bold shadow-lg">+ Add Purchase</button>`;
+  const ref = document.getElementById('tab-imei'); ref.parentElement.insertBefore(s, ref);
+  document.getElementById('pl-back').onclick = () => switchTab('menu');
+  document.getElementById('pl-old').onclick = () => switchTab('imei');
+  document.getElementById('pl-add').onclick = () => pbOpenForm();
+  document.getElementById('pl-q').oninput = (e) => { PB.q = e.target.value; PB.lim = 40; pbRenderList(); };
+  document.getElementById('pl-more').onclick = () => { PB.lim += 40; pbRenderList(); };
+}
+function pbRenderList() {
+  const [a, b] = pbRange(PB.f);
+  const q = PB.q.trim().toLowerCase();
+  const all = pbBills().filter((g) => g.date >= a && g.date <= b);
+  const L = all.filter((g) => !q || (g.name + ' ' + g.bill).toLowerCase().includes(q) || g.rows.some((r) => String(r.name).toLowerCase().includes(q) || String(r.imei).includes(q)));
+  const tot = L.reduce((s, g) => s + g.amt, 0), pcs = L.reduce((s, g) => s + g.pcs, 0);
+  const chip = (k, t) => `<button type="button" data-pf="${k}" class="px-3 py-1 rounded-full text-xs font-semibold border ${PB.f === k ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-300'}">${t}</button>`;
+  document.getElementById('pl-head').innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm"><div class="flex gap-1.5 overflow-x-auto pb-2">${chip('month', 'Is Mahine')}${chip('last', 'Pichla Mahina')}${chip('year', 'Is Saal')}${chip('all', 'Sab')}</div><div class="flex items-end justify-between"><div><div class="text-xs text-slate-500">Total Purchase</div><div class="text-xl font-bold text-slate-900">${fmtINR(tot)}</div></div><div class="text-right text-xs text-slate-500"><div>${L.length} bill</div><div>${pcs} piece</div></div></div></div>`;
+  document.querySelectorAll('#pl-head [data-pf]').forEach((x) => x.onclick = () => { PB.f = x.dataset.pf; PB.lim = 40; pbRenderList(); });
+  const S = L.slice(0, PB.lim);
+  const fd = (d) => { const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return d ? d.slice(8, 10) + ' ' + M[+d.slice(5, 7) - 1] + ', ' + d.slice(2, 4) : ''; };
+  document.getElementById('pl-list').innerHTML = S.length ? S.map((g, i) => `<button type="button" data-pb="${i}" class="w-full text-left bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm" style="display:block">
+<div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-slate-900 truncate">${esc(g.name || 'Direct Purchase')}</div><span class="inline-block mt-1 text-[10px] font-bold rounded px-2 py-0.5 bg-indigo-50 text-indigo-700">PURCHASE${g.bill ? ' · ' + esc(g.bill) : ''}</span></div><div class="text-right text-xs text-slate-500"><div>Purchase</div><div>${fd(g.date)}</div></div></div>
+<div class="flex items-end justify-between mt-2"><div class="text-base font-bold text-slate-900">${fmtINR(g.amt)}</div><div class="text-xs text-slate-500">${g.pcs} pc · ${new Set(g.rows.map((r) => r.name)).size} model</div></div></button>`).join('') : '<div class="text-center text-sm text-slate-500 py-8">Is samay ki koi purchase nahi</div>';
+  document.querySelectorAll('#pl-list [data-pb]').forEach((x) => x.onclick = () => pbDetail(S[+x.dataset.pb]));
+  document.getElementById('pl-more').classList.toggle('hidden', L.length <= PB.lim);
+}
+function pbOv(id) {
+  let o = document.getElementById(id);
+  if (!o) { o = document.createElement('div'); o.id = id; o.className = 'no-print'; o.style.cssText = 'position:fixed;inset:0;z-index:55;background:#f1f5f9;display:none;flex-direction:column'; document.body.appendChild(o); }
+  return o;
+}
+function pbShow(id, on) { pbOv(id).style.display = on ? 'flex' : 'none'; document.body.style.overflow = (on || ['pb-form', 'pb-item', 'pb-imei', 'pb-det'].some((k) => k !== id && document.getElementById(k) && document.getElementById(k).style.display === 'flex')) ? 'hidden' : ''; }
+const pbBar = (t, back) => `<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid #e2e8f0"><button type="button" data-back="${back}" style="background:none;font-size:22px;line-height:1;padding:2px 6px">←</button><div style="font-size:18px;font-weight:700;color:#0f172a;flex:1">${t}</div></div>`;
+const pbIn = 'width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;background:#fff';
+const pbLbl = (t) => `<div style="font-size:11px;color:#64748b;margin:0 0 3px 2px">${t}</div>`;
+function pbItemCalc(it) {
+  const q = it.imeis.length || Number(it.qty) || 0, r = Number(it.rate) || 0, tp = Number(it.tax) || 0;
+  const base = it.incl && tp ? r / (1 + tp / 100) : r;
+  const sub = base * q, disc = Number(it.discAmt) || 0;
+  const taxable = Math.max(0, sub - disc), tax = taxable * tp / 100;
+  return { q, sub: r * q, disc, tax, amt: taxable + tax, unit: q ? (taxable + tax) / q : 0 };
+}
+function pbBillTot() {
+  const B = PB.bill; let amt = 0, disc = 0, tax = 0, q = 0, sub = 0;
+  B.items.forEach((it) => { const c = pbItemCalc(it); amt += c.amt; disc += c.disc; tax += c.tax; q += c.q; sub += c.sub; });
+  const ro = B.round ? Math.round(amt) - amt : 0;
+  return { amt, disc, tax, q, sub, ro, total: amt + ro };
+}
+function pbSuppliers() { const S = new Set(); (state.imeiStock || []).forEach((x) => { const n = pbSplitSup(x.supplier).name; if (n) S.add(n); }); (state.products || []).forEach((p) => (p.stockIn || []).forEach((e) => { const n = pbSplitSup(e.s).name; if (n) S.add(n); })); return [...S].sort(); }
+function pbToday() { return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function pbOpenForm() { PB.bill = { bill: '', date: pbToday(), sup: '', items: [], round: true }; pbRenderForm(); pbShow('pb-form', true); }
+function pbRenderForm() {
+  const B = PB.bill, o = pbOv('pb-form'), t = pbBillTot();
+  const lastIn = (n) => { const g = pbBills().find((x) => x.name.toLowerCase() === n.toLowerCase()); return g ? 'Pichli purchase: ' + fmtINR(g.amt) + ' · ' + g.date : ''; };
+  o.innerHTML = pbBar('Purchase', 'form') + `<div style="flex:1;overflow-y:auto;padding:12px 14px 20px">
+<div style="background:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;margin-bottom:10px"><div style="flex:1">${pbLbl('Bill No.')}<input id="pbf-bill" value="${esc(B.bill)}" placeholder="Supplier bill no." style="${pbIn}"></div><div style="flex:1">${pbLbl('Date')}<input id="pbf-date" type="date" value="${esc(B.date)}" style="${pbIn}"></div></div>
+<div style="background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;position:relative">${pbLbl('Party Name *')}<input id="pbf-sup" value="${esc(B.sup)}" autocomplete="off" placeholder="Stock kisse aaya" style="${pbIn}"><div id="pbf-sdd" style="display:none;position:absolute;left:12px;right:12px;z-index:5;background:#fff;border:1px solid #e2e8f0;border-radius:10px;max-height:220px;overflow-y:auto;box-shadow:0 8px 20px rgba(0,0,0,.12)"></div><div id="pbf-last" style="font-size:11px;color:#64748b;margin-top:4px">${esc(B.sup ? lastIn(B.sup) : '')}</div></div>
+${B.items.length ? `<div style="background:#bfdbfe;color:#1e3a8a;font-size:12px;font-weight:700;padding:6px 12px;border-radius:10px 10px 0 0">✔ Billed Items</div><div style="background:#fff;border-radius:0 0 12px 12px;padding:8px 10px;margin-bottom:10px">${B.items.map((it, i) => { const c = pbItemCalc(it); return `<div data-ei="${i}" style="border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#f8fafc"><div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px"><span><span style="font-size:10px;background:#e2e8f0;border-radius:4px;padding:1px 5px;margin-right:6px">#${i + 1}</span>${esc(it.name)}</span><span>${fmtINR(c.amt)}</span></div><div style="display:flex;justify-content:space-between;font-size:12px;color:#64748b;margin-top:3px"><span>Item Subtotal</span><span>${c.q} ${esc(it.unit || 'Pcs')} x ${fmtINR(it.rate)} = ${fmtINR(c.sub)}</span></div>${c.disc ? `<div style="display:flex;justify-content:space-between;font-size:12px;color:#d97706"><span>Discount</span><span>${fmtINR(c.disc)}</span></div>` : ''}<div style="display:flex;justify-content:space-between;font-size:12px;color:#64748b"><span>Tax : ${Number(it.tax) || 0}%</span><span>${fmtINR(c.tax)}</span></div>${it.imeis.length ? `<div style="font-size:11px;color:#475569;margin-top:3px;font-family:monospace;word-break:break-all">IMEI: ${it.imeis.map(esc).join(', ')}</div>` : ''}<div style="display:flex;justify-content:flex-end;gap:14px;margin-top:4px;font-size:12px"><button type="button" data-ed="${i}" style="background:none;color:#4f46e5;font-weight:700">Edit</button><button type="button" data-del="${i}" style="background:none;color:#e11d48;font-weight:700">Hatao</button></div></div>`; }).join('')}<div style="display:flex;justify-content:space-between;font-size:12px;color:#475569;padding:2px 2px"><span>Total Disc: ${fmtINR(t.disc)}</span><span>Total Tax Amt: ${fmtINR(t.tax)}</span></div><div style="display:flex;justify-content:space-between;font-size:12px;color:#475569;padding:2px 2px"><span>Total Qty: ${t.q}</span><span>Subtotal: ${fmtINR(t.amt)}</span></div></div>` : ''}
+<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" id="pbf-add" style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:12px;color:#2563eb;font-weight:700;font-size:15px">⊕ Add Items <span style="color:#94a3b8;font-weight:500">${B.items.length ? '' : '(Optional)'}</span></button><button type="button" id="pbf-scan" title="IMEI scan" style="width:56px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;font-size:18px">▥</button></div>
+<div style="background:#fff;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-size:13px;font-weight:700;color:#334155;margin-bottom:6px">Charges</div><label style="display:flex;align-items:center;justify-content:space-between;font-size:14px"><span><input id="pbf-round" type="checkbox" ${B.round ? 'checked' : ''} style="width:18px;height:18px;vertical-align:middle;margin-right:8px">Round Off</span><span>${fmtINR(t.ro)}</span></label></div>
+<div style="background:#fff;border-radius:12px;padding:14px 12px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:700">Total Amount</span><span style="font-size:18px;font-weight:800">${fmtINR(t.total)}</span></div>
+</div><div style="display:flex;background:#fff;border-top:1px solid #e2e8f0"><button type="button" id="pbf-sn" style="flex:1;padding:16px;background:#fff;font-weight:600;color:#475569">Save &amp; New</button><button type="button" id="pbf-save" style="flex:1;padding:16px;background:#2563eb;color:#fff;font-weight:700">Save</button></div>`;
+  const $ = (id) => document.getElementById(id);
+  o.querySelector('[data-back]').onclick = () => { if (B.items.length && !confirm('Ye purchase save nahi hui. Band karein?')) return; pbShow('pb-form', false); };
+  $('pbf-bill').oninput = (e) => { B.bill = e.target.value; };
+  $('pbf-date').onchange = (e) => { B.date = e.target.value; };
+  const sup = $('pbf-sup'), dd = $('pbf-sdd');
+  const showS = () => { const s = sup.value.trim().toLowerCase(); const L = pbSuppliers().filter((n) => !s || n.toLowerCase().includes(s)).slice(0, 20); dd.innerHTML = L.map((n) => `<button type="button" data-s="${esc(n)}" style="display:block;width:100%;text-align:left;background:none;padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:14px">${esc(n)}</button>`).join(''); dd.style.display = L.length ? 'block' : 'none'; dd.querySelectorAll('[data-s]').forEach((b) => b.onmousedown = (ev) => { ev.preventDefault(); B.sup = b.dataset.s; sup.value = B.sup; dd.style.display = 'none'; $('pbf-last').textContent = lastIn(B.sup); }); };
+  sup.onfocus = showS; sup.oninput = () => { B.sup = sup.value; showS(); }; sup.onblur = () => setTimeout(() => { dd.style.display = 'none'; }, 150);
+  $('pbf-add').onclick = () => pbOpenItem(-1);
+  $('pbf-scan').onclick = () => openCameraScanner('IMEI scan karo', false, (code) => { pbOpenItem(-1, [String(code).trim()]); });
+  $('pbf-round').onchange = (e) => { B.round = e.target.checked; pbRenderForm(); };
+  o.querySelectorAll('[data-ed]').forEach((b) => b.onclick = () => pbOpenItem(+b.dataset.ed));
+  o.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { B.items.splice(+b.dataset.del, 1); pbRenderForm(); });
+  $('pbf-sn').onclick = () => pbSave(true);
+  $('pbf-save').onclick = () => pbSave(false);
+}
+function pbSave(again) {
+  const B = PB.bill;
+  if (!B.sup.trim()) { showToast('Party Name daalo', 'error'); document.getElementById('pbf-sup').focus(); return; }
+  if (!B.items.length) { showToast('Kam se kam ek item jodo', 'error'); return; }
+  const t = pbBillTot(); const k = t.amt ? t.total / t.amt : 1;
+  let pcs = 0, skip = 0;
+  B.items.forEach((it) => {
+    const c = pbItemCalc(it); const p = state.products.find((x) => x.name.toLowerCase() === it.name.toLowerCase());
+    const r = purCommit(B.sup.trim(), B.bill.trim(), B.date, { productName: it.name, category: it.cat || (p && p.category) || state.categories[0] || 'Mobile', purchasePrice: Math.round(c.unit * k * 100) / 100, hsn: it.hsn || (p && p.hsn) || (it.imeis.length ? '8517' : ''), gst: Number(it.tax) || (p ? p.gst : 18) || 0, imeis: it.imeis.slice(), qty: it.imeis.length ? 0 : c.q, brand: (p && p.brand) || brandGuess(it.name) || '' });
+    pcs += r.added; skip += r.skipped;
+  });
+  saveState();
+  showToast(`Purchase save: ${B.items.length} item, ${pcs} piece stock mein` + (skip ? ` (${skip} IMEI pehle se stock mein the)` : ''));
+  if (again) { pbOpenForm(); } else { pbShow('pb-form', false); }
+  PB.f = 'all'; if (activeTab === 'purlist') pbRenderList();
+}
+function pbStockOf(p) { return p.trackQty === false || (state.imeiStock || []).some((x) => x.productName === p.name) ? (state.imeiStock || []).filter((x) => x.productName === p.name && x.status === 'In Stock').length : stkOf(p); }
+function pbLastCost(name) { const n = name.toLowerCase(); const x = (state.imeiStock || []).find((r) => String(r.productName).toLowerCase() === n && !r.noPur && r.purchasePrice); if (x) return x.purchasePrice; const p = state.products.find((r) => r.name.toLowerCase() === n); const e = p && (p.stockIn || []).slice().reverse().find((s) => s.c); return e ? e.c : (p ? p.purchasePrice || 0 : 0); }
+function pbOpenItem(i, preImeis) {
+  PB.editIdx = i;
+  PB.it = i > -1 ? JSON.parse(JSON.stringify(PB.bill.items[i])) : { name: '', qty: '', unit: 'Pcs', imeis: preImeis || [], rate: '', incl: false, discPct: '', discAmt: '', tax: 0, cat: '', isNew: false };
+  pbRenderItem(); pbShow('pb-item', true);
+  if (i < 0 && !preImeis) setTimeout(() => { const n = document.getElementById('pbi-name'); if (n) n.focus(); }, 60);
+}
+function pbRenderItem() {
+  const it = PB.it, o = pbOv('pb-item'), c = pbItemCalc(it);
+  const taxes = [0, 0.25, 3, 5, 12, 18, 28];
+  const prod = state.products.find((p) => p.name.toLowerCase() === String(it.name).trim().toLowerCase());
+  o.innerHTML = pbBar('Add Items to Purchase', 'item') + `<div style="flex:1;overflow-y:auto;padding:12px 14px 20px">
+<div style="background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;position:relative">${pbLbl('Item Name')}<input id="pbi-name" value="${esc(it.name)}" autocomplete="off" placeholder="Model ya item ka naam" style="${pbIn}"><div id="pbi-dd" style="display:none;position:absolute;left:12px;right:12px;z-index:6;background:#fff;border:1px solid #e2e8f0;border-radius:10px;max-height:300px;overflow-y:auto;box-shadow:0 8px 20px rgba(0,0,0,.15)"></div>
+${it.name && !prod ? `<div style="margin-top:8px">${pbLbl('Naya item: Category')}<select id="pbi-cat" style="${pbIn}">${state.categories.map((k) => `<option ${k === it.cat ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>` : ''}
+<div style="display:flex;gap:10px;margin-top:10px"><div style="flex:1">${pbLbl('Quantity')}<input id="pbi-qty" type="number" inputmode="decimal" value="${it.imeis.length ? it.imeis.length : esc(it.qty)}" ${it.imeis.length ? 'readonly' : ''} placeholder="Qty" style="${pbIn}${it.imeis.length ? ';background:#f1f5f9' : ''}"></div><div style="flex:1">${pbLbl('Unit')}<select id="pbi-unit" style="${pbIn}">${['Pcs', 'Nos', 'Box', 'Set'].map((u) => `<option ${u === it.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
+<button type="button" id="pbi-imei" style="width:100%;margin-top:10px;background:#dbeafe;color:#1d4ed8;border-radius:10px;padding:10px;font-size:13px;font-weight:600">Select IMEI No.${it.imeis.length ? ' (' + it.imeis.length + ' Selected)' : ''}</button>
+<div style="display:flex;gap:10px;margin-top:10px"><div style="flex:1">${pbLbl('Rate (Price/Unit)')}<input id="pbi-rate" type="number" inputmode="decimal" value="${esc(it.rate)}" placeholder="0.00" style="${pbIn}"></div><div style="flex:1">${pbLbl('&nbsp;')}<select id="pbi-incl" style="${pbIn}"><option value="0" ${!it.incl ? 'selected' : ''}>Without Tax</option><option value="1" ${it.incl ? 'selected' : ''}>With Tax</option></select></div></div></div>
+<div style="background:#fff;border-radius:12px;padding:12px">
+<div style="font-size:13px;font-weight:700;color:#334155;margin-bottom:8px">Totals &amp; Taxes</div>
+<div style="display:flex;justify-content:space-between;font-size:14px;padding:6px 0"><span>Subtotal <span style="font-size:11px;color:#94a3b8">(Rate x Qty)</span></span><span>${fmtINR(c.sub)}</span></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0"><span style="font-size:14px">Discount</span><div style="display:flex;gap:6px;align-items:center"><input id="pbi-dp" type="number" inputmode="decimal" value="${esc(it.discPct)}" placeholder="%" style="width:72px;padding:8px;border:1px solid #fbbf24;background:#fffbeb;border-radius:8px;font-size:14px;text-align:right"><span style="color:#d97706;font-weight:700">%</span><input id="pbi-da" type="number" inputmode="decimal" value="${esc(it.discAmt)}" placeholder="₹" style="width:96px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;text-align:right"></div></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0"><span style="font-size:14px">Tax %</span><div style="display:flex;gap:6px;align-items:center"><select id="pbi-tax" style="width:120px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff">${taxes.map((x) => `<option value="${x}" ${Number(it.tax) === x ? 'selected' : ''}>${x ? 'GST@' + x + '%' : 'None'}</option>`).join('')}</select><span style="width:96px;text-align:right;font-size:14px;color:#64748b">${fmtINR(c.tax)}</span></div></div>
+<div style="display:flex;justify-content:space-between;border-top:1px dashed #cbd5e1;margin-top:6px;padding-top:10px;font-size:16px;font-weight:800"><span>Total Amount:</span><span>${fmtINR(c.amt)}</span></div></div>
+</div><div style="display:flex;background:#fff;border-top:1px solid #e2e8f0"><button type="button" id="pbi-sn" style="flex:1;padding:16px;background:#fff;font-weight:600;color:#475569">Save &amp; New</button><button type="button" id="pbi-save" style="flex:1;padding:16px;background:#e11d48;color:#fff;font-weight:700">Save</button></div>`;
+  const $ = (id) => document.getElementById(id);
+  o.querySelector('[data-back]').onclick = () => pbShow('pb-item', false);
+  const nm = $('pbi-name'), dd = $('pbi-dd');
+  const showI = () => {
+    const s = nm.value.trim().toLowerCase();
+    const L = state.products.filter((p) => !p.inactive && (!s || p.name.toLowerCase().includes(s))).slice(0, 25);
+    dd.innerHTML = `<div style="display:flex;justify-content:space-between;padding:8px 12px;font-size:12px;background:#f8fafc"><span style="color:#475569">Showing Saved Items</span>${s ? `<button type="button" data-new="1" style="background:none;color:#2563eb;font-weight:700">Add New Item</button>` : ''}</div>` + L.map((p) => { const st = pbStockOf(p); return `<button type="button" data-p="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:none;padding:9px 12px;border-top:1px solid #f1f5f9"><div style="font-size:14px;font-weight:600;color:#0f172a">${esc(p.name)}</div><div style="display:flex;gap:16px;font-size:11px;color:#64748b;margin-top:2px"><span>Purchase Price: ${fmtINR(pbLastCost(p.name))}</span><span>In Stock: <b style="color:${st <= 0 ? '#e11d48' : '#059669'}">${st}</b></span></div></button>`; }).join('');
+    dd.style.display = 'block';
+    dd.querySelectorAll('[data-p]').forEach((b) => b.onmousedown = (ev) => { ev.preventDefault(); const p = state.products.find((x) => x.id === b.dataset.p); it.name = p.name; it.hsn = p.hsn; if (!it.rate) it.rate = pbLastCost(p.name) || ''; pbRenderItem(); });
+    const nb = dd.querySelector('[data-new]'); if (nb) nb.onmousedown = (ev) => { ev.preventDefault(); it.name = nm.value.trim(); it.cat = it.cat || state.categories[0] || ''; pbRenderItem(); };
+  };
+  nm.onfocus = showI; nm.oninput = () => { it.name = nm.value; showI(); }; nm.onblur = () => setTimeout(() => { if (!document.body.contains(nm)) return; if (dd.style.display !== 'none') { dd.style.display = 'none'; it.name = nm.value.trim(); pbRenderItem(); } }, 180);
+  const re = () => { const p = $('pbi-dp').value, a = $('pbi-da').value; Object.assign(it, { qty: $('pbi-qty').value, unit: $('pbi-unit').value, rate: $('pbi-rate').value, incl: $('pbi-incl').value === '1', tax: Number($('pbi-tax').value) }); it.discPct = p; it.discAmt = a; };
+  const upd = (which) => { re(); const q = it.imeis.length || Number(it.qty) || 0; const base = (it.incl && it.tax ? (Number(it.rate) || 0) / (1 + it.tax / 100) : Number(it.rate) || 0) * q; if (which === 'p') it.discAmt = it.discPct === '' ? '' : String(Math.round(base * Number(it.discPct) / 100 * 100) / 100); if (which === 'a') it.discPct = it.discAmt === '' || !base ? '' : String(Math.round(Number(it.discAmt) / base * 10000) / 100); const pos = document.activeElement && document.activeElement.id; pbRenderItem(); const f = pos && $(pos); if (f) { f.focus(); try { const v = f.value; f.setSelectionRange(v.length, v.length); } catch (e) {} } };
+  ['pbi-qty', 'pbi-rate'].forEach((id) => $(id).oninput = () => upd(''));
+  $('pbi-dp').oninput = () => upd('p'); $('pbi-da').oninput = () => upd('a');
+  ['pbi-unit', 'pbi-incl', 'pbi-tax'].forEach((id) => $(id).onchange = () => upd(''));
+  if ($('pbi-cat')) $('pbi-cat').onchange = (e) => { it.cat = e.target.value; };
+  $('pbi-imei').onclick = () => { re(); pbOpenImei(); };
+  const done = (again) => {
+    re(); it.name = String(it.name || '').trim();
+    if (!it.name) { showToast('Item Name daalo', 'error'); return; }
+    if (!(it.imeis.length || Number(it.qty) > 0)) { showToast('Quantity ya IMEI daalo', 'error'); return; }
+    if (!(Number(it.rate) > 0)) { showToast('Rate daalo', 'error'); return; }
+    if (!state.products.find((p) => p.name.toLowerCase() === it.name.toLowerCase()) && !it.cat) it.cat = state.categories[0] || '';
+    if (PB.editIdx > -1) PB.bill.items[PB.editIdx] = it; else PB.bill.items.push(it);
+    pbRenderForm();
+    if (again) pbOpenItem(-1); else pbShow('pb-item', false);
+  };
+  $('pbi-sn').onclick = () => done(true); $('pbi-save').onclick = () => done(false);
+}
+function pbOpenImei() { pbRenderImei(); pbShow('pb-imei', true); setTimeout(() => { const x = document.getElementById('pbm-in'); if (x) x.focus(); }, 60); }
+function pbRenderImei() {
+  const it = PB.it, o = pbOv('pb-imei');
+  const inStock = new Set((state.imeiStock || []).filter((x) => !x.noPur).map((x) => x.imei));
+  const others = new Set(); PB.bill.items.forEach((x, i) => { if (i !== PB.editIdx) x.imeis.forEach((m) => others.add(m)); });
+  o.innerHTML = pbBar('Select IMEI No.', 'imei').replace('</div></div>', `</div><button type="button" id="pbm-scan" style="background:none;font-size:22px;color:#2563eb">▥</button></div>`) + `<div style="flex:1;overflow-y:auto;padding:12px 14px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#475569;margin-bottom:6px"><span>Enter IMEI No.</span><span>${it.imeis.length} entered</span></div>
+<div style="display:flex;gap:8px;background:#fff;border-radius:12px;padding:8px"><input id="pbm-in" inputmode="numeric" placeholder="Enter/Scan IMEI No." style="${pbIn};flex:1"><button type="button" id="pbm-add" style="background:#2563eb;color:#fff;border-radius:10px;padding:0 18px;font-weight:700">Add</button></div>
+<div id="pbm-msg" style="font-size:12px;color:#e11d48;min-height:18px;margin:4px 2px"></div>
+<div style="background:#fff;border-radius:12px">${it.imeis.map((m, i) => `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #f1f5f9"><span style="font-family:monospace;font-size:14px">${i + 1}. ${esc(m)}${inStock.has(m) ? ' <span style="font-family:sans-serif;font-size:10px;color:#d97706">pehle se stock mein</span>' : ''}</span><button type="button" data-x="${i}" style="background:none;color:#e11d48;font-size:20px;padding:0 6px">×</button></div>`).join('') || '<div style="padding:16px;text-align:center;color:#94a3b8;font-size:13px">Abhi koi IMEI nahi. Type karo ya ▥ se scan karo.</div>'}</div>
+</div><button type="button" id="pbm-save" style="padding:16px;background:#2563eb;color:#fff;font-weight:700">Save</button>`;
+  const $ = (id) => document.getElementById(id);
+  const add = (v) => { v = String(v || '').replace(/\s+/g, ''); if (!v) return; if (it.imeis.includes(v) || others.has(v)) { $('pbm-msg').textContent = v + ' already list mein hai'; return; } if (!/^\d{14,17}$/.test(v) && !confirm(v + ' IMEI jaisa nahi lag raha (15 digit). Phir bhi jodein?')) return; it.imeis.push(v); pbRenderImei(); setTimeout(() => $('pbm-in') && $('pbm-in').focus(), 30); };
+  o.querySelector('[data-back]').onclick = () => { pbShow('pb-imei', false); pbRenderItem(); };
+  $('pbm-add').onclick = () => add($('pbm-in').value);
+  $('pbm-in').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); add($('pbm-in').value); } };
+  $('pbm-scan').onclick = () => openCameraScanner('IMEI scan karo', true, (code) => add(code));
+  o.querySelectorAll('[data-x]').forEach((b) => b.onclick = () => { it.imeis.splice(+b.dataset.x, 1); pbRenderImei(); });
+  $('pbm-save').onclick = () => { if (it.imeis.length) it.qty = String(it.imeis.length); pbShow('pb-imei', false); pbRenderItem(); };
+}
+function pbDetail(g) {
+  const o = pbOv('pb-det');
+  const M = {}; g.rows.forEach((r) => { const m = M[r.name] || (M[r.name] = { q: 0, amt: 0, rate: r.rate, imeis: [] }); m.q += r.q; m.amt += r.amt; if (r.imei) m.imeis.push(r.imei + (r.st === 'Sold' ? ' (Sold)' : '')); });
+  o.innerHTML = pbBar('Purchase Bill', 'det') + `<div style="flex:1;overflow-y:auto;padding:12px 14px 20px">
+<div style="background:#fff;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-size:17px;font-weight:700">${esc(g.name || 'Direct Purchase')}</div><div style="display:flex;justify-content:space-between;font-size:12px;color:#64748b;margin-top:4px"><span>Bill No.: ${esc(g.bill || '-')}</span><span>Date: ${esc(g.date)}</span></div></div>
+<div style="background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:10px">${Object.keys(M).map((n, i) => { const m = M[n]; return `<div style="border-bottom:1px solid #f1f5f9;padding:8px 2px"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;gap:8px"><span>${i + 1}. ${esc(n)}</span><span>${fmtINR(m.amt)}</span></div><div style="font-size:12px;color:#64748b">${m.q} Pcs x ${fmtINR(m.rate)}</div>${m.imeis.length ? `<div style="font-size:11px;color:#475569;font-family:monospace;word-break:break-all;margin-top:2px">${m.imeis.map(esc).join(', ')}</div>` : ''}</div>`; }).join('')}</div>
+<div style="background:#fff;border-radius:12px;padding:14px 12px;display:flex;justify-content:space-between"><span style="font-weight:700">Total (${g.pcs} pc)</span><span style="font-size:18px;font-weight:800">${fmtINR(g.amt)}</span></div>
+<div style="font-size:11px;color:#94a3b8;margin-top:8px">IMEI badalna ya hatana ho to IMEI Stock screen se karo.</div>
+</div><button type="button" id="pbd-share" style="padding:16px;background:#059669;color:#fff;font-weight:700">Share</button>`;
+  o.querySelector('[data-back]').onclick = () => pbShow('pb-det', false);
+  document.getElementById('pbd-share').onclick = () => { const txt = `Purchase: ${g.name}${g.bill ? ' (' + g.bill + ')' : ''}\nDate: ${g.date}\n` + Object.keys(M).map((n) => `${n}: ${M[n].q} x ${fmtINR(M[n].rate)} = ${fmtINR(M[n].amt)}${M[n].imeis.length ? '\nIMEI: ' + M[n].imeis.join(', ') : ''}`).join('\n') + `\nTotal: ${fmtINR(g.amt)}`; if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else { try { navigator.clipboard.writeText(txt); showToast('Copy ho gaya'); } catch (e) {} } };
+  pbShow('pb-det', true);
+}
+(function pbInit() {
+  pbPanel();
+  const osw = switchTab; switchTab = function (tab) { osw(tab); try { if (tab === 'purlist') { pbRenderList(); bnSync('menu'); } } catch (e) { console.error(e); } };
+  const ovm = vmRender; vmRender = function () {
+    const r = ovm.apply(this, arguments);
+    const old = document.querySelector('#vm-body [data-go="imei"]');
+    if (old && !document.querySelector('#vm-body [data-go="purlist"]')) {
+      const nb = old.cloneNode(true); nb.dataset.go = 'purlist'; nb.querySelector('span').textContent = 'Purchase Bills';
+      old.parentElement.insertBefore(nb, old); nb.onclick = () => switchTab('purlist');
+      old.querySelector('span').textContent = 'IMEI Stock / Purani Purchase Entry';
+      try { lucide.createIcons(); } catch (e) {}
+    }
+    return r;
+  };
+  window.addEventListener('popstate', () => {});
+})();
+
 })();
 </script>
 </body>
