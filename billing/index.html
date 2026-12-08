@@ -345,7 +345,7 @@ background: white !important; font-size: 11px !important;
 <button data-tab="invoices" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
 <i data-lucide="files" class="w-4 h-4"></i> Invoices
 </button>
-<button data-tab="products" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<button data-tab="products" style="display:none" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
 <i data-lucide="package" class="w-4 h-4"></i> Products
 </button>
 <button data-tab="stock" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
@@ -378,7 +378,7 @@ background: white !important; font-size: 11px !important;
 <button data-tab="invoices" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
 <i data-lucide="files" class="w-4 h-4"></i> Invoices
 </button>
-<button data-tab="products" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<button data-tab="products" style="display:none" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
 <i data-lucide="package" class="w-4 h-4"></i> Products
 </button>
 <button data-tab="stock" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
@@ -842,6 +842,7 @@ class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono foc
 <div id="vs-chips" class="flex gap-2 overflow-x-auto pb-1 text-xs"></div>
 <div id="vs-list" class="space-y-2"></div>
 <button type="button" id="vs-more" class="w-full py-2 text-sm font-semibold text-indigo-600 hidden">Aur dikhao</button>
+<div style="height:64px"></div><button type="button" id="vs-add" style="position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:40" class="px-5 py-3 rounded-full bg-rose-600 text-white text-sm font-bold shadow-lg">+ Add New Item</button>
 </section>
 <!-- TAB 3C: SALE RETURN & PURCHASE RETURN -->
 <section id="tab-returns" class="tab-panel hidden space-y-6">
@@ -4690,6 +4691,8 @@ function vsRows() { const F = vsFilter(vsData()); return F.map((r) => [r.name, r
 (function vsInit() {
   document.querySelectorAll('.vs-tab').forEach((b) => b.addEventListener('click', () => { VS.view = b.dataset.sv; VS.lim = 40; vsRender(); }));
   document.getElementById('vs-q').addEventListener('input', () => { VS.lim = 40; vsRender(); });
+  document.getElementById('vs-add').addEventListener('click', () => openProductModal());
+  const orp = renderProducts; renderProducts = function () { const r = orp.apply(this, arguments); try { if (activeTab === 'stock') vsRender(); } catch (e) {} return r; };
   document.getElementById('vs-more').addEventListener('click', () => { VS.lim += 60; vsRender(); });
   document.querySelectorAll('.nav-btn[data-tab="stock"]').forEach((b) => b.addEventListener('click', () => setTimeout(vsRender, 0)));
   const H = ['Item', 'Category', 'Sale Price', 'Purchase Price', 'Stock Qty', 'Stock Value'];
