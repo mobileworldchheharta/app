@@ -1,7 +1,7 @@
 // Mobile World App — service worker
 // Same-origin page files: network first (taaki updates turant milein),
 // network na mile to cache se. Bahari calls (loyalty API aadi) hamesha network se.
-const CACHE = 'mw-app-v1';
+const CACHE = 'mw-app-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return; // API / bahari link: seedha network
   e.respondWith(
-    fetch(e.request).then(function (r) {
+    fetch(e.request, { cache: 'no-cache' }).then(function (r) {
       var copy = r.clone();
       caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
       return r;
