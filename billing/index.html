@@ -4915,10 +4915,10 @@ const LY_CARD = 'background:#fff;border-radius:10px;padding:10px 12px;margin:8px
 const LY_G3 = 'display:grid;grid-template-columns:1fr 1fr 1fr;font-size:12px;color:#64748b;margin-top:6px';
 async function lyRender() {
   const p = lyPanel(); LYD = null;
-  if (!loyPin()) { p.innerHTML = lyHead('Loyalty Points', "window.lyBack()") + '<div style="padding:16px;color:#64748b">Loyalty PIN Settings mein daalo, phir list dikhegi.</div>'; return; }
-  p.innerHTML = lyHead('Loyalty Points', "window.lyBack()") + '<div style="padding:16px;color:#64748b">Customers load ho rahe hain...</div>';
+  if (!loyPin()) { p.innerHTML = lyHead('Loyalty Points', "window.lyBack()", 1) + '<div style="padding:16px;color:#64748b">Loyalty PIN Settings mein daalo, phir list dikhegi.</div>'; return; }
+  p.innerHTML = lyHead('Loyalty Points', "window.lyBack()", 1) + '<div style="padding:16px;color:#64748b">Customers load ho rahe hain...</div>';
   try { const r = await loyCall({ action: 'broadcast' }); if (!r.ok) throw new Error(r.error || 'Error'); LY = (r.list || []).sort((a, b) => b.balance - a.balance); lyList(); }
-  catch (e) { p.innerHTML = lyHead('Loyalty Points', "window.lyBack()") + `<div style="padding:16px;color:#e11d48">${loyEsc(e.message || 'Network problem')}</div>`; }
+  catch (e) { p.innerHTML = lyHead('Loyalty Points', "window.lyBack()", 1) + `<div style="padding:16px;color:#e11d48">${loyEsc(e.message || 'Network problem')}</div>`; }
 }
 function lyList() {
   const p = lyPanel(), q = ((document.getElementById('ly-q') || {}).value || '').trim().toLowerCase();
