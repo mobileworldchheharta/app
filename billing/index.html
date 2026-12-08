@@ -348,6 +348,9 @@ background: white !important; font-size: 11px !important;
 <button data-tab="products" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
 <i data-lucide="package" class="w-4 h-4"></i> Products
 </button>
+<button data-tab="stock" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+<i data-lucide="boxes" class="w-4 h-4"></i> Stock
+</button>
 <button data-tab="imei" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
 <i data-lucide="shopping-bag" class="w-4 h-4"></i> Purchase
 </button>
@@ -377,6 +380,9 @@ background: white !important; font-size: 11px !important;
 </button>
 <button data-tab="products" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
 <i data-lucide="package" class="w-4 h-4"></i> Products
+</button>
+<button data-tab="stock" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+<i data-lucide="boxes" class="w-4 h-4"></i> Stock
 </button>
 <button data-tab="imei" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
 <i data-lucide="shopping-bag" class="w-4 h-4"></i> Purchase
@@ -828,6 +834,14 @@ class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono foc
 </table>
 </div>
 </div>
+</section>
+<section id="tab-stock" class="tab-panel hidden space-y-3 max-w-3xl mx-auto">
+<div class="flex gap-2"><button type="button" data-sv="items" class="vs-tab flex-1 py-2 rounded-full text-sm font-semibold border">Items</button><button type="button" data-sv="sum" class="vs-tab flex-1 py-2 rounded-full text-sm font-semibold border">Stock Summary</button></div>
+<div id="vs-head"></div>
+<div class="flex gap-2 items-center"><div class="relative flex-1"><input id="vs-q" placeholder="Item ya brand search karo" class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" /></div><button type="button" id="vs-pdf" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">PDF</button><button type="button" id="vs-xls" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">XLS</button></div>
+<div id="vs-chips" class="flex gap-2 overflow-x-auto pb-1 text-xs"></div>
+<div id="vs-list" class="space-y-2"></div>
+<button type="button" id="vs-more" class="w-full py-2 text-sm font-semibold text-indigo-600 hidden">Aur dikhao</button>
 </section>
 <!-- TAB 3C: SALE RETURN & PURCHASE RETURN -->
 <section id="tab-returns" class="tab-panel hidden space-y-6">
@@ -4627,6 +4641,70 @@ brandRenderSummary = function () {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Brand_Report_' + todayStr() + '.csv'; a.click();
   });
 };
+
+// ---------------- VYAPAR-STYLE STOCK (Items + Stock Summary) ----------------
+const VS = { view: 'sum', cat: 'All', stk: 'All', lim: 40 };
+function vsData() {
+  const m = {};
+  state.products.forEach((p) => {
+    const k = stkKey(p.name); if (!k) return;
+    const last = (p.stockIn || []).filter((e) => e.c).slice(-1)[0];
+    m[k] = { name: p.name, cat: (p.category || '').trim() || brandOfProd(p), brand: brandOfProd(p), sale: Number(p.price) || 0, cost: last ? Number(last.c) : 0, q: stkTracked(p) ? stkOf(p) : 0, imei: false, val: 0 };
+  });
+  state.imeiStock.forEach((x) => {
+    const k = stkKey(x.productName); if (!k) return;
+    const r = m[k] || (m[k] = { name: x.productName, cat: brandOfImei(x), brand: brandOfImei(x), sale: 0, cost: 0, q: 0, val: 0 });
+    if (!r.imei) { r.imei = true; r.q = 0; r.val = 0; }
+    if (x.status === 'In Stock') { r.q++; r.val += Number(x.purchasePrice) || 0; if (!r.cost) r.cost = Number(x.purchasePrice) || 0; }
+  });
+  return Object.values(m).map((r) => { if (!r.imei) r.val = Math.max(r.q, 0) * r.cost; else if (r.q) r.cost = r.val / r.q; return r; }).sort((a, b) => a.name.localeCompare(b.name));
+}
+function vsFilter(L) {
+  const q = (document.getElementById('vs-q').value || '').trim().toLowerCase();
+  return L.filter((r) => (VS.cat === 'All' || r.cat === VS.cat) && (VS.stk === 'All' || (VS.stk === 'In' ? r.q > 0 : VS.stk === 'Low' ? r.q <= 0 : r.q < 0)) && (!q || r.name.toLowerCase().includes(q) || r.brand.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q)));
+}
+const vsQty = (q) => (Math.round(q * 100) / 100).toFixed(1);
+function vsRender() {
+  const L = vsData(); const F = vsFilter(L);
+  document.querySelectorAll('.vs-tab').forEach((b) => { const on = b.dataset.sv === VS.view; b.className = 'vs-tab flex-1 py-2 rounded-full text-sm font-semibold border ' + (on ? 'bg-rose-50 border-rose-400 text-rose-600' : 'bg-white border-slate-300 text-slate-600'); });
+  const low = L.filter((r) => r.q <= 0).length, val = L.reduce((s, r) => s + (r.q > 0 ? r.val : 0), 0);
+  document.getElementById('vs-head').innerHTML = VS.view === 'sum'
+    ? `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="bg-white border border-slate-200 rounded-xl p-3"><div class="text-[11px] text-slate-500">No. of Items</div><div class="text-lg font-bold">${L.length}</div></div><button type="button" id="vs-low" class="text-left bg-white border ${VS.stk === 'Low' ? 'border-rose-400' : 'border-slate-200'} rounded-xl p-3"><div class="text-[11px] text-slate-500">Low Stock Items</div><div class="text-lg font-bold text-rose-600">${low}</div></button><div class="bg-white border border-slate-200 rounded-xl p-3"><div class="text-[11px] text-slate-500">Stock Value</div><div class="text-sm font-bold text-emerald-700" style="word-break:break-all">${fmtINR(val)}</div></div></div>`
+    : `<div class="text-xs text-slate-500">${F.length} items</div>`;
+  const lb = document.getElementById('vs-low'); if (lb) lb.onclick = () => { VS.stk = VS.stk === 'Low' ? 'All' : 'Low'; VS.lim = 40; vsRender(); };
+  const cats = ['All'].concat([...new Set(L.map((r) => r.cat))].sort());
+  const chip = (t, on, a) => `<button type="button" ${a} class="shrink-0 px-3 py-1.5 rounded-full border ${on ? 'bg-indigo-50 border-indigo-400 text-indigo-700 font-semibold' : 'bg-white border-slate-300 text-slate-600'}">${esc(t)}</button>`;
+  document.getElementById('vs-chips').innerHTML = [['All', 'Stock - All'], ['In', 'In Stock'], ['Low', 'Low / Zero'], ['Neg', 'Minus Stock']].map(([k, t]) => chip(t, VS.stk === k, `data-stk="${k}"`)).join('') + '<span class="shrink-0 w-px bg-slate-300 mx-1"></span>' + cats.map((c) => chip(c === 'All' ? 'Category - All' : c, VS.cat === c, `data-cat="${esc(c)}"`)).join('');
+  document.querySelectorAll('#vs-chips [data-stk]').forEach((b) => b.onclick = () => { VS.stk = b.dataset.stk; VS.lim = 40; vsRender(); });
+  document.querySelectorAll('#vs-chips [data-cat]').forEach((b) => b.onclick = () => { VS.cat = b.dataset.cat; VS.lim = 40; vsRender(); });
+  const S = F.slice(0, VS.lim);
+  const tag = (r) => `<span class="shrink-0 text-[10px] font-semibold tracking-wide uppercase bg-slate-100 text-slate-500 rounded px-2 py-0.5">${esc(r.cat)}</span>`;
+  const qc = (q) => q > 0 ? 'text-emerald-600' : q < 0 ? 'text-rose-600' : 'text-slate-400';
+  document.getElementById('vs-list').innerHTML = S.length ? S.map((r) => VS.view === 'sum'
+    ? `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-900">${esc(r.name)}</div>${tag(r)}</div><div class="text-xs text-slate-600 mt-1">Stock Value: <b>${fmtINR(r.q > 0 ? r.val : 0)}</b> <span class="mx-1">·</span> Stock Qty: <b class="${qc(r.q)}">${vsQty(r.q)}</b>${r.imei ? ' <span class="text-indigo-500">· IMEI</span>' : ''}</div></div>`
+    : `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="flex items-start justify-between gap-2"><div class="font-semibold text-slate-900">${esc(r.name)}</div>${tag(r)}</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px"><div><div class="text-[11px] text-slate-500">Sale Price</div><div class="text-sm font-semibold">${fmtINR(r.sale)}</div></div><div><div class="text-[11px] text-slate-500">Purchase Price</div><div class="text-sm font-semibold">${fmtINR(r.cost)}</div></div><div><div class="text-[11px] text-slate-500">In Stock</div><div class="text-sm font-bold ${qc(r.q)}">${vsQty(r.q)}</div></div></div></div>`).join('')
+    : '<div class="text-center text-sm text-slate-500 py-8">Koi item nahi mila</div>';
+  document.getElementById('vs-more').classList.toggle('hidden', F.length <= VS.lim);
+}
+function vsRows() { const F = vsFilter(vsData()); return F.map((r) => [r.name, r.cat, r.sale, Math.round(r.cost * 100) / 100, r.q, Math.round(r.q > 0 ? r.val : 0)]); }
+(function vsInit() {
+  document.querySelectorAll('.vs-tab').forEach((b) => b.addEventListener('click', () => { VS.view = b.dataset.sv; VS.lim = 40; vsRender(); }));
+  document.getElementById('vs-q').addEventListener('input', () => { VS.lim = 40; vsRender(); });
+  document.getElementById('vs-more').addEventListener('click', () => { VS.lim += 60; vsRender(); });
+  document.querySelectorAll('.nav-btn[data-tab="stock"]').forEach((b) => b.addEventListener('click', () => setTimeout(vsRender, 0)));
+  const H = ['Item', 'Category', 'Sale Price', 'Purchase Price', 'Stock Qty', 'Stock Value'];
+  document.getElementById('vs-xls').addEventListener('click', () => {
+    const R = vsRows(); const tot = R.reduce((s, r) => s + r[5], 0);
+    const csv = '\ufeff' + [H].concat(R).concat([['TOTAL', '', '', '', R.reduce((s, r) => s + r[4], 0), tot]]).map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Stock_Summary_' + todayStr() + '.csv'; a.click();
+  });
+  document.getElementById('vs-pdf').addEventListener('click', () => {
+    const R = vsRows(); const tot = R.reduce((s, r) => s + r[5], 0);
+    const w = window.open('', '_blank'); if (!w) return;
+    w.document.write(`<html><head><title>Stock Summary ${todayStr()}</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3px 5px}td.n{text-align:right}</style></head><body><h3>Mobile World - Stock Summary (${todayStr()})</h3><table><tr>${H.map((h) => `<th>${h}</th>`).join('')}</tr>${R.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td></tr>`).join('')}<tr><th colspan="4">TOTAL</th><th>${R.reduce((s, r) => s + r[4], 0)}</th><th>${fmtINR(tot)}</th></tr></table><script>setTimeout(()=>print(),300)<\/script></body></html>`);
+    w.document.close();
+  });
+})();
 })();
 </script>
 </body>
