@@ -4140,7 +4140,7 @@ function waGreeting(inv) {
   const t = calcInvoiceTotals(inv), s = state.settings;
   const nm = String(inv.customer.name || '').trim().split(' ')[0];
   const items = t.items.map((it) => it.name).filter(Boolean).join(', ');
-  return `Namaste ${nm ? nm + ' ji' : ''} 🙏\n\n*${s.bizName || 'Mobile World'}* se shopping karne ke liye dil se dhanyavaad!${items ? '\nAapka naya ' + items + ' mubarak ho 🎉' : ''}\n\n🧾 Bill: *${inv.number}* (${inv.date})\n💰 Total: *${fmtINR(t.grandTotal)}*\n${loyMsgLine(inv)}\n\nBill ki PDF saath mein hai. Koi bhi zarurat ho to yaad kijiye.\n${s.phone ? '📞 ' + s.phone : ''}`.replace(/\n{3,}/g, '\n\n').trim();
+  return `Namaste ${nm ? nm + ' ji' : ''} 🙏\n\n*${s.bizName || 'Mobile World'}* se shopping karne ke liye dil se dhanyavaad!${items ? '\nAapka naya ' + items + ' mubarak ho 🎉' : ''}\n\n🧾 Bill: *${inv.number}* (${inv.date})\n💰 Total: *${fmtINR(t.grandTotal)}*\n${loyMsgLine(inv)}\n\nBill ki PDF saath mein hai. Koi bhi zarurat ho to yaad kijiye.\n\n📱 Mobile World App download karein (naye offers aur aapke points):\nhttps://mobileworldchheharta.github.io/app/\n${s.phone ? '📞 ' + s.phone : ''}`.replace(/\n{3,}/g, '\n\n').trim();
 }
 async function waMakePdf(inv) {
   await waLibs();
