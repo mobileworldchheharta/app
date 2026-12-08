@@ -4502,7 +4502,6 @@ function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; retur
   showCat();
 })();
 
-})();
 // ---------------- VYAPAR IMEI STOCK IMPORT (auto once + button, 2026-12-08) ----------------
 async function vyImport(auto) {
   let data;
@@ -4628,6 +4627,7 @@ brandRenderSummary = function () {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Brand_Report_' + todayStr() + '.csv'; a.click();
   });
 };
+})();
 </script>
 </body>
 </html>
