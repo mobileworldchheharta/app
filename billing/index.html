@@ -4965,14 +4965,14 @@ function vxHist(k) {
   const H = []; const p = vxProd(k);
   if (p) (p.stockIn || []).forEach((e) => {
     const q = Number(e.q) || 0;
-    const lab = e.t === 'open' ? 'Opening stock' : e.t === 'in' ? 'Purchase' + (e.sup ? ' · ' + e.sup : '') : e.t === 'set' ? 'Ginti sahi ki' : (q >= 0 ? 'Add Stock' : 'Reduce Stock') + (e.why ? ' · ' + e.why : '');
+    const lab = e.t === 'open' ? 'Opening stock' : e.t === 'in' ? 'Purchase' + ((e.s || e.sup) ? ' · ' + (e.s || e.sup) : '') : e.t === 'set' ? 'Ginti sahi ki' : (q >= 0 ? 'Add Stock' : 'Reduce Stock') + (e.why ? ' · ' + e.why : '');
     H.push({ d: e.d || '', lab, sub: e.note || e.bn || '', q, amt: Math.abs(q) * (Number(e.c) || 0) });
   });
   const G = {};
   state.imeiStock.forEach((x) => { if (stkKey(x.productName) !== k) return; const g = (x.purchaseDate || '') + '|' + (x.supplier || ''); (G[g] = G[g] || { d: x.purchaseDate || '', sup: x.supplier || '', q: 0, amt: 0 }); G[g].q++; G[g].amt += Number(x.purchasePrice) || 0; });
   Object.values(G).forEach((g) => H.push({ d: g.d, lab: g.sup === 'Vyapar Opening Stock' ? 'Vyapar Opening' : 'Purchase' + (g.sup ? ' · ' + g.sup : ''), sub: 'IMEI', q: g.q, amt: g.amt }));
   (state.invoices || []).forEach((inv) => (inv.items || []).forEach((it) => { if (stkKey(it.name) !== k) return; const q = Number(it.qty) || 1; H.push({ d: inv.date || '', lab: 'Sale · ' + (inv.number || ''), sub: (inv.customer || {}).name || '', q: -q, amt: q * (Number(it.rate) || 0) }); }));
-  (state.returns || []).forEach((r) => { if (stkKey(r.model) !== k) return; const q = Number(r.qty) || 1; const s = r.type === 'sale'; H.push({ d: r.date || '', lab: (s ? 'Sale Return · ' : 'Purchase Return · ') + (r.noteNumber || ''), sub: r.party || r.customerName || '', q: s ? q : -q, amt: Number(r.amount || r.refund || r.value) || 0 }); });
+  (state.returns || []).forEach((r) => { if (stkKey(r.model) !== k) return; const q = Number(r.qty) || 1; const s = r.type === 'sale_return'; H.push({ d: r.date || '', lab: (s ? 'Sale Return · ' : 'Purchase Return · ') + (r.noteNumber || ''), sub: r.party || r.customerName || '', q: s ? q : -q, amt: Number(r.amount || r.refund || r.value) || 0 }); });
   return H.sort((a, b) => String(b.d).localeCompare(String(a.d)));
 }
 function vxDetail(k) {
@@ -5203,6 +5203,310 @@ function vxMore() {
   try { lucide.createIcons(); } catch (e) {}
 })();
 window.vxDetail = vxDetail; window.vxPdfBlob = vxPdfBlob; window.vxShareText = vxShareText;
+
+// ---------------- REPORTS (Vyapar style, 2026-12-08) ----------------
+const RP = { view: 'list', per: 'month', from: '', to: '', lim: 60, sType: 'all', pType: 'all', aType: 'all', party: '', item: '', q: '', open: {}, sold: false, name: '', cols: {} };
+const RP_LIST = [
+  ['sale', 'Sale Report', 'Transaction'], ['purchase', 'Purchase Report', 'Transaction'], ['alltx', 'All Transactions', 'Transaction'], ['billprofit', 'Bill Wise Profit', 'Transaction'], ['pnl', 'Profit & Loss', 'Transaction'],
+  ['stocksum', 'Stock Summary Report', 'Item / Stock'], ['itemdetail', 'Item Detail Report', 'Item / Stock'], ['stockdetail', 'Stock Detail Report', 'Item / Stock'], ['serial', 'Item Serial Report', 'Item / Stock']
+];
+const rpTitle = (id) => (RP_LIST.find((x) => x[0] === id) || [])[1] || 'Reports';
+function rpFav() { try { const f = JSON.parse(localStorage.getItem('mw_rep_fav') || 'null'); if (Array.isArray(f)) return f; } catch (e) {} return ['sale', 'purchase', 'pnl', 'stocksum', 'itemdetail', 'stockdetail', 'serial']; }
+function rpIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function rpRange(per) {
+  const n = new Date(); const y = n.getFullYear(), m = n.getMonth();
+  if (per === 'today') return [rpIso(n), rpIso(n)];
+  if (per === 'week') { const s = new Date(n); s.setDate(n.getDate() - ((n.getDay() + 6) % 7)); return [rpIso(s), rpIso(n)]; }
+  if (per === 'month') return [rpIso(new Date(y, m, 1)), rpIso(new Date(y, m + 1, 0))];
+  if (per === 'lmonth') return [rpIso(new Date(y, m - 1, 1)), rpIso(new Date(y, m, 0))];
+  if (per === 'fy') { const fy = m >= 3 ? y : y - 1; return [fy + '-04-01', (fy + 1) + '-03-31']; }
+  if (per === 'all') return ['2000-01-01', '2099-12-31'];
+  return [RP.from, RP.to];
+}
+function rpIn(d) { const s = String(d || '').slice(0, 10); return s >= RP.from && s <= RP.to; }
+const rpD = (d) => { const s = String(d || ''); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : s; };
+const rpN = (n) => Math.round((Number(n) || 0) * 100) / 100;
+function rpCostMap() { const m = {}; vsData().forEach((r) => { m[stkKey(r.name)] = r.cost || 0; }); return m; }
+function rpImeiMap() { const m = {}; state.imeiStock.forEach((x) => { m[String(x.imei)] = x; }); return m; }
+function rpLineCost(it, CM, IM) { const q = Number(it.qty) || 0; const im = String(it.imei || '').trim(); if (im && IM[im]) return Number(IM[im].purchasePrice) || 0; return q * (CM[stkKey(it.name)] || 0); }
+function rpBills() { return (state.invoices || []).filter((inv) => rpIn(inv.date)); }
+function rpPurchases() {
+  const G = {};
+  state.imeiStock.forEach((x) => { if (x.supplier === 'Vyapar Opening Stock') return; const k = (x.purchaseDate || '') + '|' + (x.supplier || ''); const g = G[k] || (G[k] = { d: x.purchaseDate || '', sup: x.supplier || 'Supplier', q: 0, amt: 0, items: {} }); g.q++; g.amt += Number(x.purchasePrice) || 0; const it = g.items[x.productName] || (g.items[x.productName] = { q: 0, im: [] }); it.q++; it.im.push(x.imei); });
+  state.products.forEach((p) => (p.stockIn || []).forEach((e) => { if (e.t !== 'in') return; const sup = e.s || e.sup || 'Supplier'; const k = (e.d || '') + '|' + sup; const g = G[k] || (G[k] = { d: e.d || '', sup, q: 0, amt: 0, items: {} }); const q = Number(e.q) || 0; g.q += q; g.amt += q * (Number(e.c) || 0); const it = g.items[p.name] || (g.items[p.name] = { q: 0, im: [] }); it.q += q; }));
+  return Object.values(G).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+}
+function rpPanel() { let p = document.getElementById('tab-reports'); if (!p) { p = document.createElement('section'); p.id = 'tab-reports'; p.className = 'tab-panel hidden space-y-3 max-w-3xl mx-auto'; const ref = document.getElementById('tab-menu'); ref.parentNode.insertBefore(p, ref); } return p; }
+function rpOpen(id) { RP.view = id; RP.lim = 60; RP.q = ''; RP.party = ''; if (id === 'stocksum') { switchTab('stock'); return; } switchTab('reports'); }
+function rpHead(title) {
+  const ex = RP.view !== 'list';
+  return `<div style="display:flex;align-items:center;gap:10px;padding:10px 2px"><button type="button" id="rp-back" style="font-size:22px;background:none;border:0">←</button><b style="font-size:19px;flex:1">${esc(title)}</b>${ex ? '<button type="button" id="rp-pdf" class="px-2.5 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-600 text-xs font-bold">PDF</button><button type="button" id="rp-xls" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 text-xs font-bold">XLS</button>' : ''}</div>`;
+}
+function rpPerBar() {
+  const O = [['today', 'Today'], ['week', 'This Week'], ['month', 'This Month'], ['lmonth', 'Last Month'], ['fy', 'This Year (FY)'], ['all', 'Sab'], ['custom', 'Custom']];
+  return `<div class="bg-white border border-slate-200 rounded-xl p-2" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="rp-per" class="px-2 py-1.5 rounded-lg border border-slate-300 text-sm">${O.map(([v, t]) => `<option value="${v}" ${RP.per === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${RP.per === 'all' ? '<span class="text-xs text-slate-500">Shuru se aaj tak</span><input type="hidden" id="rp-from"><input type="hidden" id="rp-to">' : `<input type="date" id="rp-from" value="${RP.from}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs"><span class="text-xs text-slate-500">TO</span><input type="date" id="rp-to" value="${RP.to}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs">`}</div>`;
+}
+function rpChips(id, cur, L) { return `<div style="display:flex;gap:6px;overflow-x:auto;padding:2px 0">${L.map(([v, t]) => `<button type="button" data-${id}="${v}" class="px-3 py-1 rounded-full border text-xs font-semibold whitespace-nowrap ${cur === v ? 'bg-indigo-50 border-indigo-400 text-indigo-600' : 'bg-white border-slate-300 text-slate-600'}">${t}</button>`).join('')}</div>`; }
+function rpKpi(L) { return `<div style="display:grid;grid-template-columns:repeat(${L.length},minmax(0,1fr));gap:8px">${L.map(([l, v, c]) => `<div class="bg-white border border-slate-200 rounded-xl p-2.5"><div class="text-[11px] text-slate-500">${l}</div><div class="text-sm font-bold ${c || 'text-slate-900'}" style="word-break:break-all">${v}</div></div>`).join('')}</div>`; }
+function rpCard(name, tag, d, a, aL, b, bL, bc, attr) { return `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm" ${attr || ''}><div style="display:flex;justify-content:space-between;gap:8px"><div class="font-semibold text-slate-900 truncate">${esc(name)}</div><div class="text-[10px] text-slate-500 text-right whitespace-nowrap">${esc(tag)}<br>${rpD(d)}</div></div><div style="display:flex;gap:28px;margin-top:6px"><div><div class="text-[11px] text-slate-500">${aL}</div><div class="text-sm font-semibold">${a}</div></div>${bL ? `<div><div class="text-[11px] text-slate-500">${bL}</div><div class="text-sm font-semibold ${bc || ''}">${b}</div></div>` : ''}</div></div>`; }
+function rpMore(n) { return n > RP.lim ? '<button type="button" id="rp-more" class="w-full py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">Aur dikhao (' + (n - RP.lim) + ')</button>' : ''; }
+function rpSearch(ph) { return `<input id="rp-q" value="${esc(RP.q)}" placeholder="${ph}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">`; }
+
+// ---- data per report
+function rpSaleData() {
+  const L = [];
+  if (RP.sType !== 'cn') rpBills().forEach((inv) => { const t = calcInvoiceTotals(inv); L.push({ k: 'sale', inv, t, d: inv.date, name: (inv.customer || {}).name || 'Cash Sale', no: inv.number || '', amt: t.grandTotal, bal: t.balance }); });
+  if (RP.sType !== 'sale') (state.returns || []).forEach((r) => { if (r.type === 'sale_return' && rpIn(r.date)) L.push({ k: 'cn', r, d: r.date, name: r.party || 'Customer', no: r.noteNumber || '', amt: -(Number(r.amount) || 0), bal: 0 }); });
+  const q = RP.party.toLowerCase();
+  return L.filter((x) => !q || String(x.name).toLowerCase().includes(q) || String(x.no).toLowerCase().includes(q) || String(((x.inv || {}).customer || {}).phone || '').includes(q)).sort((a, b) => String(b.d).localeCompare(String(a.d)) || String(b.no).localeCompare(String(a.no)));
+}
+function rpPurData() {
+  const L = [];
+  if (RP.pType !== 'dn') rpPurchases().forEach((g) => { if (rpIn(g.d)) L.push({ k: 'pur', g, d: g.d, name: g.sup, no: g.q + ' pc', amt: g.amt }); });
+  if (RP.pType !== 'pur') (state.returns || []).forEach((r) => { if (r.type !== 'sale_return' && rpIn(r.date)) L.push({ k: 'dn', r, d: r.date, name: r.party || 'Supplier', no: r.noteNumber || '', amt: -(Number(r.amount) || 0) }); });
+  const q = RP.party.toLowerCase();
+  return L.filter((x) => !q || String(x.name).toLowerCase().includes(q)).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+}
+function rpAllData() {
+  const S = RP.sType, P = RP.pType, P2 = RP.party; RP.sType = 'all'; RP.pType = 'all'; RP.party = RP.q;
+  let L = rpSaleData().concat(rpPurData()); RP.sType = S; RP.pType = P; RP.party = P2;
+  if (RP.aType !== 'all') L = L.filter((x) => x.k === RP.aType);
+  return L.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+}
+function rpBillProfit() {
+  const CM = rpCostMap(), IM = rpImeiMap();
+  return rpBills().map((inv) => { const t = calcInvoiceTotals(inv); const cost = (inv.items || []).reduce((s, it) => s + rpLineCost(it, CM, IM), 0); const sale = t.grandTotal - (t.loy || 0); return { inv, d: inv.date, no: inv.number || '', name: (inv.customer || {}).name || 'Cash Sale', sale, cost, p: sale - cost }; }).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+}
+function rpPnl() {
+  const B = rpBillProfit(); const sale = B.reduce((s, x) => s + x.sale, 0), cost = B.reduce((s, x) => s + x.cost, 0);
+  let gst = 0, disc = 0; rpBills().forEach((inv) => { const t = calcInvoiceTotals(inv); gst += t.totalTax; disc += t.totalDiscount; });
+  let sr = 0, srCost = 0, pr = 0; const IM = rpImeiMap(), CM = rpCostMap();
+  (state.returns || []).forEach((r) => { if (!rpIn(r.date)) return; const a = Number(r.amount) || 0; if (r.type === 'sale_return') { sr += a; const im = String(r.imei || '').trim(); srCost += im && IM[im] ? Number(IM[im].purchasePrice) || 0 : (Number(r.qty) || 1) * (CM[stkKey(r.model)] || 0); } else pr += a; });
+  const pur = rpPurchases().filter((g) => rpIn(g.d)).reduce((s, g) => s + g.amt, 0);
+  return { bills: B.length, sale, cost, sr, srCost, pr, pur, gst, disc, gross: (sale - sr) - (cost - srCost) };
+}
+function rpMoves() {
+  const M = {}; const add = (k, d, q, kind) => { if (!k) return; (M[k] = M[k] || []).push({ d: String(d || '').slice(0, 10), q, kind }); };
+  state.products.forEach((p) => (p.stockIn || []).forEach((e) => { const q = Number(e.q) || 0; add(stkKey(p.name), e.d, q, e.t === 'open' ? 'open' : e.t === 'in' ? 'pur' : e.t === 'set' ? 'adj' : 'adj'); }));
+  state.imeiStock.forEach((x) => add(stkKey(x.productName), x.purchaseDate, 1, x.supplier === 'Vyapar Opening Stock' ? 'open' : 'pur'));
+  (state.invoices || []).forEach((inv) => (inv.items || []).forEach((it) => add(stkKey(it.name), inv.date, -(Number(it.qty) || 1), 'sale')));
+  (state.returns || []).forEach((r) => { const q = Number(r.qty) || 1; add(stkKey(r.model), r.date, r.type === 'sale_return' ? q : -q, r.type === 'sale_return' ? 'sr' : 'pr'); });
+  return M;
+}
+function rpStockDetail() {
+  const M = rpMoves(); const q = RP.q.toLowerCase();
+  return vsData().filter((r) => !r.off && (!q || r.name.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q))).map((r) => {
+    const mv = M[stkKey(r.name)] || []; let after = 0, inn = 0, out = 0, sale = 0, pur = 0;
+    mv.forEach((m) => { if (m.d > RP.to) after += m.q; else if (m.d >= RP.from) { if (m.q >= 0) inn += m.q; else out -= m.q; if (m.kind === 'sale') sale -= m.q; if (m.kind === 'pur') pur += m.q; } });
+    const close = r.q - after; return { r, open: close - inn + out, inn, out, sale, pur, close };
+  }).filter((x) => x.open || x.inn || x.out || x.close);
+}
+function rpItemDetail() {
+  if (!RP.item) return null; const r = vsData().find((x) => stkKey(x.name) === RP.item); if (!r) return null;
+  const mv = (rpMoves()[RP.item] || []).slice(); let after = 0; mv.forEach((m) => { if (m.d > RP.to) after += m.q; });
+  const D = {}; mv.forEach((m) => { if (m.d < RP.from || m.d > RP.to) return; const x = D[m.d] || (D[m.d] = { d: m.d, sale: 0, pur: 0, adj: 0, ret: 0 }); if (m.kind === 'sale') x.sale -= m.q; else if (m.kind === 'pur' || m.kind === 'open') x.pur += m.q; else if (m.kind === 'sr' || m.kind === 'pr') x.ret += m.q; else x.adj += m.q; });
+  let bal = r.q - after; const rows = Object.values(D).sort((a, b) => b.d.localeCompare(a.d)).map((x) => { x.close = bal; bal -= (x.pur + x.adj + x.ret - x.sale); return x; });
+  return { r, rows, open: bal, close: r.q - after };
+}
+function rpSerial() {
+  const q = RP.q.toLowerCase(); const G = {};
+  state.imeiStock.forEach((x) => { if (!(x.status === 'In Stock' || (RP.sold && x.status === 'Sold'))) return; if (q && !String(x.productName || '').toLowerCase().includes(q) && !String(x.imei).includes(q)) return; (G[x.productName] = G[x.productName] || []).push(x); });
+  return Object.keys(G).sort((a, b) => a.localeCompare(b)).map((n) => ({ n, L: G[n] }));
+}
+
+// ---- export specs (for PDF / Excel)
+function rpSpec() {
+  const v = RP.view, C = RP.cols; const mny = (n) => Math.round(Number(n) || 0);
+  if (v === 'sale') {
+    const L = rpSaleData(); const cols = [['Date', 18], ['Bill No', 24], ['Customer', 40]]; if (C.ph) cols.push(['Phone', 24]); if (C.gst) cols.push(['GSTIN', 30]); if (C.pay) cols.push(['Payment', 28]); cols.push(['Amount', 22, 'r'], ['Balance', 20, 'r']);
+    const rows = L.map((x) => { const inv = x.inv || {}; const c = inv.customer || {}; const r = [rpD(x.d), (x.k === 'cn' && !/^CN/.test(x.no) ? 'CN ' : '') + x.no, x.name]; if (C.ph) r.push(c.phone || ''); if (C.gst) r.push(c.gstin || ''); if (C.pay) r.push(x.k === 'cn' ? (x.r.mode || '') : ((inv.saleType === 'finance' && inv.financeBy && inv.financeBy !== inv.payMode ? inv.financeBy + ' ' : '') + (inv.payMode || '') + (x.t && x.t.loy ? ' +Points ' + x.t.loy : ''))); r.push(mny(x.amt), mny(x.bal)); return { c: r, sub: C.items && x.inv ? (inv.items || []).map((it) => it.name + (it.imei ? ' (' + it.imei + ')' : '') + ' x' + it.qty + ' @' + mny(it.rate)).join(', ') : '' }; });
+    return { title: 'Sale Report', cols, rows, tot: ['TOTAL (' + L.length + ')', mny(L.reduce((s, x) => s + x.amt, 0)), mny(L.reduce((s, x) => s + x.bal, 0))], opts: [['items', 'Item Details (IMEI ke saath)'], ['ph', "Customer Phone No."], ['gst', 'GSTIN No.'], ['pay', 'Payment Breakup (Cash/UPI/Finance)']] };
+  }
+  if (v === 'purchase') {
+    const L = rpPurData(); const cols = [['Date', 18], ['Supplier / Note', 60], ['Pcs', 14, 'r'], ['Amount', 26, 'r']];
+    const rows = L.map((x) => ({ c: [rpD(x.d), x.k === 'dn' ? 'DN ' + x.no + ' ' + x.name : x.name, x.k === 'pur' ? x.g.q : '', mny(x.amt)], sub: C.items && x.g ? Object.entries(x.g.items).map(([n, it]) => n + ' x' + it.q + (C.imei && it.im.length ? ' [' + it.im.join(', ') + ']' : '')).join('; ') : '' }));
+    return { title: 'Purchase Report', cols, rows, tot: ['TOTAL (' + L.length + ')', mny(L.reduce((s, x) => s + x.amt, 0))], opts: [['items', 'Item Details'], ['imei', 'IMEI list']] };
+  }
+  if (v === 'alltx') {
+    const L = rpAllData(); const T = { sale: 'Sale', cn: 'Credit Note', pur: 'Purchase', dn: 'Debit Note' };
+    return { title: 'All Transactions', cols: [['Date', 18], ['Type', 22], ['Ref', 26], ['Party', 50], ['Amount', 26, 'r']], rows: L.map((x) => ({ c: [rpD(x.d), T[x.k], x.no, x.name, mny(x.amt)] })), tot: ['TOTAL (' + L.length + ')', ''], opts: [] };
+  }
+  if (v === 'billprofit') {
+    const L = rpBillProfit();
+    return { title: 'Bill Wise Profit', cols: [['Date', 18], ['Bill No', 24], ['Customer', 44], ['Sale', 22, 'r'], ['Cost', 22, 'r'], ['Profit', 22, 'r']], rows: L.map((x) => ({ c: [rpD(x.d), x.no, x.name, mny(x.sale), mny(x.cost), mny(x.p)], sub: C.items ? (x.inv.items || []).map((it) => it.name + (it.imei ? ' (' + it.imei + ')' : '')).join(', ') : '' })), tot: ['TOTAL (' + L.length + ' bills)', mny(L.reduce((s, x) => s + x.sale, 0)), mny(L.reduce((s, x) => s + x.cost, 0)), mny(L.reduce((s, x) => s + x.p, 0))], opts: [['items', 'Item Details']] };
+  }
+  if (v === 'pnl') {
+    const P = rpPnl(); const R = [['Sale (' + P.bills + ' bills)', P.sale], ['(-) Sale Return / Credit Note', -P.sr], ['Net Sale', P.sale - P.sr], ['(-) Bechi hui maal ki lagat', -(P.cost - P.srCost)], ['Gross Profit', P.gross], ['', ''], ['Purchase (is period mein)', P.pur], ['Purchase Return / Debit Note', P.pr], ['GST (bills mein)', P.gst], ['Discount diya', P.disc]];
+    return { title: 'Profit & Loss', cols: [['Particulars', 120], ['Amount', 40, 'r']], rows: R.map(([a, b]) => ({ c: [a, b === '' ? '' : mny(b)] })), tot: null, opts: [] };
+  }
+  if (v === 'stockdetail') {
+    const L = rpStockDetail();
+    return { title: 'Stock Detail Report', cols: [['Item', 70], ['Opening', 18, 'r'], ['Aaya (In)', 18, 'r'], ['Gaya (Out)', 18, 'r'], ['Closing', 18, 'r']], rows: L.map((x) => ({ c: [x.r.name, rpN(x.open), rpN(x.inn), rpN(x.out), rpN(x.close)] })), tot: ['TOTAL (' + L.length + ' items)', rpN(L.reduce((s, x) => s + x.open, 0)), rpN(L.reduce((s, x) => s + x.inn, 0)), rpN(L.reduce((s, x) => s + x.out, 0)), rpN(L.reduce((s, x) => s + x.close, 0))], opts: [] };
+  }
+  if (v === 'itemdetail') {
+    const X = rpItemDetail(); if (!X) return null;
+    return { title: 'Item Detail Report - ' + X.r.name, cols: [['Date', 24], ['Sale', 18, 'r'], ['Purchase', 18, 'r'], ['Adjust', 18, 'r'], ['Return', 18, 'r'], ['Closing', 18, 'r']], rows: X.rows.map((x) => ({ c: [rpD(x.d), rpN(x.sale), rpN(x.pur), rpN(x.adj), rpN(x.ret), rpN(x.close)] })), tot: ['Opening ' + rpN(X.open) + '  Closing ' + rpN(X.close)], opts: [] };
+  }
+  if (v === 'serial') {
+    const G = rpSerial(); const rows = []; G.forEach((g) => g.L.forEach((x, i) => rows.push({ c: [i ? '' : g.n, String(x.imei), C.st ? x.status : '1'] })));
+    return { title: 'Item Serial Report', cols: [['Item Name', 80], ['Serial No. (IMEI)', 50], [C.st ? 'Status' : 'Qty', 20, 'r']], rows, tot: ['TOTAL ' + rows.length + ' IMEI'], opts: [['st', 'Status (In Stock / Sold)']], noDate: true };
+  }
+  return null;
+}
+const RP_DEF = { sale: { items: true, ph: true, gst: false, pay: true }, purchase: { items: true, imei: false }, billprofit: { items: false }, serial: { st: false } };
+function rpAsk(kind) {
+  if (!RP_DEF[RP.view]) RP_DEF[RP.view] = {}; RP.cols = RP_DEF[RP.view];
+  const S = rpSpec(); if (!S) { showToast('Pehle item chuno', 'error'); return; }
+  RP.name = S.title.replace(/[^A-Za-z0-9]+/g, '_').replace(/_+$/, '') + '_' + (S.noDate ? rpD(todayStr()) : RP.per === 'all' ? 'All' : rpD(RP.from) + '_to_' + rpD(RP.to)).replace(/\//g, '-');
+  RP.dt = RP.dt == null ? true : RP.dt;
+  const pdf = kind === 'pdf';
+  vxModal(pdf ? 'PDF mein kya dikhe?' : 'Excel mein kya dikhe?', `<div class="space-y-2"><div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"><span id="rp-pn" class="text-xs text-slate-600 truncate">${esc(RP.name)}</span><button type="button" id="rp-ren" class="text-xs font-bold text-indigo-600">Naam badlo</button></div>
+${S.opts.map(([k, t]) => `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>${t}</span><input type="checkbox" data-rc="${k}" ${RP.cols[k] ? 'checked' : ''} class="w-5 h-5"></label>`).join('')}
+${pdf ? `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>Date & Time</span><input type="checkbox" id="rp-dt" ${RP.dt ? 'checked' : ''} class="w-5 h-5"></label>` : ''}
+<div class="text-[11px] text-slate-500">${S.rows.length} line aayengi</div>
+${pdf ? `<div class="font-bold text-slate-800 pt-2">PDF Options</div>
+<button type="button" data-ro="open" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Open / Print PDF</button>
+<button type="button" data-ro="share" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Share PDF (WhatsApp)</button>
+<button type="button" data-ro="save" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Save PDF to Phone</button>` : `<div class="font-bold text-slate-800 pt-2">Excel Options</div>
+<button type="button" data-ro="xshare" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Share Excel (WhatsApp)</button>
+<button type="button" data-ro="xsave" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Save Excel to Phone</button>`}</div>`);
+  document.querySelectorAll('[data-rc]').forEach((c) => c.onchange = () => { RP.cols[c.dataset.rc] = c.checked; });
+  const dt = document.getElementById('rp-dt'); if (dt) dt.onchange = () => { RP.dt = dt.checked; };
+  document.getElementById('rp-ren').onclick = () => { const v = prompt('File ka naam', RP.name); if (v && v.trim()) { RP.name = v.trim().replace(/[\\/:*?"<>|]/g, '_'); document.getElementById('rp-pn').textContent = RP.name; } };
+  document.querySelectorAll('[data-ro]').forEach((b) => b.onclick = () => rpGo(b.dataset.ro));
+}
+function rpSub() { return RP.view === 'serial' ? '' : RP.per === 'all' ? 'Period: Sab' : 'Period: ' + rpD(RP.from) + ' to ' + rpD(RP.to); }
+function rpHtml(S) {
+  const tr = (c, tag) => '<tr>' + c.map((x, i) => `<${tag}${S.cols[i] && S.cols[i][2] === 'r' ? ' class="n"' : ''}>${esc(String(x))}</${tag}>`).join('') + '</tr>';
+  const body = S.rows.map((r) => tr(r.c, 'td') + (r.sub ? `<tr><td colspan="${S.cols.length}" style="font-size:9px;color:#555">${esc(r.sub)}</td></tr>` : '')).join('');
+  const tot = S.tot ? `<tr><th colspan="${S.cols.length - S.tot.length + 1}" style="text-align:left">${esc(S.tot[0])}</th>${S.tot.slice(1).map((x) => `<th class="n">${esc(String(x))}</th>`).join('')}</tr>` : '';
+  return `<html><head><title>${esc(RP.name)}</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3px 5px;vertical-align:top}.n{text-align:right}</style></head><body><h3>${esc((state.settings || {}).bizName || 'Mobile World')} - ${esc(S.title)}</h3><div>${rpSub()}${RP.dt ? ' · ' + new Date().toLocaleString('en-IN') : ''}</div><br><table>${tr(S.cols.map((c) => c[0]), 'th')}${body}${tot}</table><script>setTimeout(function(){window.print()},400)<\/script></body></html>`;
+}
+async function rpPdfBlob(S) {
+  if (!window.jspdf) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  const cols = S.cols.map((c) => [c[0], c[1], c[2] || 'l']); const tw = cols.reduce((s, c) => s + c[1], 0), sc = 196 / tw; cols.forEach((c) => c[1] *= sc);
+  const fmt = (x, i) => (cols[i][2] === 'r' && typeof x === 'number' && i > 0 && !/Pcs|Opening|Aaya|Gaya|Closing|Sale$|Purchase$|Adjust|Return|Qty/.test(cols[i][0])) ? 'Rs ' + x.toLocaleString('en-IN') : String(x);
+  let y = 12; pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.text(((state.settings || {}).bizName || 'Mobile World') + ' - ' + S.title, 7, y); y += 6;
+  pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); const sub = [rpSub(), RP.dt ? new Date().toLocaleString('en-IN') : ''].filter(Boolean).join('   '); if (sub) { pdf.text(sub, 7, y); y += 5; }
+  const head = () => { pdf.setFillColor(226, 232, 240); pdf.rect(7, y - 4, 196, 6, 'F'); pdf.setFont('helvetica', 'bold'); let x = 7; cols.forEach(([t, w, a]) => { pdf.text(t, a === 'r' ? x + w - 1 : x + 1, y, { align: a === 'r' ? 'right' : 'left' }); x += w; }); pdf.setFont('helvetica', 'normal'); y += 6; };
+  head();
+  S.rows.forEach((r) => {
+    const cells = r.c.map((x, i) => pdf.splitTextToSize(fmt(x, i), cols[i][1] - 2)); const sub = r.sub ? pdf.splitTextToSize(r.sub, 194) : [];
+    const lines = Math.max(...cells.map((c) => c.length)); const h = 4.2 * lines + (sub.length ? 3.4 * sub.length : 0) + 1.5;
+    if (y + h > 288) { pdf.addPage(); y = 12; head(); }
+    let x = 7; cells.forEach((c, i) => { const [, w, a] = cols[i]; pdf.text(c, a === 'r' ? x + w - 1 : x + 1, y, { align: a === 'r' ? 'right' : 'left' }); x += w; });
+    if (sub.length) { pdf.setFontSize(7); pdf.setTextColor(90); pdf.text(sub, 8, y + 4.2 * lines); pdf.setFontSize(9); pdf.setTextColor(0); }
+    pdf.setDrawColor(226, 232, 240); pdf.line(7, y + h - 3.2, 203, y + h - 3.2); y += h;
+  });
+  if (S.tot) { if (y > 282) { pdf.addPage(); y = 12; } pdf.setFont('helvetica', 'bold'); pdf.text(S.tot[0], 8, y + 2); const n = S.tot.length - 1; let x = 203; for (let i = n; i >= 1; i--) { const ci = cols.length - 1 - (n - i); pdf.text(fmt(S.tot[i], ci), x - 1, y + 2, { align: 'right' }); x -= cols[ci][1]; } }
+  return pdf.output('blob');
+}
+async function rpXlsBlob(S) {
+  const A = [[((state.settings || {}).bizName || 'Mobile World') + ' - ' + S.title], [rpSub()], [], S.cols.map((c) => c[0]).concat(S.rows.some((r) => r.sub) ? ['Details'] : [])];
+  S.rows.forEach((r) => A.push(r.c.concat(r.sub ? [r.sub] : []))); if (S.tot) A.push([S.tot[0]].concat(Array(S.cols.length - S.tot.length).fill('')).concat(S.tot.slice(1)));
+  try { if (!window.XLSX) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(A), 'Report'); return { blob: new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ext: '.xlsx' }; }
+  catch (e) { const csv = '\ufeff' + A.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n'); return { blob: new Blob([csv], { type: 'text/csv' }), ext: '.csv' }; }
+}
+async function rpGo(how) {
+  const S = rpSpec(); if (!S) return;
+  if (how === 'open') { const w = window.open('', '_blank'); if (!w) return; w.document.write(rpHtml(S)); w.document.close(); return; }
+  let blob, name;
+  if (how[0] === 'x') { const X = await rpXlsBlob(S); blob = X.blob; name = RP.name + X.ext; }
+  else { showToast('PDF ban rahi hai...'); try { blob = await rpPdfBlob(S); } catch (e) { showToast('PDF nahi bani, internet check karo', 'error'); return; } name = RP.name + '.pdf'; }
+  if (how === 'share' || how === 'xshare') {
+    if (window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, '', S.title + ' - ' + ((state.settings || {}).bizName || 'Mobile World')); return; }
+    const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); showToast(name + ' save ho gayi (Downloads)');
+}
+
+// ---- screens
+function rpRender() {
+  const P = rpPanel(); const v = RP.view;
+  if (RP.per !== 'custom') { const [f, t] = rpRange(RP.per); RP.from = f; RP.to = t; } else if (!RP.from) { const [f, t] = rpRange('month'); RP.from = f; RP.to = t; }
+  let h = rpHead(rpTitle(v));
+  if (v === 'list') {
+    const F = rpFav(); const row = ([id, t]) => `<div style="display:flex;align-items:center;justify-content:space-between" class="px-4 py-3 border-t border-slate-100"><button type="button" data-rp="${id}" class="text-sm text-slate-800 text-left" style="flex:1;background:none;border:0">${t}</button><button type="button" data-fav="${id}" style="font-size:20px;background:none;border:0;color:${F.includes(id) ? '#f59e0b' : '#cbd5e1'}">${F.includes(id) ? '★' : '☆'}</button></div>`;
+    const box = (t, L) => L.length ? `<div class="bg-white border border-slate-200 rounded-2xl shadow-sm"><div class="px-4 pt-3 pb-2 font-bold text-slate-900">${t}</div>${L.map(row).join('')}</div>` : '';
+    h += box('Favorite Reports', RP_LIST.filter((x) => F.includes(x[0]))) + box('Transaction', RP_LIST.filter((x) => x[2] === 'Transaction')) + box('Item / Stock', RP_LIST.filter((x) => x[2] === 'Item / Stock'));
+  } else if (v === 'sale') {
+    const L = rpSaleData(); h += rpPerBar() + rpChips('st', RP.sType, [['all', 'Sale & Cr. Note'], ['sale', 'Sale'], ['cn', 'Credit Note']]) + rpSearch('Customer naam / phone / bill no.');
+    h += rpKpi([['No of Txns', L.length], ['Total Sale', fmtINR(L.reduce((s, x) => s + x.amt, 0))], ['Balance Due', fmtINR(L.reduce((s, x) => s + x.bal, 0)), 'text-emerald-600']]);
+    h += L.slice(0, RP.lim).map((x) => rpCard(x.name, (x.k === 'cn' ? 'CR NOTE ' : 'SALE ') + x.no, x.d, fmtINR(x.amt), 'Amount', fmtINR(x.bal), x.k === 'cn' ? '' : 'Balance', x.bal > 0 ? 'text-rose-600' : '', x.inv ? `data-inv="${esc(x.inv.id)}"` : '')).join('') + rpMore(L.length);
+  } else if (v === 'purchase') {
+    const L = rpPurData(); h += rpPerBar() + rpChips('pt', RP.pType, [['all', 'Purchase & Dr. Note'], ['pur', 'Purchase'], ['dn', 'Debit Note']]) + rpSearch('Supplier ka naam');
+    h += rpKpi([['No of Txns', L.length], ['Total Purchase', fmtINR(L.reduce((s, x) => s + x.amt, 0)), 'text-rose-600'], ['Pieces', L.reduce((s, x) => s + (x.g ? x.g.q : 0), 0)]]);
+    h += L.slice(0, RP.lim).map((x) => rpCard(x.name, x.k === 'dn' ? 'DEBIT NOTE ' + x.no : 'PURCHASE', x.d, fmtINR(x.amt), 'Amount', x.g ? x.g.q + ' pc' : '', x.g ? 'Pieces' : '', '', x.g ? '' : '')).join('') + rpMore(L.length);
+  } else if (v === 'alltx') {
+    const L = rpAllData(); const T = { sale: 'SALE', cn: 'CR NOTE', pur: 'PURCHASE', dn: 'DEBIT NOTE' };
+    h += rpPerBar() + rpChips('at', RP.aType, [['all', 'Sab'], ['sale', 'Sale'], ['pur', 'Purchase'], ['cn', 'Credit Note'], ['dn', 'Debit Note']]) + rpSearch('Naam / bill no.');
+    h += rpKpi([['No of Txns', L.length], ['Sale', fmtINR(L.filter((x) => x.k === 'sale').reduce((s, x) => s + x.amt, 0)), 'text-emerald-600'], ['Purchase', fmtINR(L.filter((x) => x.k === 'pur').reduce((s, x) => s + x.amt, 0)), 'text-rose-600']]);
+    h += L.slice(0, RP.lim).map((x) => rpCard(x.name, T[x.k] + ' ' + (x.k === 'pur' ? '' : x.no), x.d, fmtINR(x.amt), 'Amount', '', '', '', x.inv ? `data-inv="${esc(x.inv.id)}"` : '')).join('') + rpMore(L.length);
+  } else if (v === 'billprofit') {
+    const L = rpBillProfit(); const sp = L.reduce((s, x) => s + x.p, 0);
+    h += rpPerBar() + rpKpi([['Bills', L.length], ['Total Sale', fmtINR(L.reduce((s, x) => s + x.sale, 0))], ['Profit', fmtINR(sp), sp >= 0 ? 'text-emerald-600' : 'text-rose-600']]);
+    h += L.slice(0, RP.lim).map((x) => `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm" data-inv="${esc(x.inv.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><div class="font-semibold text-slate-900 truncate">${esc(x.name)}</div><div class="text-[10px] text-slate-500 text-right">SALE ${esc(x.no)}<br>${rpD(x.d)}</div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px"><div><div class="text-[11px] text-slate-500">Sale</div><div class="text-sm font-semibold">${fmtINR(x.sale)}</div></div><div><div class="text-[11px] text-slate-500">Lagat</div><div class="text-sm font-semibold">${fmtINR(x.cost)}</div></div><div><div class="text-[11px] text-slate-500">Profit</div><div class="text-sm font-bold ${x.p >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtINR(x.p)}</div></div></div></div>`).join('') + rpMore(L.length);
+    h += '<div class="text-[11px] text-slate-500 px-1">Lagat = IMEI wale phone ka purchase price, baaki items ka last purchase rate. Points se kata amount sale se ghata diya.</div>';
+  } else if (v === 'pnl') {
+    const X = rpPnl(); const ln = (l, a, c, b) => `<div style="display:flex;justify-content:space-between" class="px-4 py-2.5 border-t border-slate-100 text-sm ${b ? 'font-bold' : ''}"><span>${l}</span><span class="${c || ''}">${fmtINR(a)}</span></div>`;
+    h += rpPerBar() + `<div class="bg-white border border-slate-200 rounded-2xl shadow-sm"><div class="px-4 pt-3 pb-2 font-bold">Profit & Loss</div>${ln('Sale (' + X.bills + ' bills)', X.sale, 'text-emerald-700')}${ln('(-) Sale Return / Credit Note', X.sr, 'text-rose-600')}${ln('Net Sale', X.sale - X.sr, '', 1)}${ln('(-) Bechi hui maal ki lagat', X.cost - X.srCost, 'text-rose-600')}<div style="display:flex;justify-content:space-between" class="px-4 py-3 border-t-2 border-slate-200 text-base font-bold"><span>Gross Profit</span><span class="${X.gross >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtINR(X.gross)}</span></div></div>
+<div class="bg-white border border-slate-200 rounded-2xl shadow-sm"><div class="px-4 pt-3 pb-2 font-bold text-slate-700">Aur jaankari</div>${ln('Purchase (is period mein)', X.pur)}${ln('Purchase Return / Debit Note', X.pr)}${ln('GST (bills mein)', X.gst)}${ln('Discount diya', X.disc)}</div><div class="text-[11px] text-slate-500 px-1">Kharche (rent, salary, bijli) app mein nahi hain, isliye ye Gross Profit hai. GST alag nahi kiya.</div>`;
+  } else if (v === 'stockdetail') {
+    const L = rpStockDetail(); h += rpPerBar() + rpSearch('Item ya category search');
+    h += `<div class="bg-white border border-slate-200 rounded-xl overflow-hidden"><div style="display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1fr" class="px-3 py-2 bg-slate-100 text-[11px] font-bold text-slate-600"><span>Item</span><span style="text-align:right">Opening</span><span style="text-align:right">Aaya</span><span style="text-align:right">Gaya</span><span style="text-align:right">Closing</span></div>${L.slice(0, RP.lim).map((x) => `<div style="display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1fr" class="px-3 py-2 border-t border-slate-100 text-xs" data-item="${esc(stkKey(x.r.name))}"><span class="font-semibold text-slate-800">${esc(x.r.name)}</span><span style="text-align:right">${rpN(x.open)}</span><span style="text-align:right" class="text-emerald-600">${rpN(x.inn)}</span><span style="text-align:right" class="text-rose-600">${rpN(x.out)}</span><span style="text-align:right" class="font-bold">${rpN(x.close)}</span></div>`).join('') || '<div class="p-4 text-center text-sm text-slate-500">Is period mein kuch nahi</div>'}</div>` + rpMore(L.length);
+  } else if (v === 'itemdetail') {
+    const X = rpItemDetail();
+    h += rpPerBar() + `<div style="position:relative"><input id="rp-iq" value="${esc(X ? X.r.name : RP.q)}" placeholder="Item ka naam likho" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"><div id="rp-idd" class="bg-white border border-slate-200 rounded-xl shadow" style="position:absolute;left:0;right:0;z-index:20;max-height:260px;overflow:auto;display:none"></div></div>`;
+    if (!X) h += '<div class="p-6 text-center text-sm text-slate-500 bg-white rounded-xl border border-slate-200">Upar item chuno</div>';
+    else {
+      h += rpKpi([['Opening', rpN(X.open)], ['Abhi Stock', vsQty(X.r.q), 'text-emerald-600'], ['Closing', rpN(X.close)]]);
+      h += `<div class="bg-white border border-slate-200 rounded-xl overflow-hidden"><div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr 1fr" class="px-3 py-2 bg-slate-100 text-[11px] font-bold text-slate-600"><span>Date</span><span style="text-align:right">Sale</span><span style="text-align:right">Purch.</span><span style="text-align:right">Adjust</span><span style="text-align:right">Return</span><span style="text-align:right">Closing</span></div>${X.rows.map((x) => `<div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr 1fr" class="px-3 py-2 border-t border-slate-100 text-xs"><span>${rpD(x.d)}</span><span style="text-align:right" class="text-rose-600">${rpN(x.sale) || ''}</span><span style="text-align:right" class="text-emerald-600">${rpN(x.pur) || ''}</span><span style="text-align:right">${rpN(x.adj) || ''}</span><span style="text-align:right">${rpN(x.ret) || ''}</span><span style="text-align:right" class="font-bold">${rpN(x.close)}</span></div>`).join('') || '<div class="p-4 text-center text-sm text-slate-500">Is period mein koi entry nahi</div>'}</div>`;
+    }
+  } else if (v === 'serial') {
+    const G = rpSerial(); const n = G.reduce((s, g) => s + g.L.length, 0);
+    h += rpSearch('Filter by item names / IMEI') + rpChips('ss', RP.sold ? 'all' : 'in', [['in', 'Sirf In Stock'], ['all', 'Sold bhi dikhao']]) + rpKpi([['Models', G.length], ['IMEI', n, 'text-emerald-600']]);
+    h += `<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">${G.slice(0, RP.lim).map((g) => { const o = RP.open[g.n] || RP.q; return `<button type="button" data-sg="${esc(g.n)}" style="display:flex;width:100%;justify-content:space-between;align-items:center;background:none" class="px-4 py-3 border-t border-slate-100 text-sm font-semibold text-slate-800 text-left"><span>${esc(g.n)}</span><span class="text-xs text-slate-500">${g.L.length} ${o ? '▲' : '▼'}</span></button>${o ? g.L.map((x) => `<div style="display:flex;justify-content:space-between" class="px-4 py-2 bg-slate-50 text-xs text-slate-600"><span>${esc(x.imei)}</span><span class="${x.status === 'Sold' ? 'text-rose-600' : 'text-emerald-600'} font-semibold">${x.status === 'Sold' ? 'Sold' : '1'}</span></div>`).join('') : ''}`; }).join('') || '<div class="p-4 text-center text-sm text-slate-500">Kuch nahi mila</div>'}</div>` + rpMore(G.length);
+  }
+  P.innerHTML = h + '<div style="height:70px"></div>';
+  rpBind();
+}
+function rpBind() {
+  const P = rpPanel(); const $ = (id) => document.getElementById(id);
+  $('rp-back').onclick = () => { if (RP.view === 'list') switchTab('menu'); else { RP.view = 'list'; rpRender(); window.scrollTo(0, 0); } };
+  if ($('rp-pdf')) $('rp-pdf').onclick = () => rpAsk('pdf');
+  if ($('rp-xls')) $('rp-xls').onclick = () => rpAsk('xls');
+  P.querySelectorAll('[data-rp]').forEach((b) => b.onclick = () => { rpOpen(b.dataset.rp); window.scrollTo(0, 0); });
+  P.querySelectorAll('[data-fav]').forEach((b) => b.onclick = () => { const F = rpFav(); const i = F.indexOf(b.dataset.fav); if (i >= 0) F.splice(i, 1); else F.push(b.dataset.fav); localStorage.setItem('mw_rep_fav', JSON.stringify(F)); rpRender(); });
+  if ($('rp-per')) { $('rp-per').onchange = () => { RP.per = $('rp-per').value; RP.lim = 60; rpRender(); }; ['rp-from', 'rp-to'].forEach((id) => $(id).onchange = () => { RP.per = 'custom'; RP.from = $('rp-from').value; RP.to = $('rp-to').value; if (RP.from > RP.to) RP.to = RP.from; rpRender(); }); }
+  P.querySelectorAll('[data-st]').forEach((b) => b.onclick = () => { RP.sType = b.dataset.st; rpRender(); });
+  P.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => { RP.pType = b.dataset.pt; rpRender(); });
+  P.querySelectorAll('[data-at]').forEach((b) => b.onclick = () => { RP.aType = b.dataset.at; rpRender(); });
+  P.querySelectorAll('[data-ss]').forEach((b) => b.onclick = () => { RP.sold = b.dataset.ss === 'all'; rpRender(); });
+  P.querySelectorAll('[data-sg]').forEach((b) => b.onclick = () => { RP.open[b.dataset.sg] = !RP.open[b.dataset.sg]; rpRender(); });
+  P.querySelectorAll('[data-inv]').forEach((b) => { if (!b.dataset.inv) return; b.style.cursor = 'pointer'; b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.inv); if (inv) openInvoicePreview(inv); }; });
+  P.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => { RP.item = b.dataset.item; RP.view = 'itemdetail'; rpRender(); window.scrollTo(0, 0); });
+  if ($('rp-more')) $('rp-more').onclick = () => { RP.lim += 80; rpRender(); };
+  const q = $('rp-q'); if (q) { q.oninput = () => { const pos = q.selectionStart; if (RP.view === 'sale' || RP.view === 'purchase') RP.party = q.value; RP.q = q.value; RP.lim = 60; rpRender(); const n = $('rp-q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }; if (RP.view === 'sale' || RP.view === 'purchase') q.value = RP.party; }
+  const iq = $('rp-iq'); if (iq) { const dd = $('rp-idd'); const show = () => { const s = iq.value.trim().toLowerCase(); const L = vsData().filter((r) => !s || r.name.toLowerCase().includes(s)).slice(0, 30); dd.innerHTML = L.map((r) => `<button type="button" data-pick="${esc(stkKey(r.name))}" style="display:flex;width:100%;justify-content:space-between;background:none" class="px-3 py-2 border-b border-slate-100 text-sm text-left"><span>${esc(r.name)}</span><span class="text-xs text-slate-500">${vsQty(r.q)}</span></button>`).join('') || '<div class="p-3 text-sm text-slate-500">Nahi mila</div>'; dd.style.display = ''; dd.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => { RP.item = b.dataset.pick; rpRender(); }); }; iq.onfocus = () => { iq.select(); show(); }; iq.oninput = show; }
+  try { lucide.createIcons(); } catch (e) {}
+}
+(function rpInit() {
+  rpPanel();
+  const osw = switchTab; switchTab = function (tab) { osw(tab); try { if (tab === 'reports') { rpRender(); bnSync('menu'); } } catch (e) { console.error(e); } };
+  const ovm = vmRender; vmRender = function () {
+    const r = ovm.apply(this, arguments);
+    const body = document.getElementById('vm-body');
+    if (body && !document.getElementById('vm-rep')) {
+      const d = document.createElement('div'); d.id = 'vm-rep'; d.className = 'bg-white border border-slate-200 rounded-2xl shadow-sm';
+      d.innerHTML = '<div class="px-4 pt-3 pb-1 text-xs font-bold text-slate-500 uppercase tracking-wide">Reports</div>' + [['list', 'Saare Reports'], ['sale', 'Sale Report'], ['pnl', 'Profit & Loss'], ['billprofit', 'Bill Wise Profit']].map(([id, t]) => `<button type="button" data-vrep="${id}" class="w-full text-left px-4 py-3 border-t border-slate-100 text-sm text-slate-800" style="background:none">📊 ${t}</button>`).join('');
+      body.insertBefore(d, body.children[2] || null);
+      d.querySelectorAll('[data-vrep]').forEach((b) => b.onclick = () => { RP.view = b.dataset.vrep; RP.lim = 60; switchTab('reports'); });
+    }
+    return r;
+  };
+  window.rpOpen = rpOpen; window.RP = RP; window.rpSpec = rpSpec; window.rpRender = rpRender;
+})();
 
 })();
 </script>
