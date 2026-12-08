@@ -4551,7 +4551,7 @@ function pkBrands() { if (!Array.isArray(state.brands)) state.brands = []; retur
 // ---------------- VYAPAR IMEI STOCK IMPORT (auto once + button, 2026-12-08) ----------------
 async function vyImport(auto) {
   let data;
-  try { const r = await fetch('vyapar_2026-12-08.json?v=6', { cache: 'no-store' }); data = await r.json(); }
+  try { const r = await fetch('vyapar_2026-12-08.json?v=7', { cache: 'no-store' }); data = await r.json(); }
   catch (e) { if (!auto) showToast('File load nahi hui, internet check karo'); return; }
   let nDel = 0, nRate = 0, added = 0, nBrand = 0;
   if (Array.isArray(data.remove) && data.remove.length) {
@@ -4578,7 +4578,7 @@ async function vyImport(auto) {
       state.imeiStock.unshift(rec); byImei[imei] = rec; added++;
     });
   });
-  try { localStorage.setItem('mw_vy_import_v6', '1'); } catch (e) {}
+  try { localStorage.setItem('mw_vy_import_v7', '1'); } catch (e) {}
   if (added || nRate || nDel || nBrand) saveState();
   try { renderPurchaseForm(); renderImeiStock(); } catch (e) {}
   const msg = added || nRate || nDel ? `Stock import: ${added} IMEI add${nRate ? ', ' + nRate + ' rate update' : ''}${nDel ? ', ' + nDel + ' hataye' : ''}` : 'Saara Vyapar stock pehle se app mein hai';
@@ -4589,11 +4589,11 @@ async function vyImport(auto) {
   if (exp) {
     const b = document.createElement('button'); b.type = 'button'; b.id = 'btn-vy-import';
     b.className = 'px-3.5 py-2 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-700 text-sm font-semibold self-start sm:self-auto';
-    b.textContent = '⬇ 334 IMEI Stock + Rate Import';
+    b.textContent = '⬇ 323 IMEI Stock + Rate Import';
     exp.insertAdjacentElement('afterend', b);
     b.addEventListener('click', () => vyImport(false));
   }
-  let done = false; try { done = localStorage.getItem('mw_vy_import_v6') === '1'; } catch (e) {}
+  let done = false; try { done = localStorage.getItem('mw_vy_import_v7') === '1'; } catch (e) {}
   if (!done) setTimeout(() => vyImport(true), 6000);
 })();
 // ---------------- STOCK VALUE (total + model-wise) ----------------
