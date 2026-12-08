@@ -4162,7 +4162,7 @@ async function waMakePdf(inv) {
   const src = document.getElementById('print-area');
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;background:#fff;padding:0;z-index:-1';
-  const c = src.cloneNode(true); c.removeAttribute('id'); c.style.cssText = 'width:780px;margin:10px;overflow:visible;transform:none';
+  const c = src.cloneNode(true); c.removeAttribute('id'); c.style.cssText = 'width:780px;margin:10px;overflow:visible;transform:none'; c.querySelectorAll('.tally-page').forEach((x) => { x.style.zoom = ''; c.style.padding = '0'; c.style.border = '0'; c.style.boxShadow = 'none'; });
   box.appendChild(c); document.body.appendChild(box);
   try {
     const cv = await html2canvas(c, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
@@ -5607,6 +5607,89 @@ function rpBind() {
     document.getElementById('bp-keep').onclick = () => { vxClose(); ok = true; sb.click(); };
   }, true);
   pts(); dateTag();
+})();
+
+// ---------------- TALLY PRINT THEME (full A4, 2026-12-08) ----------------
+function tallyHtml(inv) {
+  const t = calcInvoiceTotals(inv), s = state.settings;
+  const isInter = inv.taxMode === 'inter', isNone = inv.taxMode === 'none';
+  const n2 = (v) => (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const d = String(inv.date || ''); const dd = /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(8, 10) + '-' + d.slice(5, 7) + '-' + d.slice(0, 4) : d;
+  const B = 'border:1px solid #555;';
+  const td = (x, st) => `<td style="padding:3px 4px;vertical-align:top;${st || ''}">${x}</td>`;
+  const cols = isNone ? 0 : isInter ? 1 : 2;
+  let qty = 0;
+  const rows = t.items.map((it, i) => {
+    const q = Number(it.qty) || 0; qty += q;
+    const dp = Number(it.discount) || 0;
+    const lp = q ? it.lineTotal / q / (1 - dp / 100 || 1) : 0;
+    const g = isNone ? 0 : Number(it.gst) || 0;
+    const tx = cols === 2 ? td(n2(g / 2) + ' %', 'text-align:right;border-right:1px solid #555') + td(n2(it.taxAmt / 2), 'text-align:right;border-right:1px solid #555') + td(n2(g / 2) + ' %', 'text-align:right;border-right:1px solid #555') + td(n2(it.taxAmt / 2), 'text-align:right;border-right:1px solid #555')
+      : cols === 1 ? td(n2(g) + ' %', 'text-align:right;border-right:1px solid #555') + td(n2(it.taxAmt), 'text-align:right;border-right:1px solid #555') : '';
+    return `<tr>${td(i + 1 + '.', 'text-align:right;border-right:1px solid #555')}${td(`<div style="font-weight:600;text-transform:uppercase">${esc(it.name)}</div>${it.imei ? `<div style="font-size:10px">IMEI: ${esc(it.imei)}</div>` : ''}`, 'border-right:1px solid #555')}${td(esc(it.hsn || ''), 'text-align:center;border-right:1px solid #555')}${td(n2(q), 'text-align:right;border-right:1px solid #555')}${td(esc(it.unit || 'Pcs.'), 'border-right:1px solid #555')}${td(n2(lp), 'text-align:right;border-right:1px solid #555')}${td(n2(dp) + ' %', 'text-align:right;border-right:1px solid #555')}${tx}${td(n2(it.lineTotal), 'text-align:right')}</tr>`;
+  }).join('');
+  const nC = 8 + cols * 2;
+  const vline = (k) => Array.from({ length: k }, (_, i) => `<td style="${i < k - 1 ? 'border-right:1px solid #555' : ''}"></td>`).join('');
+  const extra = [];
+  if (t.roundDiff) extra.push(['Round Off', (t.roundDiff > 0 ? '+' : '') + n2(t.roundDiff)]);
+  if (t.loy > 0) extra.push(['Loyalty Points Used', '-' + n2(t.loy)]);
+  const extraRows = extra.map(([a, b]) => `<tr>${vline(1)}<td style="border-right:1px solid #555;padding:3px 4px;font-style:italic">${a}</td>${vline(nC - 3)}<td style="padding:3px 4px;text-align:right">${b}</td></tr>`).join('');
+  const grp = {};
+  t.items.forEach((it) => { const g = isNone ? 0 : Number(it.gst) || 0; const r = grp[g] || (grp[g] = { tx: 0, tax: 0 }); r.tx += it.taxable; r.tax += it.taxAmt; });
+  const th = 'style="padding:2px 6px;text-align:left;font-weight:700;border-bottom:1px solid #555"';
+  const sumT = `<table style="border-collapse:collapse;font-size:11px;margin:6px 10px"><tr><th ${th}>Tax Rate</th><th ${th}>Taxable Amt.</th>${cols === 2 ? `<th ${th}>CGST Amt.</th><th ${th}>SGST Amt.</th>` : cols === 1 ? `<th ${th}>IGST Amt.</th>` : ''}<th ${th}>Total Tax</th></tr>${Object.keys(grp).map((g) => { const r = grp[g]; return `<tr><td style="padding:2px 6px">${g}%</td><td style="padding:2px 6px;text-align:right">${n2(r.tx)}</td>${cols === 2 ? `<td style="padding:2px 6px;text-align:right">${n2(r.tax / 2)}</td><td style="padding:2px 6px;text-align:right">${n2(r.tax / 2)}</td>` : cols === 1 ? `<td style="padding:2px 6px;text-align:right">${n2(r.tax)}</td>` : ''}<td style="padding:2px 6px;text-align:right">${n2(r.tax)}</td></tr>`; }).join('')}</table>`;
+  const H = (x, st) => `<th style="padding:3px 4px;font-weight:700;border-right:1px solid #555;border-bottom:1px solid #555;${st || ''}">${x}</th>`;
+  const head2 = cols === 2 ? `<tr>${H('Rate')}${H('Amount')}${H('Rate')}${H('Amount')}</tr>` : cols === 1 ? `<tr>${H('Rate')}${H('Amount')}</tr>` : '';
+  const rs = cols ? ' rowspan="2"' : '';
+  const Hr = (x, st) => `<th${rs} style="padding:3px 4px;font-weight:700;border-right:1px solid #555;border-bottom:1px solid #555;${st || ''}">${x}</th>`;
+  const head1 = `<tr>${Hr('S.N.')}${Hr('Description of Goods', 'text-align:left')}${Hr('HSN/SAC<br>Code')}${Hr('Qty.')}${Hr('Unit')}${Hr('List Price')}${Hr('Discount')}${cols === 2 ? H('CGST', '" colspan="2') + H('SGST', '" colspan="2') : cols === 1 ? H('IGST', '" colspan="2') : ''}${Hr('Amount(Rs. )', 'border-right:0')}</tr>`;
+  const pos = isInter ? 'Other State' : 'Punjab (03)';
+  const party = (lbl) => `<div style="font-weight:700;font-style:italic">${lbl} :</div><div>${esc(inv.customer.name || 'Cash')}</div>${inv.financeBy ? `<div style="font-weight:700">Financed by: ${esc(inv.financeBy)}</div>` : ''}${inv.customer.address ? `<div>${esc(inv.customer.address)}</div>` : ''}${inv.customer.phone ? `<div>Mobile: ${esc(inv.customer.phone)}</div>` : ''}<div style="margin-top:6px">GSTIN / UIN : ${esc(inv.customer.gstin || '')}</div>`;
+  const loy = (typeof loyPrintBox === 'function') ? loyPrintBox(inv) : '';
+  return `<div class="tally-page" style="font-family:Roboto,Arial,sans-serif;color:#111;font-size:12px;${B}display:flex;flex-direction:column;background:#fff;box-sizing:border-box;min-height:1110px;width:780px">
+<div style="padding:4px 6px 6px;border-bottom:1px solid #555;position:relative;text-align:center">
+<div style="display:flex;justify-content:space-between;font-weight:700;font-size:11px"><span>GSTIN : ${esc(s.gstin || '')}</span><span>Original Copy</span></div>
+<div style="font-weight:700;font-size:14px;text-decoration:underline;margin-top:2px">${isNone ? 'BILL OF SUPPLY' : 'TAX INVOICE'}</div>
+<div style="font-weight:800;font-size:26px;letter-spacing:.5px;line-height:1.2">${esc(String(s.bizName || '').toUpperCase())}</div>
+<div style="font-size:11px">${esc(s.address || '')}</div>
+${s.phone || s.email ? `<div style="font-size:11px">${s.phone ? 'Ph: ' + esc(s.phone) : ''}${s.email ? ' | ' + esc(s.email) : ''}</div>` : ''}
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #555;font-size:12px">
+<div style="padding:4px 6px;border-right:1px solid #555;display:grid;grid-template-columns:140px 1fr;row-gap:2px"><span>Invoice No.</span><span>: ${esc(inv.number)}</span><span>Dated</span><span>: ${dd}</span></div>
+<div style="padding:4px 6px;display:grid;grid-template-columns:140px 1fr;row-gap:2px"><span>Place of Supply</span><span>: ${pos}</span><span>Reverse Charge</span><span>: N</span></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #555;font-size:12px">
+<div style="padding:4px 6px;border-right:1px solid #555">${party('Billed to')}</div><div style="padding:4px 6px">${party('Shipped to')}</div>
+</div>
+<div style="flex:1;position:relative;min-height:200px">
+<table style="position:absolute;left:0;top:0;width:100%;height:100%;border-collapse:collapse;font-size:11px">
+<thead>${head1}${head2}</thead>
+<tbody>${rows}${extraRows}<tr style="height:100%">${vline(nC)}</tr>
+<tr style="font-weight:700;border-top:1px solid #555"><td colspan="3" style="padding:4px;border-right:1px solid #555">Grand Total</td><td style="padding:4px;text-align:right;border-right:1px solid #555">${n2(qty)}</td><td style="padding:4px;border-right:1px solid #555">Pcs.</td><td colspan="${nC - 6}" style="border-right:1px solid #555"></td><td style="padding:4px;text-align:right;white-space:nowrap">Rs. ${n2(t.grandTotal - (t.loy || 0))}</td></tr>
+</tbody></table></div>
+<div style="border-top:1px solid #555">${sumT}<div style="padding:2px 10px 6px;font-weight:700">${esc(numberToIndianWords(t.grandTotal - (t.loy || 0)))}</div>${loy ? `<div style="padding:0 10px 6px;max-width:320px">${loy}</div>` : ''}</div>
+<div style="display:grid;grid-template-columns:1.9fr 1fr;border-top:1px solid #555;min-height:120px">
+<div style="padding:4px 6px;border-right:1px solid #555"><div style="font-weight:700;font-size:13px">Terms &amp; Conditions</div><div style="white-space:pre-line;font-size:12px">E.&amp; O.E.\n${esc(inv.notes || '')}</div></div>
+<div style="display:flex;flex-direction:column"><div style="padding:4px 6px;flex:1;border-bottom:1px solid #555">Receiver's Signature :</div><div style="padding:4px 6px;text-align:right;font-weight:700;flex:1;display:flex;flex-direction:column;justify-content:space-between"><span>for ${esc(String(s.bizName || '').toUpperCase())}</span><span>Authorised Signatory</span></div></div>
+</div></div>`;
+}
+function tallyFit() { const pa = document.getElementById('print-area'); const pg = pa && pa.querySelector('.tally-page'); if (!pg) return; const W = pa.clientWidth - 24; pg.style.zoom = W > 0 && W < 780 ? (W / 780).toFixed(4) : ''; }
+(function tallyInit() {
+  window.addEventListener('resize', tallyFit);
+  const st = document.createElement('style');
+  st.textContent = '#print-area.tally-on{padding:12px !important}@media print{#print-area .tally-page{min-height:0 !important;height:279mm;width:auto !important;zoom:1 !important}#print-area.tally-on{padding:0 !important}}';
+  document.head.appendChild(st);
+  const orig = openInvoicePreview;
+  const theme = () => 'tally';
+  openInvoicePreview = function (inv) {
+    orig.apply(this, arguments);
+    const pa = document.getElementById('print-area');
+    if (theme() === 'tally') {
+      pa.innerHTML = tallyHtml(inv); pa.classList.add('tally-on');
+      const pg = pa.querySelector('.tally-page');
+      requestAnimationFrame(tallyFit);
+    } else pa.classList.remove('tally-on');
+  };
 })();
 
 })();
