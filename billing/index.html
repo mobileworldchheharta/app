@@ -2910,7 +2910,7 @@ if (filtered.length === 0) {
 tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No IMEI records found.</td></tr>`;
 return;
 }
-tbody.innerHTML = filtered.map((x) => {
+const rowHtml = (x) => {
 const isSold = x.status === 'Sold';
 const isReturned = x.status === 'Returned';
 const badge = isSold
@@ -2955,7 +2955,26 @@ ${isSold && x.invoiceId ? `<button data-act="viewinv" data-inv="${esc(x.invoiceI
 </td>
 </tr>
 `;
-}).join('');
+};
+const IG = window.IG || (window.IG = { open: {}, all: false });
+const groups = {}; const order = [];
+filtered.forEach((x) => { const k = x.productName || '-'; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(x); });
+const digitQ = /^\d{4,}$/.test(q);
+let html = '';
+if (!q && !IG.all) {
+  html = `<tr><td colspan="7" class="p-3"><button type="button" id="ig-all" style="position:sticky;left:0;width:min(100%,calc(100vw - 72px))" class="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800"><span>Saare Models (${order.length} model, ${filtered.length} IMEI)</span><span class="text-slate-500">▼ Kholo</span></button><div class="text-xs text-slate-500 mt-2 text-center">Upar IMEI ya model search karo</div></td></tr>`;
+} else {
+  if (!q) html += `<tr><td colspan="7" class="p-3"><button type="button" id="ig-all" style="position:sticky;left:0;width:min(100%,calc(100vw - 72px))" class="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800"><span>Saare Models (${order.length} model, ${filtered.length} IMEI)</span><span class="text-slate-500">▲ Band karo</span></button></td></tr>`;
+  order.forEach((k) => {
+    const g = groups[k]; const inS = g.filter((x) => x.status === 'In Stock').length; const sold = g.filter((x) => x.status === 'Sold').length;
+    const op = IG.open[k] || (digitQ && order.length === 1);
+    html += `<tr class="bg-white"><td colspan="7" class="p-0"><button type="button" class="ig-row flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50" style="position:sticky;left:0;width:min(100%,calc(100vw - 48px))" data-k="${esc(k)}"><span class="text-slate-400">${op ? '▲' : '▼'}</span><span class="flex-1"><span class="font-semibold text-slate-900">${esc(k)}</span><span class="block text-xs text-slate-500">In Stock ${inS}${sold ? ' • Sold ' + sold : ''}</span></span><span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold whitespace-nowrap">${g.length} pc</span></button></td></tr>`;
+    if (op) html += g.map(rowHtml).join('');
+  });
+}
+tbody.innerHTML = html;
+const igAll = document.getElementById('ig-all'); if (igAll) igAll.addEventListener('click', () => { IG.all = !IG.all; renderImeiStock(); });
+tbody.querySelectorAll('.ig-row').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; IG.open[k] = !IG.open[k]; renderImeiStock(); }));
 tbody.querySelectorAll('.imei-act').forEach((btn) => {
 btn.addEventListener('click', () => {
 const act = btn.dataset.act;
