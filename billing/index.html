@@ -6190,7 +6190,8 @@ body.vs-on #vy-bnav{display:none!important}`;
   const st = document.createElement('style');
   st.textContent = `.overflow-auto,.overflow-y-auto,[style*="overflow-y:auto"],[style*="overflow:auto"]{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .flex-col>.overflow-auto,.flex-col>.overflow-y-auto,.flex-col>.flex-1,[style*="flex-direction:column"]>[style*="overflow-y:auto"]{min-height:0}
-body.mw-lock{overflow:hidden!important}`;
+body.mw-lock{overflow:hidden!important}
+.overflow-auto{overflow:auto}.max-h-40{max-height:10rem}.max-h-72{max-height:min(18rem,55vh)}.max-h-96{max-height:min(24rem,60vh)}`;
   document.head.appendChild(st);
   const cover = (e) => { if (e.id === 'vsb' || e.id === 'vsm') return false; const cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return false; const r = e.getBoundingClientRect(); return r.height >= window.innerHeight * 0.6 && r.width >= window.innerWidth * 0.9; };
   let t = 0;
