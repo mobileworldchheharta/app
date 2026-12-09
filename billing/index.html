@@ -4280,6 +4280,8 @@ async function waSend(inv, fromTap) {
   // Sirf greeting message, PDF/link nahi (Rohit, 2026-12-09)
   const text = waGreeting(inv), ph = waPhone(inv);
   const u = ph ? `https://wa.me/${ph}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  // Owner app: seedha WhatsApp Business mein customer ki chat (app chunne ki list nahi)
+  if (window.MWAndroid && ph && !STAFF_MODE) { window.location.href = `intent://send?phone=${ph}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`; return true; }
   if (window.MWAndroid) window.location.href = u; else window.open(u, '_blank', 'noopener');
   return true;
 }
@@ -4307,7 +4309,7 @@ async function waAfterSave(invId) {
 }
 (function waInit() {
   const old = document.getElementById('btn-whatsapp-share');
-  if (old) { const n = old.cloneNode(true); old.parentNode.replaceChild(n, old); n.addEventListener('click', () => { if (currentPreviewInvoice) waSend(currentPreviewInvoice, true); }); }
+  if (old) old.style.display = 'none'; // WhatsApp ab sirf Home bill card pe (Rohit, 2026-12-09)
   const os = renderSettings;
   renderSettings = function () { const r = os.apply(this, arguments); waSettings(); return r; };
   waSettings();
