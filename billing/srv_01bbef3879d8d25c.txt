@@ -1,0 +1,327 @@
+// BillEase Sync Server (Mobile World) - Google Apps Script bound to Sheet "BillEase Data"
+// Tab "Records": Coll | Id | UpdatedAt | Deleted | Srv | Data(JSON)
+// Tab "Bills": readable bill list (backup view)
+// v3 (2026-12-09): Staff Sale app support. Owner (shop PIN) flow unchanged.
+//   actions: staffnames, stafflogin; staff sync = {staffId, spin, since, changes}
+var PROP = PropertiesService.getScriptProperties();
+
+function sh_(name, head) {
+var ss = SpreadsheetApp.getActiveSpreadsheet();
+var s = ss.getSheetByName(name);
+if (!s) { s = ss.insertSheet(name); s.appendRow(head); s.setFrozenRows(1); }
+return s;
+}
+function rec_() { return sh_('Records', ['Coll', 'Id', 'UpdatedAt', 'Deleted', 'Srv', 'Data']); }
+function bills_() { return sh_('Bills', ['Bill No', 'Date', 'Customer', 'Phone', 'Items', 'IMEI', 'Total', 'Paid', 'Pay Mode', 'Deleted', 'Id']); }
+function hash_(p) {
+var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'mwbill:' + p);
+return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
+}
+// Staff PIN hash: must equal client SHA-256('mwstaff:' + pin) as lowercase hex
+function staffHash_(p) {
+var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'mwstaff:' + p, Utilities.Charset.UTF_8);
+return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
+}
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function doGet() { return out_({ ok: true, app: 'billease' }); }
+
+function seqOf_(num) { var m = String(num || '').match(/(\d+)\s*$/); return m ? parseInt(m[1], 10) : 0; }
+function prefixOf_(num) { return String(num || '').replace(/\d+\s*$/, ''); }
+function fyOf_(d) { d = String(d || ''); var y = Number(d.slice(0, 4)) || new Date().getFullYear(), m = Number(d.slice(5, 7)) || (new Date().getMonth() + 1); var st = m >= 4 ? y : y - 1; return String(st).slice(2) + '-' + String(st + 1).slice(2); }
+
+function billRow_(d, del) {
+var items = (d.items || []);
+var total = 0;
+items.forEach(function (it) {
+var q = Number(it.qty) || 0, r = Number(it.rate) || 0, ds = Number(it.discount) || 0;
+var g = d.taxMode === 'none' ? 0 : (Number(it.gst) || 0);
+var base = q * r * (1 - ds / 100);
+total += base + base * g / 100;
+});
+if (d.roundOff) total = Math.round(total);
+return [d.number || '', d.date || '', (d.customer || {}).name || '', (d.customer || {}).phone || '',
+items.map(function (it) { return (it.name || '') + ' x' + (it.qty || 1); }).join(', '),
+items.map(function (it) { return it.imei || ''; }).filter(String).join(', '),
+Math.round(total * 100) / 100, Number(d.amountPaid) || 0, d.payMode || '', del ? 'DELETED' : '', d.id || ''];
+}
+
+function doPost(e) {
+var lock = LockService.getScriptLock();
+lock.waitLock(25000);
+try {
+var b = JSON.parse(e.postData.contents || '{}');
+if (b.action === 'staffnames') return out_(staffNames_());
+if (b.action === 'stafflogin') return out_(staffLogin_(b));
+if (b.pin === undefined && b.staffId) return out_(staffSync_(b));
+var pin = String(b.pin || '');
+if (!/^\d{4}$/.test(pin)) return out_({ ok: false, pinError: 'bad', error: 'PIN 4 digit ka daalo.' });
+var saved = PROP.getProperty('shopPinHash');
+if (!saved) { PROP.setProperty('shopPinHash', hash_(pin)); saved = hash_(pin); }
+if (saved !== hash_(pin)) return out_({ ok: false, pinError: 'wrong', error: 'Galat PIN.' });
+
+var s = rec_();
+var vals = s.getDataRange().getValues();
+var idx = {}, invNums = {}, maxSeq = {};
+for (var r = 1; r < vals.length; r++) {
+idx[vals[r][0] + '|' + vals[r][1]] = r;
+if (vals[r][0] === 'invoices' && !vals[r][3]) {
+try { var dd = JSON.parse(vals[r][5]); invNums[dd.number] = vals[r][1]; var f0 = fyOf_(dd.date); maxSeq[f0] = Math.max(maxSeq[f0] || 0, seqOf_(dd.number)); } catch (x) {}
+}
+}
+var now = Date.now(), srv = now, fixed = [];
+var changes = b.changes || [];
+var bs = null, bvals = null, bidx = {}, rejected = {};
+changes.forEach(function (c, k) {
+if (!c || !c.coll || !c.id) return;
+var key = c.coll + '|' + c.id;
+var row = idx[key];
+if (row !== undefined && Number(vals[row][2]) > Number(c.updatedAt || 0)) { rejected[key] = 1; return; }
+var data = c.data || {};
+if (c.coll === 'invoices' && !c.deleted) {
+var owner = invNums[data.number], fy = fyOf_(data.date);
+if (owner && owner !== c.id) { // same bill no used by another bill -> next free no in same financial year
+maxSeq[fy] = (maxSeq[fy] || 0) + 1;
+var pre = prefixOf_(data.number);
+data.number = pre + String(maxSeq[fy]).padStart(3, '0');
+fixed.push({ id: c.id, number: data.number });
+}
+invNums[data.number] = c.id;
+maxSeq[fy] = Math.max(maxSeq[fy] || 0, seqOf_(data.number));
+}
+var line = [c.coll, c.id, Number(c.updatedAt) || now, c.deleted ? 1 : '', srv + k, JSON.stringify(data)];
+if (row !== undefined) { s.getRange(row + 1, 1, 1, 6).setValues([line]); vals[row] = line; }
+else { s.appendRow(line); vals.push(line); idx[key] = vals.length - 1; }
+if (c.coll === 'invoices') {
+if (!bs) { bs = bills_(); bvals = bs.getDataRange().getValues(); for (var i = 1; i < bvals.length; i++) bidx[bvals[i][10]] = i; }
+data.id = c.id;
+var br = billRow_(data, c.deleted);
+if (bidx[c.id] !== undefined) bs.getRange(bidx[c.id] + 1, 1, 1, 11).setValues([br]);
+else { bs.appendRow(br); bvals.push(br); bidx[c.id] = bvals.length - 1; }
+}
+});
+
+var since = Number(b.since || 0), outRecs = [], maxSrv = since;
+for (var j = 1; j < vals.length; j++) {
+var sv = Number(vals[j][4]) || 0;
+if (sv > since || rejected[vals[j][0] + '|' + vals[j][1]]) {
+var d2 = null; try { d2 = JSON.parse(vals[j][5]); } catch (x) {}
+outRecs.push({ coll: vals[j][0], id: vals[j][1], updatedAt: Number(vals[j][2]), deleted: !!vals[j][3], data: d2 });
+}
+if (sv > maxSrv) maxSrv = sv;
+}
+return out_({ ok: true, since: maxSrv, records: outRecs, fixed: fixed });
+} catch (err) {
+return out_({ ok: false, error: String(err) });
+} finally {
+lock.releaseLock();
+}
+}
+
+// =====================================================================
+// STAFF SALE APP (v3, 2026-12-09)
+// Staff records (Coll 'staff') are written only by the owner (pin flow).
+// data: { name, pinHash: sha256hex('mwstaff:'+pin), on, maxDisc, allowFin, allowUdhaar }
+// =====================================================================
+var STAFF_MAX_FAIL = 5, STAFF_LOCK_MS = 15 * 60 * 1000;
+var STAFF_SETTINGS_KEYS = ['bizName', 'gstin', 'phone', 'email', 'upi', 'address', 'prefix', 'terms'];
+var STAFF_IMEI_KEYS = ['id', 'imei', 'productName', 'category', 'brand', 'status', 'hsn', 'gst', 'mrp', 'salePrice', 'color', 'variant'];
+var STAFF_SALE_KEYS = ['status', 'saleDate', 'salePrice', 'customerName', 'invoiceNumber', 'invoiceId'];
+var COST_KEY_RE = /purchase|cost|supplier|landing|margin|profit|^c$|^s$|^pur/i;
+
+function staffRows_(vals) {
+var out = {};
+for (var r = 1; r < vals.length; r++) {
+if (vals[r][0] !== 'staff' || vals[r][3]) continue;
+var d = null; try { d = JSON.parse(vals[r][5]); } catch (x) {}
+if (d) out[vals[r][1]] = d;
+}
+return out;
+}
+function staffRules_(d) {
+return {
+maxDisc: d.maxDisc === undefined || d.maxDisc === null || d.maxDisc === '' ? 500 : Number(d.maxDisc) || 0,
+allowFin: d.allowFin === undefined ? true : !!d.allowFin,
+allowUdhaar: !!d.allowUdhaar
+};
+}
+function staffNames_() {
+var all = staffRows_(rec_().getDataRange().getValues()), list = [];
+Object.keys(all).forEach(function (id) { if (all[id].on === true) list.push({ id: id, name: String(all[id].name || '') }); });
+list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+return { ok: true, staff: list };
+}
+// brute-force guard per staffId: 5 wrong -> locked 15 min
+function staffFailGet_(id) { try { return JSON.parse(PROP.getProperty('staffFail_' + id) || 'null') || { n: 0, until: 0 }; } catch (x) { return { n: 0, until: 0 }; } }
+function staffAuth_(b, vals) {
+var id = String(b.staffId || ''), spin = String(b.spin || '');
+var f = staffFailGet_(id), now = Date.now();
+if (f.until && f.until > now) return { err: { ok: false, staffError: true, locked: true, error: 'Bahut baar galat PIN. ' + Math.ceil((f.until - now) / 60000) + ' min baad try karo.' } };
+var st = staffRows_(vals)[id];
+if (!st || st.on !== true) return { err: { ok: false, staffError: true, error: 'Staff band hai ya mila nahi. Owner se baat karo.' } };
+if (!/^\d{4}$/.test(spin) || staffHash_(spin) !== String(st.pinHash || '')) {
+f.n = (f.until && f.until <= now ? 0 : f.n || 0) + 1; f.until = 0;
+if (f.n >= STAFF_MAX_FAIL) { f.n = 0; f.until = now + STAFF_LOCK_MS; }
+PROP.setProperty('staffFail_' + id, JSON.stringify(f));
+return { err: { ok: false, staffError: true, locked: !!f.until, error: f.until ? 'Bahut baar galat PIN. 15 min baad try karo.' : 'Galat PIN.' } };
+}
+if (f.n || f.until) PROP.deleteProperty('staffFail_' + id);
+return { st: st, id: id };
+}
+function staffLogin_(b) {
+var a = staffAuth_(b, rec_().getDataRange().getValues());
+if (a.err) return a.err;
+return { ok: true, staff: { id: a.id, name: String(a.st.name || ''), rules: staffRules_(a.st) } };
+}
+function istDate_(ms) { return new Date(ms + 330 * 60000).toISOString().slice(0, 10); }
+function invDisc_(d) { // total discount amount on a bill (same maths as client calcInvoiceTotals)
+var s = 0;
+(d.items || []).forEach(function (it) { var q = Math.max(0, Number(it.qty) || 0), r = Math.max(0, Number(it.rate) || 0), p = Math.min(100, Math.max(0, Number(it.discount) || 0)); s += q * r * p / 100; });
+return s;
+}
+function stripCost_(o) {
+var x = {};
+Object.keys(o || {}).forEach(function (k) { if (!COST_KEY_RE.test(k)) x[k] = o[k]; });
+return x;
+}
+function staffProduct_(d, pieceQ) {
+var x = stripCost_(d);
+delete x.stockIn;
+if ((d.stockIn || []).length) x.stockIn = [{ id: 'srv', t: 'open', q: pieceQ, d: '' }]; // only the count, no rates / supplier
+return x;
+}
+function staffImei_(d) {
+var x = {};
+STAFF_IMEI_KEYS.forEach(function (k) { if (d[k] !== undefined) x[k] = d[k]; });
+x.invoiceId = ''; x.invoiceNumber = ''; x.customerName = ''; x.saleDate = '';
+return x;
+}
+function staffSync_(b) {
+var s = rec_();
+var vals = s.getDataRange().getValues();
+var a = staffAuth_(b, vals);
+if (a.err) return a.err;
+var me = a.id, st = a.st, rules = staffRules_(st), myName = String(st.name || '');
+var idx = {}, invNums = {}, maxSeq = {}, invData = {}, lastSrv = 0;
+for (var r = 1; r < vals.length; r++) {
+idx[vals[r][0] + '|' + vals[r][1]] = r;
+lastSrv = Math.max(lastSrv, Number(vals[r][4]) || 0);
+if (vals[r][0] === 'invoices' && !vals[r][3]) {
+try { var dd = JSON.parse(vals[r][5]); invData[vals[r][1]] = dd; invNums[dd.number] = vals[r][1]; var f0 = fyOf_(dd.date); maxSeq[f0] = Math.max(maxSeq[f0] || 0, seqOf_(dd.number)); } catch (x) {}
+}
+}
+var now = Date.now(), srv = Math.max(now, lastSrv + 1), fixed = [], rejectedInv = [], echo = {}, accepted = {}; // srv always moves forward
+var changes = (b.changes || []).filter(function (c) { return c && c.coll && c.id && !c.deleted; });
+var bs = null, bidx = {};
+function billWrite(id, data) {
+if (!bs) { bs = bills_(); var bv = bs.getDataRange().getValues(); for (var i = 1; i < bv.length; i++) bidx[bv[i][10]] = i; }
+data.id = id; var br = billRow_(data, false);
+if (bidx[id] !== undefined) bs.getRange(bidx[id] + 1, 1, 1, 11).setValues([br]);
+else { bs.appendRow(br); bidx[id] = bs.getLastRow() - 1; }
+}
+function put(coll, id, upd, data, k) {
+var key = coll + '|' + id, row = idx[key];
+var line = [coll, id, upd, '', srv + k, JSON.stringify(data)];
+if (row !== undefined) { s.getRange(row + 1, 1, 1, 6).setValues([line]); vals[row] = line; }
+else { s.appendRow(line); vals.push(line); idx[key] = vals.length - 1; }
+}
+// 1) new invoices only
+changes.forEach(function (c, k) {
+if (c.coll !== 'invoices') return;
+var key = 'invoices|' + c.id;
+if (idx[key] !== undefined) { echo[key] = 1; return; } // existing bill: staff cannot edit / delete
+var data = c.data || {};
+var pm = String(data.payMode || '');
+if (!rules.allowUdhaar && /credit|udhaar/i.test(pm)) { rejectedInv.push({ id: c.id, error: 'Udhaar (Credit) bill ki permission nahi' }); return; }
+if (!rules.allowFin && (data.saleType === 'finance' || data.financeBy)) { rejectedInv.push({ id: c.id, error: 'Finance bill ki permission nahi' }); return; }
+if (invDisc_(data) > rules.maxDisc + 0.5) { rejectedInv.push({ id: c.id, error: 'Discount limit ₹' + rules.maxDisc + ' se zyada' }); return; }
+data.staffId = me; data.staffName = myName; data.id = c.id;
+var owner = invNums[data.number], fy = fyOf_(data.date);
+if (owner && owner !== c.id) { // same renumbering as owner flow
+maxSeq[fy] = (maxSeq[fy] || 0) + 1;
+data.number = prefixOf_(data.number) + String(maxSeq[fy]).padStart(3, '0');
+fixed.push({ id: c.id, number: data.number });
+}
+invNums[data.number] = c.id;
+maxSeq[fy] = Math.max(maxSeq[fy] || 0, seqOf_(data.number));
+put('invoices', c.id, Number(c.updatedAt) || now, data, k);
+invData[c.id] = data; accepted[c.id] = 1;
+billWrite(c.id, data);
+});
+// 2) IMEI: only In Stock -> Sold, for a bill of this staff that has this IMEI
+changes.forEach(function (c, k) {
+if (c.coll !== 'imeiStock') return;
+var key = 'imeiStock|' + c.id, row = idx[key];
+if (row === undefined || vals[row][3]) return;
+echo[key] = 1;
+var cur = null; try { cur = JSON.parse(vals[row][5]); } catch (x) {}
+var inc = c.data || {};
+if (!cur || cur.status !== 'In Stock' || inc.status !== 'Sold') return;
+var inv = invData[inc.invoiceId];
+if (!inv || inv.staffId !== me) return; // bill accepted in this request or already owned by this staff
+var hasImei = (inv.items || []).some(function (it) { return String(it.imei || '').trim() === String(cur.imei || '').trim(); });
+if (!hasImei) return;
+var m = JSON.parse(JSON.stringify(cur)); // keeps every purchase-side field as on server
+STAFF_SALE_KEYS.forEach(function (f) { if (inc[f] !== undefined) m[f] = inc[f]; });
+m.status = 'Sold'; m.invoiceId = inc.invoiceId; m.invoiceNumber = inv.number; m.staffName = myName;
+put('imeiStock', c.id, Math.max(Number(vals[row][2]) + 1, Number(c.updatedAt) || now), m, 1000 + k);
+});
+// 3) customers: upsert by merge
+changes.forEach(function (c, k) {
+if (c.coll !== 'customers') return;
+var key = 'customers|' + c.id, row = idx[key], base = {};
+if (row !== undefined && !vals[row][3]) { try { base = JSON.parse(vals[row][5]) || {}; } catch (x) {} }
+var m = {}; Object.keys(base).forEach(function (f) { m[f] = base[f]; });
+var inc = c.data || {}; Object.keys(inc).forEach(function (f) { if (inc[f] !== '' && inc[f] !== null && inc[f] !== undefined) m[f] = inc[f]; });
+m.id = c.id;
+put('customers', c.id, Number(c.updatedAt) || now, m, 2000 + k);
+});
+// everything else from staff (products, returns, settings, meta, staff, deletes) is ignored
+
+// piece stock (non-IMEI items) computed on server so staff never needs rates / other bills
+var pieceQ = {}, nameQ = {};
+function nk(n) { return String(n || '').trim().toLowerCase(); }
+Object.keys(invData).forEach(function (id) { (invData[id].items || []).forEach(function (it) { if (!String(it.imei || '').trim()) nameQ[nk(it.name)] = (nameQ[nk(it.name)] || 0) + (Number(it.qty) || 0); }); });
+var retQ = {};
+for (var j0 = 1; j0 < vals.length; j0++) {
+if (vals[j0][0] !== 'returns' || vals[j0][3]) continue;
+try { var rr = JSON.parse(vals[j0][5]); if (!String(rr.imei || '').trim()) retQ[nk(rr.model)] = (retQ[nk(rr.model)] || 0) + (rr.type === 'sale' ? 1 : -1) * (Number(rr.qty) || 1); } catch (x) {}
+}
+for (var j1 = 1; j1 < vals.length; j1++) {
+if (vals[j1][0] !== 'products' || vals[j1][3]) continue;
+try {
+var pd = JSON.parse(vals[j1][5]); if (!(pd.stockIn || []).length) continue;
+var q = 0; pd.stockIn.forEach(function (e2) { q += Number(e2.q) || 0; });
+pieceQ[vals[j1][1]] = q - (nameQ[nk(pd.name)] || 0) + (retQ[nk(pd.name)] || 0);
+} catch (x) {}
+}
+
+var since = Number(b.since || 0), outRecs = [], maxSrv = since;
+var cutoff = istDate_(now - 2 * 86400000);
+for (var j = 1; j < vals.length; j++) {
+var sv = Number(vals[j][4]) || 0;
+if (sv > maxSrv) maxSrv = sv;
+var coll = vals[j][0], id = vals[j][1], key2 = coll + '|' + id;
+if (!(sv > since || echo[key2])) continue;
+var del = !!vals[j][3], d2 = null; try { d2 = JSON.parse(vals[j][5]); } catch (x) {}
+var up = Number(vals[j][2]);
+if (coll === 'settings' && id === 'main') {
+if (del || !d2) continue;
+var ss = {}; STAFF_SETTINGS_KEYS.forEach(function (f) { if (d2[f] !== undefined) ss[f] = d2[f]; });
+outRecs.push({ coll: coll, id: id, updatedAt: up, deleted: false, data: ss });
+} else if (coll === 'meta') {
+if (['categories', 'brands', 'units', 'fincos'].indexOf(String(id)) >= 0) outRecs.push({ coll: coll, id: id, updatedAt: up, deleted: del, data: d2 });
+} else if (coll === 'products') {
+if (del || !d2) { if (since) outRecs.push({ coll: coll, id: id, updatedAt: up, deleted: true, data: {} }); }
+else outRecs.push({ coll: coll, id: id, updatedAt: up, deleted: false, data: staffProduct_(d2, pieceQ[id] || 0) });
+} else if (coll === 'imeiStock') {
+if (!del && d2 && d2.status === 'In Stock') outRecs.push({ coll: coll, id: id, updatedAt: up, deleted: false, data: staffImei_(d2) });
+else if (since || echo[key2]) outRecs.push({ coll: coll, id: id, updatedAt: up, deleted: true, data: {} }); // vanish from staff phone
+} else if (coll === 'invoices') {
+if (!d2 || d2.staffId !== me) continue;
+if (del) { outRecs.push({ coll: coll, id: id, updatedAt: up, deleted: true, data: {} }); continue; }
+if (String(d2.date || '') >= cutoff || accepted[id]) outRecs.push({ coll: coll, id: id, updatedAt: up, deleted: false, data: d2 });
+}
+// customers, returns, staff and any other collection: never sent to staff
+}
+return { ok: true, since: maxSrv, records: outRecs, fixed: fixed, rejected: rejectedInv, staff: { id: me, name: myName, rules: rules }, maxSeq: maxSeq, pieceStock: pieceQ };
+}
