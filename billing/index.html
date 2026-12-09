@@ -6081,6 +6081,106 @@ pbNewItem = function (name) {
   };
 })();
 
+// ---------------- VYAPAR-STYLE SALE SCREEN LOOK (2026-12-09) ----------------
+(function vsLookInit() {
+  const tab = document.getElementById('tab-billing'); if (!tab) return;
+  if (window.innerWidth >= 1024) return;
+  const $ = (id) => document.getElementById(id);
+  const need = ['cust-name', 'cust-phone', 'cust-gstin', 'cust-address', 'inv-number', 'inv-date', 'inv-tax-mode', 'inv-pay-mode', 'inv-notes', 'inv-round-off', 'sum-roundoff', 'input-grand-total', 'sum-subtotal', 'sum-discount', 'tax-breakdown-rows', 'sum-words', 'btn-save-bill', 'btn-preview-bill', 'btn-clear-bill', 'ais-wrap'];
+  if (need.some((id) => !$(id))) return;
+  const oldKids = [...tab.children];
+  const css = document.createElement('style');
+  css.textContent = `#vsl{background:#f1f5f9;margin:-16px -16px 0;padding-bottom:84px}
+#vsl .vc{background:#fff;padding:12px 16px;margin-bottom:8px}
+#vsl .fl{position:relative;margin-top:14px}
+#vsl .fl>span{position:absolute;left:10px;top:-8px;background:#fff;padding:0 4px;font-size:12px;color:#64748b;z-index:1}
+#vsl .fl input,#vsl .fl textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:6px;font-size:15px;background:#fff;box-shadow:none}
+#vsl .fl:focus-within>span{color:#2563eb}#vsl .fl input:focus,#vsl .fl textarea:focus{border-color:#2563eb;outline:none;box-shadow:none}
+#vsl .rw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
+#vsl .rw+.rw{border-top:1px solid #f1f5f9}
+#vsl .lbl{font-size:14px;color:#334155}
+#vsl .bare{border:none!important;background:transparent!important;padding:2px 0!important;font-size:14px!important;box-shadow:none!important;text-align:right;color:#0f172a}
+#vsl #inv-number.bare,#vsl #inv-date.bare{text-align:left;font-weight:600}
+#vsl #ais-wrap{border:none;border-radius:0;box-shadow:none;margin-bottom:8px}
+#vsl #ais-add{border:1px solid #bfdbfe;color:#2563eb;background:#fff}
+#vsl #cf-tg .cf-b{padding:4px 14px;font-size:13px}
+#vsl #input-grand-total{background:transparent;color:#0f172a;border:none;border-bottom:1.5px dashed #94a3b8;border-radius:0;width:9rem;font-size:20px;font-weight:700;text-align:right;padding:2px 0}
+#vsl #inv-amount-paid{border:none;border-bottom:1.5px dashed #94a3b8;border-radius:0;text-align:right}
+#vsb{position:fixed;left:0;right:0;bottom:0;z-index:46;display:flex;background:#fff;border-top:1px solid #e2e8f0;padding-bottom:env(safe-area-inset-bottom)}
+#vsb button{padding:16px 0;font-size:15px;font-weight:600}
+#vsm{position:fixed;right:10px;bottom:62px;z-index:47;background:#fff;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);overflow:hidden}
+#vsm button{display:block;width:100%;text-align:left;padding:13px 18px;font-size:14px;border-bottom:1px solid #f1f5f9;background:#fff}
+body.vs-on #vy-bnav{display:none!important}`;
+  document.head.appendChild(css);
+  const w = document.createElement('div'); w.id = 'vsl';
+  w.innerHTML = `<div style="position:sticky;top:0;z-index:20;background:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #e2e8f0"><button type="button" id="vsl-back" style="font-size:24px;background:none;line-height:1">←</button><b style="font-size:19px;color:#0f172a;flex:1">Sale</b><div id="vsl-tg"></div></div>
+<div id="vsl-fin"></div>
+<div class="vc" style="display:flex;gap:0;padding:8px 16px"><div style="flex:1;border-right:1px solid #e2e8f0;padding-right:10px"><div style="font-size:12px;color:#64748b">Invoice No.</div><div id="vsl-no"></div></div><div style="flex:1;padding-left:14px"><div style="font-size:12px;color:#64748b">Date</div><div id="vsl-dt"></div></div></div>
+<div class="vc" id="vsl-party" style="padding-top:4px"><div class="fl" id="vsl-cn"><span>Customer *</span></div><div class="fl" id="vsl-cp"><span>Phone Number</span></div><div id="vsl-loy"></div>
+<button type="button" id="vsl-more" style="margin-top:10px;background:none;color:#2563eb;font-size:13px;font-weight:600">+ GSTIN / Billing Address</button>
+<div id="vsl-morebox" style="display:none"><div class="fl" id="vsl-cg"><span>Customer GSTIN</span></div><div class="fl" id="vsl-ca"><span>Billing Address</span></div></div></div>
+<div id="vsl-items"></div>
+<div class="vc" id="vsl-tot"><div class="rw"><label style="display:flex;align-items:center;gap:8px" class="lbl" id="vsl-ro"><span>Round Off</span></label><span id="vsl-rov"></span></div>
+<div class="rw"><b style="font-size:16px;color:#0f172a">Total Amount</b><span style="display:flex;align-items:center;gap:4px"><span style="font-size:16px;color:#64748b">₹</span><span id="vsl-gt"></span></span></div>
+<div id="vsl-extra"></div>
+<button type="button" id="vsl-txb" style="width:100%;text-align:left;background:none;color:#2563eb;font-size:13px;font-weight:600;padding:8px 0">Tax details ▾</button>
+<div id="vsl-tx" style="display:none;font-size:13px;color:#475569"><div class="rw"><span>Taxable Amount</span><span id="vsl-sub"></span></div><div class="rw"><span>Total Discount</span><span id="vsl-dis"></span></div><div id="vsl-tbr"></div><div id="vsl-wd" style="padding:6px 0"></div></div></div>
+<div class="vc"><div class="rw"><span class="lbl">Payment Type</span><span id="vsl-pm" style="min-width:45%"></span></div><div class="rw"><span class="lbl">State of Supply</span><span id="vsl-sos" style="min-width:55%"></span></div>
+<div class="fl" id="vsl-ds" style="margin-top:16px"><span>Description</span></div></div>
+<div id="vsl-old"></div>`;
+  tab.prepend(w);
+  const mv = (id, slot, cls) => { const e = $(id); if (!e) return null; $(slot).appendChild(e); if (cls) e.className = cls; return e; };
+  const tg = $('cf-tg');
+  if (tg) { const t = tg.firstElementChild; $('vsl-tg').appendChild(t); $('vsl-fin').appendChild(tg); tg.className = 'vc'; tg.style.display = $('cf-fin') && !$('cf-fin').classList.contains('hidden') ? '' : 'none';
+    new MutationObserver(() => { tg.style.display = $('cf-fin').classList.contains('hidden') ? 'none' : ''; }).observe($('cf-fin'), { attributes: true }); }
+  mv('inv-number', 'vsl-no', 'bare w-full'); mv('inv-date', 'vsl-dt', 'bare w-full'); const dtag = $('bp-dtag'); if (dtag) $('vsl-dt').appendChild(dtag);
+  const cn = $('cust-name'), cnBox = cn.parentElement; $('vsl-cn').appendChild(cn); cn.className = ''; cn.placeholder = '';
+  [...cnBox.children].forEach((c) => { if (c.tagName !== 'LABEL') $('vsl-cn').appendChild(c); });
+  const cp = $('cust-phone'), cpBox = cp.parentElement; $('vsl-cp').appendChild(cp); cp.className = ''; cp.placeholder = '';
+  [...cpBox.children].forEach((c) => { if (c.tagName !== 'LABEL') $('vsl-loy').appendChild(c); });
+  const lb = $('loy-box'); if (lb && lb.parentElement !== $('vsl-loy')) $('vsl-loy').appendChild(lb);
+  mv('cust-gstin', 'vsl-cg', 'uppercase'); mv('cust-address', 'vsl-ca', '');
+  $('cust-gstin').placeholder = ''; $('cust-address').placeholder = '';
+  const showMore = (on) => { $('vsl-morebox').style.display = on ? '' : 'none'; $('vsl-more').style.display = on ? 'none' : ''; };
+  $('vsl-more').onclick = () => showMore(true);
+  const items = $('ais-wrap'); $('vsl-items').appendChild(items); items.className = 'vc space-y-2';
+  const grid = oldKids.find((k) => k.contains($('line-items-body'))); if (grid) $('vsl-items').appendChild(grid);
+  const ro = $('inv-round-off'); ro.className = 'w-5 h-5'; $('vsl-ro').prepend(ro); mv('sum-roundoff', 'vsl-rov', 'tabular-nums text-slate-600 text-sm');
+  mv('input-grand-total', 'vsl-gt'); $('input-grand-total').placeholder = '0.00';
+  ['loy-redeem-row', 'bp-pts'].forEach((id) => { const e = $(id); if (e) $('vsl-extra').appendChild(e); });
+  const ap = $('inv-amount-paid'); if (ap) { const r = ap.closest('.flex.items-center.justify-between'); if (r) $('vsl-extra').appendChild(r); }
+  const bal = $('sum-balance'); if (bal) $('vsl-extra').appendChild(bal.parentElement);
+  $('vsl-txb').onclick = () => { const o = $('vsl-tx').style.display === 'none'; $('vsl-tx').style.display = o ? '' : 'none'; $('vsl-txb').textContent = o ? 'Tax details ▴' : 'Tax details ▾'; };
+  mv('sum-subtotal', 'vsl-sub'); mv('sum-discount', 'vsl-dis'); mv('tax-breakdown-rows', 'vsl-tbr'); mv('sum-words', 'vsl-wd', 'text-xs italic text-slate-500');
+  mv('inv-pay-mode', 'vsl-pm', 'bare w-full'); mv('inv-tax-mode', 'vsl-sos', 'bare w-full');
+  const ds = mv('inv-notes', 'vsl-ds', 'text-sm'); ds.rows = 2;
+  // old blocks: hide; keep any unknown leftovers visible at bottom
+  oldKids.forEach((k) => { if (k === grid || k === items) return; k.style.display = 'none'; });
+  // bottom bar
+  const sb = $('btn-save-bill'), pv = $('btn-preview-bill'), rs = $('btn-clear-bill');
+  const bar = document.createElement('div'); bar.id = 'vsb'; bar.className = 'no-print';
+  bar.innerHTML = `<button type="button" id="vsb-new" style="flex:1;color:#334155;background:#fff">Save &amp; New</button><button type="button" id="vsb-save" style="flex:1;color:#fff;background:#2563eb">Save</button><button type="button" id="vsb-more" style="width:52px;font-size:22px;color:#2563eb;background:#fff">⋮</button>`;
+  document.body.appendChild(bar);
+  const menu = document.createElement('div'); menu.id = 'vsm'; menu.style.display = 'none'; menu.className = 'no-print';
+  menu.innerHTML = `<button type="button" data-a="pv">🖨 Preview &amp; Print</button><button type="button" data-a="rs">↺ Reset (naya khaali bill)</button>`;
+  document.body.appendChild(menu);
+  $('vsb-more').onclick = (e) => { e.stopPropagation(); menu.style.display = menu.style.display === 'none' ? '' : 'none'; };
+  document.addEventListener('click', () => { menu.style.display = 'none'; });
+  menu.querySelector('[data-a=pv]').onclick = () => pv.click();
+  menu.querySelector('[data-a=rs]').onclick = () => rs.click();
+  $('vsb-save').onclick = () => sb.click();
+  $('vsb-new').onclick = () => { const n = state.invoices.length, ed = editingInvoiceId; sb.click(); setTimeout(() => { if (state.invoices.length > n || (ed && !editingInvoiceId)) { switchTab('billing'); showToast('Naya bill shuru'); } }, 400); };
+  $('vsl-back').onclick = () => switchTab('home');
+  const sync = () => {
+    const on = !tab.classList.contains('hidden');
+    document.body.classList.toggle('vs-on', on); bar.style.display = on ? 'flex' : 'none'; if (!on) menu.style.display = 'none';
+    if (on) showMore(!!($('cust-gstin').value || $('cust-address').value));
+    const t = $('builder-title'); $('vsl-back').nextElementSibling.textContent = t && /edit/i.test(t.textContent) ? 'Edit Sale' : 'Sale';
+  };
+  new MutationObserver(sync).observe(tab, { attributes: true, attributeFilter: ['class'] });
+  sync();
+})();
+
 })();
 </script>
 </body>
