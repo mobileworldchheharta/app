@@ -4059,6 +4059,7 @@ async function syncNow() {
       });
       if (applyRemote(data.records || [])) changed = true;
       if (STAFF_MODE) { try { if (stfAfterSync(data)) changed = true; } catch (e) { console.error(e); } }
+      if (!STAFF_MODE) { try { loyStaffBills(); } catch (e) { console.error(e); } }
       syncMeta.since = data.since || syncMeta.since;
       if (!syncMeta.inited) { syncMeta.inited = true; syncAgainFlag = true; }
       recalcSeqs();
@@ -4120,6 +4121,16 @@ function loyRenderBox() {
   if (!box || !draft) return;
   const m = loyMob(draft.customer.phone);
   if (!loyOn()) { box.innerHTML = '<span class="text-slate-500">Loyalty band hai (Menu > Loyalty Points > ⚙️)</span>'; return; }
+  if (STAFF_MODE && !loyPin()) {
+    if (m.length !== 10) { box.innerHTML = ''; return; }
+    box.innerHTML = `<span class="font-semibold text-emerald-700">⭐ Loyalty points bill save hote hi apne aap judenge (₹5,000+ bill)</span>`
+      + `<div class="mt-1 flex items-center gap-1.5"><span class="text-slate-600">DOB:</span><input id="loy-dob" type="date" value="${loyEsc(draft.customer.dob || '')}" class="px-2 py-0.5 rounded border border-slate-300 text-xs" /></div>`
+      + `<div class="mt-1.5 flex items-center gap-1.5"><span class="text-slate-600">Refer kisne kiya?</span><input id="loy-ref" inputmode="numeric" maxlength="10" placeholder="Mobile no. (naya customer)" value="${loyEsc(draft.customer.ref || '')}" class="px-2 py-0.5 rounded border border-slate-300 text-xs" style="width:150px" /></div><div id="loy-ref-msg" class="mt-0.5"></div>`;
+    const d0 = document.getElementById('loy-dob'); if (d0) d0.addEventListener('input', (e) => { draft.customer.dob = e.target.value; });
+    const r0 = document.getElementById('loy-ref');
+    if (r0) r0.addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); draft.customer.ref = e.target.value; const g = document.getElementById('loy-ref-msg'); const v = e.target.value; if (g) g.innerHTML = !v ? '' : v.length !== 10 ? '<span class="text-slate-500">10 digit number daalo</span>' : v === m ? '<span class="text-rose-600">Apna hi number refer nahi ho sakta</span>' : '<span class="text-slate-500">Bill save pe check hoga</span>'; });
+    return;
+  }
   if (!loyPin()) { box.innerHTML = m.length === 10 ? '<span class="text-slate-500">Loyalty PIN Settings mein daalo</span>' : ''; return; }
   if (m.length !== 10) { box.innerHTML = ''; return; }
   let h = '';
@@ -4256,6 +4267,18 @@ function loyInjectUI() {
   }
   const ls = document.getElementById('loy-pin-st');
   if (ls && !ls.textContent) ls.innerHTML = loyPin() ? '<span class="text-emerald-700">✓ PIN save hai</span>' : '<span class="text-slate-500">Abhi PIN nahi daala</span>';
+}
+// Staff app ke bill: owner app sync pe loyalty points (DOB + referral ke saath) apne aap jodta hai. 2026-12-09 se.
+function loyStaffBills() {
+  if (!loyPin() || !loyOn()) return;
+  const q = loyQ(); let n = 0;
+  (state.invoices || []).forEach((inv) => {
+    if (!inv || !inv.staffId || inv.loyalty || String(inv.date || '') < '2026-12-09') return;
+    if (loyMob(inv.customer && inv.customer.phone).length !== 10) return;
+    if (q.some((j) => j.id === inv.id)) return;
+    q.push({ kind: 'post', id: inv.id, t: Date.now() }); inv.loyalty = { status: 'pending' }; n++;
+  });
+  if (n) { loySetQ(q); setTimeout(loyRun, 600); }
 }
 function loyOn() { return localStorage.getItem('mw_loy_on') !== '0'; }
 function loyEnqueue(kind, invId) {
