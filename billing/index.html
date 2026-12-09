@@ -5726,6 +5726,7 @@ function vxXlsAsk() {
 ${L.map(([k, t]) => `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>${t}</span><input type="checkbox" data-pc="${k}" ${VXP.cols[k] ? 'checked' : ''} class="w-5 h-5"></label>`).join('')}
 <div class="text-[11px] text-slate-500">Abhi ke filter wale ${vsFilter(vsData()).length} items Excel mein aayenge</div>
 <div class="font-bold text-slate-800 pt-2">Excel Options</div>
+<button type="button" data-xo="open" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Open Excel</button>
 <button type="button" data-xo="share" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Share Excel (WhatsApp)</button>
 <button type="button" data-xo="save" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Save Excel to Phone</button></div>`);
   document.querySelectorAll('[data-pc]').forEach((c) => c.onchange = () => { VXP.cols[c.dataset.pc] = c.checked; });
@@ -5747,11 +5748,22 @@ function vxXlsAoa() {
   const t = ['TOTAL (' + F.length + ' items' + (C.imei ? ', ' + ni + ' IMEI' : '') + ')', '']; if (C.imei) t.push(''); if (C.sale) t.push(''); if (C.cost) t.push(''); if (C.qty) t.push(tq); if (C.val) t.push(n2(tv)); A.push(t);
   return A;
 }
+// Excel phone mein kholo (Excel/Sheets app) — Rohit 2026-12-09
+async function mwXlOpen(blob, name) {
+  const mime = /\.csv$/i.test(name) ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (window.MWAndroid && MWAndroid.openFile) { showToast('Excel khul rahi hai...'); MWAndroid.openFile(await waB64(blob), name, mime); return; }
+  try {
+    if (!window.XLSX) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    const wb = XLSX.read(await blob.arrayBuffer(), { type: 'array' }); const h = XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]], { header: '', footer: '' });
+    vxModal(name, `<style>.mwxl table{border-collapse:collapse}.mwxl td{border:1px solid #cbd5e1;padding:3px 6px;white-space:nowrap;font-size:11px}</style><div class="mwxl" style="overflow:auto;max-height:70vh">${h}</div>`);
+  } catch (e) { showToast('Excel nahi khuli, internet check karo', 'error'); }
+}
 async function vxXlsGo(how) {
   const A = vxXlsAoa(); let blob, ext;
   try { if (!window.XLSX) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb = XLSX.utils.book_new(); const ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = [{ wch: 34 }, { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 12 }]; XLSX.utils.book_append_sheet(wb, ws, 'Stock'); blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); ext = '.xlsx'; }
   catch (e) { blob = new Blob(['\ufeff' + A.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv' }); ext = '.csv'; }
   const name = VXP.name + ext;
+  if (how === 'open') { mwXlOpen(blob, name); return; }
   if (how === 'share') {
     if (window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, '', 'Stock Summary - ' + ((state.settings || {}).bizName || 'Mobile World')); return; }
     const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
@@ -5769,7 +5781,7 @@ function mwExpAsk(cfg) {
 ${L.map(([k, t]) => `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>${t}</span><input type="checkbox" data-xc="${k}" ${D[k] ? 'checked' : ''} class="w-5 h-5"></label>`).join('')}
 <div class="text-[11px] text-slate-500">Abhi ke filter wali ${cfg.count()} entries aayengi</div>
 <div class="font-bold text-slate-800 pt-2">PDF Options</div>${btn('open', 'Open / Print PDF')}${btn('share', 'Share PDF (WhatsApp)')}${btn('save', 'Save PDF to Phone')}
-<div class="font-bold text-slate-800 pt-2">Excel Options</div>${btn('xshare', 'Share Excel (WhatsApp)')}${btn('xsave', 'Save Excel to Phone')}</div>`);
+<div class="font-bold text-slate-800 pt-2">Excel Options</div>${btn('xopen', 'Open Excel')}${btn('xshare', 'Share Excel (WhatsApp)')}${btn('xsave', 'Save Excel to Phone')}</div>`);
   document.querySelectorAll('[data-xc]').forEach((c) => c.onchange = () => { D[c.dataset.xc] = c.checked; });
   document.getElementById('mx-ren').onclick = () => { const v = prompt('File ka naam', X.name); if (v && v.trim()) { X.name = v.trim().replace(/[\\/:*?"<>|]/g, '_'); document.getElementById('mx-pn').textContent = X.name; } };
   document.querySelectorAll('[data-xp]').forEach((b) => b.onclick = () => mwExpGo(cfg, D, X.name, b.dataset.xp));
@@ -5813,6 +5825,7 @@ async function mwExpGo(cfg, D, fname, how) {
       blob = pdf.output('blob'); name = fname + '.pdf';
     } catch (e) { showToast('PDF nahi bani, internet check karo', 'error'); return; }
   }
+  if (how === 'xopen') { mwXlOpen(blob, name); return; }
   if (how === 'share' || how === 'xshare') {
     if (window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, '', cfg.title + ' - ' + biz); return; }
     const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
@@ -6144,6 +6157,7 @@ ${pdf ? `<div class="font-bold text-slate-800 pt-2">PDF Options</div>
 <button type="button" data-ro="open" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Open / Print PDF</button>
 <button type="button" data-ro="share" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Share PDF (WhatsApp)</button>
 <button type="button" data-ro="save" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Save PDF to Phone</button>` : `<div class="font-bold text-slate-800 pt-2">Excel Options</div>
+<button type="button" data-ro="xopen" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Open Excel</button>
 <button type="button" data-ro="xshare" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Share Excel (WhatsApp)</button>
 <button type="button" data-ro="xsave" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Save Excel to Phone</button>`}</div>`);
   document.querySelectorAll('[data-rc]').forEach((c) => c.onchange = () => { RP.cols[c.dataset.rc] = c.checked; });
@@ -6188,7 +6202,7 @@ async function rpGo(how) {
   const S = rpSpec(); if (!S) return;
   if (how === 'open') { const w = window.open('', '_blank'); if (!w) return; w.document.write(rpHtml(S)); w.document.close(); return; }
   let blob, name;
-  if (how[0] === 'x') { const X = await rpXlsBlob(S); blob = X.blob; name = RP.name + X.ext; }
+  if (how[0] === 'x') { const X = await rpXlsBlob(S); blob = X.blob; name = RP.name + X.ext; if (how === 'xopen') { mwXlOpen(blob, name); return; } }
   else { showToast('PDF ban rahi hai...'); try { blob = await rpPdfBlob(S); } catch (e) { showToast('PDF nahi bani, internet check karo', 'error'); return; } name = RP.name + '.pdf'; }
   if (how === 'share' || how === 'xshare') {
     if (window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, '', S.title + ' - ' + ((state.settings || {}).bizName || 'Mobile World')); return; }
