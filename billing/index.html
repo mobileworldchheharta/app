@@ -5078,6 +5078,73 @@ function vsRows() { const F = vsFilter(vsData()); return F.map((r) => [r.name, r
 
 // ---------------- VYAPAR-STYLE SHELL: bottom nav, Home, Menu ----------------
 const VH = { lim: 30 };
+// Vyapar jaisi Bill Detail screen (card tap) — Rohit 2026-12-09
+function invDeleteConfirm(inv, after) {
+  const id = inv.id;
+  openConfirm('Delete Invoice?', `Remove ${inv.number} permanently?`, () => {
+    state.imeiStock = state.imeiStock.filter((x) => !(x.noPur && x.invoiceId === id));
+    state.imeiStock.forEach((x) => { if (x.invoiceId === id) { x.status = 'In Stock'; x.saleDate = ''; x.salePrice = 0; x.customerName = ''; x.invoiceNumber = ''; x.invoiceId = ''; } });
+    if (inv.loyalty) { try { loyEnqueue('undo', id); } catch (e) {} }
+    state.invoices = state.invoices.filter((i) => i.id !== id);
+    saveState();
+    try { renderInvoices(); } catch (e) {}
+    try { vhRender(); } catch (e) {}
+    showToast('Invoice deleted', 'info');
+    if (after) after();
+  });
+}
+function openBillDetail(inv) {
+  const old = document.getElementById('bd-screen'); if (old) old.remove();
+  const t = calcInvoiceTotals(inv); const c = inv.customer || {};
+  const n2 = (v) => (Number(v) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const row = (a, b, st) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;${st || ''}"><span>${a}</span><span>${b}</span></div>`;
+  const items = t.items.map((it, i) => {
+    const im = [it.imei, ...(Array.isArray(it.imeis) ? it.imeis : [])].filter(Boolean).map((x) => String(x).trim()).filter((x, k, a) => x && a.indexOf(x) === k);
+    const g = inv.taxMode === 'none' ? 0 : (Number(it.gst) || 0);
+    return `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:0 8px 8px">
+<div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;color:#0f172a"><span>#${i + 1}&nbsp; ${esc(it.name || it.product || 'Item')}</span><span style="white-space:nowrap">₹ ${n2(it.lineTotal)}</span></div>
+${im.length ? `<div style="font-size:11px;color:#64748b;margin-top:2px;word-break:break-all">IMEI: ${im.map(esc).join(', ')}</div>` : ''}
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#475569;margin-top:6px"><span>Item Subtotal</span><span>${n2(it.qty)} x ${n2(it.rate)} = ₹ ${n2((Number(it.qty) || 0) * (Number(it.rate) || 0))}</span></div>
+<div style="display:flex;justify-content:space-between;font-size:11px;color:#475569;margin-top:2px"><span>Tax: ${g ? 'GST ' + g + '%' : 'Nil'}</span><span>₹ ${n2(it.taxAmt)}</span></div></div>`;
+  }).join('');
+  const qty = t.items.reduce((a, it) => a + (Number(it.qty) || 0), 0);
+  const L = inv.loyalty || {};
+  const pts = L.status === 'done' ? `<div style="margin:10px 0 2px;border:1px solid #059669;border-radius:10px;padding:9px 12px;color:#047857;font-weight:700;font-size:13px">★ Points: ${L.points ? '+' + L.points + ' mile' : 'is bill pe koi nahi'}${L.redeemed ? ' · ' + L.redeemed + ' use hue' : ''}${L.balance != null ? ' · ab total ' + L.balance : ''}</div>` : (L.status === 'pending' ? `<div style="margin:10px 0 2px;border:1px dashed #94a3b8;border-radius:10px;padding:9px 12px;color:#475569;font-size:12px">★ Points update ho rahe hain…</div>` : '');
+  const stColor = t.status === 'Paid' ? '#059669' : '#d97706';
+  const el = document.createElement('div'); el.id = 'bd-screen';
+  el.style.cssText = 'position:fixed;inset:0;z-index:45;background:#f1f5f9;display:flex;flex-direction:column';
+  el.innerHTML = `<div style="background:#fff;display:flex;align-items:center;gap:10px;padding:12px 12px;border-bottom:1px solid #e2e8f0">
+<button type="button" data-back style="border:0;background:none;font-size:22px;line-height:1;color:#0f172a;padding:2px 6px">←</button>
+<div style="font-weight:700;font-size:18px;color:#0f172a;flex:1">Sale</div>
+<button type="button" id="bd-wa" style="border:0;background:#25D366;color:#fff;font-weight:700;font-size:12px;border-radius:8px;padding:6px 9px">WhatsApp</button>
+<button type="button" id="bd-pdf" style="border:1px solid #fecdd3;background:#fff1f2;color:#e11d48;font-weight:700;font-size:12px;border-radius:8px;padding:6px 9px">PDF</button>
+<button type="button" id="bd-print" style="border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:12px;border-radius:8px;padding:6px 9px">Print</button></div>
+<div style="flex:1;overflow-y:auto;padding-bottom:12px">
+<div style="background:#fff;display:flex;padding:10px 14px;margin-top:6px"><div style="flex:1"><div style="font-size:11px;color:#64748b">Bill No.</div><div style="font-weight:700;font-size:14px">${esc(inv.number || '')}</div></div><div style="flex:1"><div style="font-size:11px;color:#64748b">Date</div><div style="font-weight:700;font-size:14px">${esc(inv.date || '')}</div></div></div>
+<div style="background:#fff;padding:10px 14px;margin-top:6px"><div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:#64748b">Party Name</span><span style="color:${stColor};font-weight:700">SALE · ${esc(t.status)}</span></div>
+<div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-top:6px;font-weight:700;font-size:15px">${esc(c.name || 'Cash Sale')}${staffTag(inv)}</div>
+${c.phone ? `<div style="font-size:12px;color:#475569;margin-top:5px">Mobile: ${esc(c.phone)}</div>` : ''}</div>
+<div style="background:#dbeafe;color:#1e40af;display:flex;justify-content:space-between;padding:6px 14px;margin-top:6px;font-size:12px;font-weight:700"><span>Billed Items</span><span style="font-weight:400">${inv.taxMode === 'none' ? 'Without GST' : (inv.taxInclusive ? 'GST incl.' : 'GST extra')}</span></div>
+<div style="padding-top:8px">${items}</div>
+<div style="background:#fff;display:flex;justify-content:space-between;padding:8px 14px;font-size:12px;color:#475569"><span>Total Qty: ${n2(qty)}</span><span>Total Tax: ₹ ${n2(t.totalTax)}</span></div>
+<div style="background:#fff;padding:6px 14px 12px;margin-top:6px;font-size:14px;color:#0f172a">
+${t.loy ? row('Loyalty Points Used', '- ₹ ' + n2(t.loy)) : ''}
+${Math.abs(t.roundDiff) > 0.004 ? row('Round Off', '₹ ' + n2(t.roundDiff)) : ''}
+${row('<b>Total Amount</b>', '<b>' + fmtINR(t.grandTotal) + '</b>', 'font-size:15px')}
+${inv.payMode ? row('Payment Mode', esc(inv.payMode)) : ''}
+${row('Received', fmtINR(t.paid))}
+${row('<b>Balance Due</b>', '<b>' + fmtINR(t.balance) + '</b>', 'color:' + (t.balance > 0.01 ? '#e11d48' : '#059669') + ';font-size:15px')}
+${pts}</div></div>
+${STAFF_MODE ? '' : `<div style="display:flex;border-top:1px solid #e2e8f0"><button type="button" id="bd-del" style="flex:1;border:0;background:#fff;color:#0f172a;font-weight:700;font-size:15px;padding:15px">Delete</button><button type="button" id="bd-edit" style="flex:1;border:0;background:#2563eb;color:#fff;font-weight:700;font-size:15px;padding:15px">Edit</button></div>`}`;
+  document.body.appendChild(el);
+  const close = () => el.remove();
+  el.querySelector('[data-back]').onclick = close;
+  el.querySelector('#bd-wa').onclick = () => waSend(inv, true);
+  el.querySelector('#bd-pdf').onclick = () => waPdfShare(inv);
+  el.querySelector('#bd-print').onclick = () => openInvoicePreview(inv);
+  const d = el.querySelector('#bd-del'); if (d) d.onclick = () => invDeleteConfirm(inv, close);
+  const e2 = el.querySelector('#bd-edit'); if (e2) e2.onclick = () => { close(); editingInvoiceId = inv.id; draft = JSON.parse(JSON.stringify(inv)); switchTab('billing'); };
+}
 function vhRender() {
   const ql = [['file-plus-2', 'Add Sale', 'billing'], ['shopping-bag', 'Purchase', 'imei'], ['undo-2', 'Return', 'returns'], ['layout-grid', 'Show All', 'menu']];
   document.getElementById('vh-ql').innerHTML = ql.map(([ic, t, tab]) => `<button type="button" data-go="${tab}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0" class="text-xs text-slate-700"><span style="width:40px;height:40px;display:flex;align-items:center;justify-content:center" class="rounded-xl bg-rose-50 text-rose-600"><i data-lucide="${ic}" class="w-5 h-5"></i></span>${t}</button>`).join('');
@@ -5099,7 +5166,7 @@ function vhRender() {
   document.querySelectorAll('#vh-list [data-vhwa]').forEach((b) => b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.vhwa); if (inv) waSend(inv, true); });
   document.querySelectorAll('#vh-list [data-prev]').forEach((b) => b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.prev); if (inv) openInvoicePreview(inv); });
   // Bill card pe tap = bill khulega (buttons apna kaam karenge) — Rohit 2026-12-09
-  document.querySelectorAll('#vh-list [data-vhopen]').forEach((c) => c.onclick = (e) => { if (e.target.closest('button,a')) return; const inv = state.invoices.find((x) => String(x.id) === c.dataset.vhopen); if (inv) openInvoicePreview(inv); });
+  document.querySelectorAll('#vh-list [data-vhopen]').forEach((c) => c.onclick = (e) => { if (e.target.closest('button,a')) return; const inv = state.invoices.find((x) => String(x.id) === c.dataset.vhopen); if (inv) openBillDetail(inv); });
   try { lucide.createIcons(); } catch (e) {}
 }
 function vmRender() {
