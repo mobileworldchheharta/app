@@ -3779,7 +3779,9 @@ function singleRecords() {
   return {
     'settings|main': state.settings,
     'meta|categories': { list: state.categories },
-    'meta|brands': { list: Array.isArray(state.brands) ? state.brands : [] }
+    'meta|brands': { list: Array.isArray(state.brands) ? state.brands : [] },
+    'meta|units': { list: Array.isArray(state.units) ? state.units : [] },
+    'meta|fincos': { list: Array.isArray(state.finCos) ? state.finCos : [] }
   };
 }
 function collectChanges() {
@@ -3826,6 +3828,16 @@ function applyRemote(records) {
     }
     if (r.coll === 'meta' && r.id === 'brands') {
       if (r.data && Array.isArray(r.data.list)) { state.brands = r.data.list; syncMeta.base[key] = JSON.stringify(r.data); changed = true; }
+      return;
+    }
+    if (r.coll === 'meta' && (r.id === 'units' || r.id === 'fincos')) {
+      if (r.data && Array.isArray(r.data.list)) {
+        const k = r.id === 'units' ? 'units' : 'finCos';
+        const mine = Array.isArray(state[k]) ? state[k] : [];
+        const m = r.data.list.slice(); mine.forEach((v) => { if (!m.some((y) => String(y).toLowerCase() === String(v).toLowerCase())) m.push(v); });
+        state[k] = m; syncMeta.base[key] = JSON.stringify({ list: r.data.list }); changed = true;
+        if (m.length !== r.data.list.length) setTimeout(scheduleSync, 500);
+      }
       return;
     }
     if (r.coll === 'meta' && r.id === 'categories') {
@@ -4864,7 +4876,15 @@ function bnSync(tab) {
 (function cfInit() {
   const title = document.getElementById('builder-title'); if (!title) return;
   const BASE = ['Bajaj Finance', 'Chola Finance', 'IDFC Finance', 'AXIO Finance', 'Poonawalla Finance', 'DMI Finance'];
-  const cos = () => { let x = []; try { x = JSON.parse(localStorage.getItem('mw_fin_cos') || '[]'); } catch (e) {} return BASE.concat(x.filter((c) => !BASE.includes(c))); };
+  const cos = () => {
+    let x = []; try { x = JSON.parse(localStorage.getItem('mw_fin_cos') || '[]'); } catch (e) {}
+    if (!Array.isArray(state.finCos)) state.finCos = [];
+    // purane phone-only naam ek baar shared list me daal do
+    if (x.length && x.some((c) => !state.finCos.some((y) => y.toLowerCase() === c.toLowerCase()))) { x.forEach((c) => { if (!state.finCos.some((y) => y.toLowerCase() === c.toLowerCase())) state.finCos.push(c); }); saveState(); }
+    const out = BASE.slice();
+    state.finCos.concat((state.invoices || []).map((i) => i && i.financeBy).filter(Boolean)).forEach((c) => { if (!out.some((y) => y.toLowerCase() === String(c).toLowerCase())) out.push(c); });
+    return out;
+  };
   const w = document.createElement('div'); w.id = 'cf-tg'; w.className = 'w-full space-y-2';
   w.innerHTML = `<div class="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 p-0.5 text-sm font-semibold"><button type="button" data-cf="cash" class="cf-b px-5 py-1.5 rounded-full">Cash</button><button type="button" data-cf="fin" class="cf-b px-5 py-1.5 rounded-full">Finance</button></div>
 <div id="cf-fin" class="hidden rounded-xl border border-indigo-200 bg-indigo-50 p-3 space-y-2"><label class="block text-xs font-semibold text-indigo-800">Finance Company</label><select id="cf-sel" class="w-full px-3 py-2.5 rounded-xl border border-indigo-300 bg-white text-sm"></select>
@@ -4894,8 +4914,7 @@ function bnSync(tab) {
   });
   w.querySelector('#cf-save').addEventListener('click', () => {
     const v = w.querySelector('#cf-new').value.trim(); if (!v) { showToast('Naam likho', 'error'); return; }
-    let x = []; try { x = JSON.parse(localStorage.getItem('mw_fin_cos') || '[]'); } catch (e) {}
-    if (!cos().some((c) => c.toLowerCase() === v.toLowerCase())) { x.push(v); localStorage.setItem('mw_fin_cos', JSON.stringify(x)); }
+    if (!cos().some((c) => c.toLowerCase() === v.toLowerCase())) { state.finCos.push(v); saveState(); }
     draft.financeBy = cos().find((c) => c.toLowerCase() === v.toLowerCase()) || v; w.querySelector('#cf-new').value = ''; addBox.classList.add('hidden'); setPM(draft.financeBy); fillSel(); paint(); showToast(v + ' add ho gayi');
   });
   const ou = updateSummaryUI;
