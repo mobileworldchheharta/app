@@ -867,6 +867,7 @@ class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono foc
 <button type="button" id="vh-add" style="position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:40" class="px-5 py-3 rounded-full bg-rose-600 text-white text-sm font-bold shadow-lg">+ Add New Sale</button>
 </section>
 <section id="tab-menu" class="tab-panel hidden space-y-3 max-w-3xl mx-auto"><div id="vm-body"></div><div style="height:70px"></div></section>
+<section id="tab-dash" class="tab-panel hidden space-y-3 max-w-3xl mx-auto"><div id="vd-body" class="space-y-3"></div><div style="height:70px"></div></section>
 <!-- TAB 3C: SALE RETURN & PURCHASE RETURN -->
 <section id="tab-returns" class="tab-panel hidden space-y-6">
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -5343,6 +5344,53 @@ function vhRender() {
   document.querySelectorAll('#vh-list [data-vhopen]').forEach((c) => c.onclick = (e) => { if (e.target.closest('button,a')) return; const inv = state.invoices.find((x) => String(x.id) === c.dataset.vhopen); if (inv) openBillDetail(inv); });
   try { lucide.createIcons(); } catch (e) {}
 }
+
+// Vyapar-style Dashboard — Rohit 2026-12-09 (Dena Baaki / Expenses hataye)
+function vdRender() {
+  const el = document.getElementById('vd-body'); if (!el) return;
+  const now = new Date(); const ym = (y, m) => { const d = new Date(y, m, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const Y = now.getFullYear(), M = now.getMonth(); const cur = ym(Y, M), prev = ym(Y, M - 1);
+  const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; const mName = MN[M];
+  const E = (state.invoices || []).map((inv) => ({ inv, t: calcInvoiceTotals(inv) }));
+  const saleOf = (k) => E.filter(({ inv }) => String(inv.date || '').slice(0, 7) === k).reduce((a, { t }) => a + t.grandTotal, 0);
+  const due = E.reduce((a, { t }) => a + (t.balance || 0), 0);
+  const cS = saleOf(cur), pS = saleOf(prev);
+  const pct = pS > 0 ? Math.round((cS - pS) / pS * 100) : null;
+  const ms = [ym(Y, M - 2), ym(Y, M - 1), cur]; const ls = [ym(Y - 1, M - 2), ym(Y - 1, M - 1), ym(Y - 1, M)];
+  const cv = ms.map(saleOf), lv = ls.map(saleOf); const mx = Math.max(1, ...cv, ...lv);
+  const W = 320, H = 130, px = (i) => 20 + i * (W - 40) / 2, py = (v) => 10 + (H - 20) * (1 - v / mx);
+  const line = (a, dash) => `<polyline fill="none" stroke="#3b82f6" stroke-width="${dash ? 1.5 : 2.5}" ${dash ? 'stroke-dasharray="4 4"' : ''} points="${a.map((v, i) => px(i) + ',' + py(v)).join(' ')}"/>` + a.map((v, i) => `<circle cx="${px(i)}" cy="${py(v)}" r="${dash ? 2.5 : 4}" fill="#3b82f6"/>`).join('');
+  const chart = `<svg viewBox="0 0 ${W} ${H + 18}" style="width:100%;height:auto">${line(lv, true)}${line(cv, false)}${ms.map((k, i) => `<text x="${px(i)}" y="${H + 14}" font-size="10" fill="#64748b" text-anchor="middle">${MN[Number(k.slice(5)) - 1]}</text>`).join('')}</svg>`;
+  let purM = 0; try { Object.values(vhPurGroups()).forEach((g) => { if (String(g.d || '').slice(0, 7) === cur) purM += g.amt || 0; }); } catch (e) {}
+  const retM = (state.returns || []).filter((r) => r.type === 'sale_return' && String(r.date || '').slice(0, 7) === cur).reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  const PM = {}; E.forEach(({ inv, t }) => { if (String(inv.date || '').slice(0, 7) !== cur) return; const k = inv.payMode || 'Cash'; PM[k] = (PM[k] || 0) + t.grandTotal; });
+  const pmL = Object.entries(PM).sort((a, b) => b[1] - a[1]);
+  const loyM = E.filter(({ inv }) => String(inv.date || '').slice(0, 7) === cur).reduce((a, { inv }) => a + (Math.floor(Number(inv.loyaltyRedeem) || 0)), 0);
+  let L = []; try { L = vsData().filter((r) => !r.off); } catch (e) {}
+  const sv = L.reduce((a, r) => a + (r.q > 0 ? r.val : 0), 0); const low = L.filter((r) => r.q <= (r.min || 0)).sort((a, b) => a.q - b.q);
+  const C = (h) => `<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">${h}</div>`;
+  const box = (l, v, c) => `<div style="background:#f1f5f9;border-radius:10px;padding:10px"><div class="text-[11px] text-slate-500">${l}</div><div class="text-sm font-bold" style="color:${c || '#0f172a'};word-break:break-all">${v}</div></div>`;
+  const two = (a, b) => `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${a}${b}</div>`;
+  const hd = (t, a) => `<div class="flex items-center justify-between mb-2"><div class="font-bold text-slate-900">${t}</div>${a ? `<button type="button" ${a} class="text-xs font-bold" style="color:#2563eb">See All</button>` : ''}</div>`;
+  const row = (a, b, c) => `<div class="flex justify-between text-sm py-1"><span class="text-slate-700 truncate" style="padding-right:8px">${esc(a)}</span><span class="font-semibold" style="color:${c || '#334155'};white-space:nowrap">${b}</span></div>`;
+  el.innerHTML =
+    C(`<div class="flex items-center justify-between gap-3"><div><div class="font-bold text-slate-900">MW Reports</div><div class="text-xs text-slate-500 mt-1">Sale, Purchase, Stock, GST, Profit — sab reports ek jagah</div><button type="button" id="vd-rep" class="mt-3 px-4 py-1.5 rounded-full text-xs font-bold" style="background:#e0e7ff;color:#2563eb">See Reports</button></div><div style="width:64px;height:64px;border-radius:14px;background:#3b82f6;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i data-lucide="file-bar-chart" style="color:#fff;width:30px;height:30px"></i></div></div>`) +
+    `<button type="button" id="vd-due" class="w-full text-left bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs font-semibold" style="color:#059669">↙ Lena Baaki (Udhaar)</div><div class="text-lg font-bold text-slate-900">${fmtINR(due)}</div></button>` +
+    C(`<div class="font-bold text-slate-900">Your Sale Overview (${mName})</div><div class="text-center mt-2"><div class="text-xs text-slate-500">Total Sale</div><div class="text-xl font-bold" style="color:#e11d48">${fmtINR(cS)}</div>${pct === null ? '' : `<div class="text-xs font-semibold" style="color:${pct >= 0 ? '#059669' : '#e11d48'}">${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct)}% ${pct >= 0 ? 'Growth' : 'Decline'} This Month</div>`}</div>${chart}<div class="text-[11px] text-slate-600 text-center">— ${Y} (Current) &nbsp; - - ${Y - 1} (Last)</div>`) +
+    two(`<button type="button" id="vd-pur" class="text-left bg-white border border-slate-200 rounded-2xl p-3 shadow-sm"><div class="text-[11px] text-slate-500">Purchases (${mName})</div><div class="text-sm font-bold text-slate-900">${fmtINR(purM)}</div></button>`, `<button type="button" id="vd-ret" class="text-left bg-white border border-slate-200 rounded-2xl p-3 shadow-sm"><div class="text-[11px] text-slate-500">Sale Returns (${mName})</div><div class="text-sm font-bold text-slate-900">${fmtINR(retM)}</div></button>`) +
+    C(hd(`Payment Mode (${mName})`, 'id="vd-pm"') + (pmL.length ? two(box(esc(pmL[0][0]), fmtINR(pmL[0][1]), '#059669'), pmL[1] ? box(esc(pmL[1][0]), fmtINR(pmL[1][1]), '#059669') : box('—', fmtINR(0))) + `<div class="mt-2">${pmL.slice(2).map(([k, v]) => row(k, fmtINR(v))).join('')}</div>` : '<div class="text-sm text-slate-500">Is mahine koi sale nahi</div>')) +
+    C(hd('Inventory', 'id="vd-inv"') + two(box('Stock Value', fmtINR(sv), '#059669'), box('No. of Items', L.length)) + `<button type="button" id="vd-low" class="w-full flex justify-between items-center mt-3 text-sm font-bold text-slate-700"><span>Low Stock Items (${low.length})</span><span>›</span></button>${low.slice(0, 5).map((r) => row(r.name, r.q, r.q < 0 ? '#e11d48' : '#64748b')).join('')}`) +
+    C(hd('Loyalty', '') + row(`Loyalty Redeemed (${mName})`, fmtINR(loyM)));
+  const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
+  on('vd-rep', () => { RP.view = 'list'; switchTab('reports'); });
+  on('vd-due', () => switchTab('invoices'));
+  on('vd-pm', () => switchTab('invoices'));
+  on('vd-pur', () => { VH.ty = 'pur'; switchTab('home'); });
+  on('vd-ret', () => switchTab('returns'));
+  on('vd-inv', () => { VS.view = 'sum'; VS.stk = 'All'; switchTab('stock'); });
+  on('vd-low', () => { VS.view = 'sum'; VS.stk = 'Low'; VS.lim = 40; switchTab('stock'); });
+  try { lucide.createIcons(); } catch (e) {}
+}
 function vmRender() {
   const G = [
     ['Sale', [['file-plus-2', 'Naya Bill (Sale Invoice)', 'billing'], ['receipt', 'Sale History / Invoices', 'invoices'], ['undo-2', 'Sale Return / Purchase Return', 'returns']]],
@@ -5356,7 +5404,7 @@ function vmRender() {
   try { lucide.createIcons(); } catch (e) {}
 }
 function bnSync(tab) {
-  const map = { home: 'home', invoices: 'invoices', stock: 'stock', menu: 'menu' };
+  const map = { home: 'home', invoices: 'invoices', dash: 'invoices', stock: 'stock', menu: 'menu' };
   const cur = map[tab] || (tab === 'billing' ? 'home' : 'menu');
   document.querySelectorAll('.bn-btn').forEach((b) => { b.style.color = b.dataset.bn === cur ? '#e11d48' : '#64748b'; });
 }
@@ -5365,9 +5413,9 @@ function bnSync(tab) {
   const osw = switchTab;
   switchTab = function (tab) {
     osw(tab);
-    try { if (tab === 'home') vhRender(); if (tab === 'menu') vmRender(); if (tab === 'stock') vsRender(); bnSync(tab); window.scrollTo(0, 0); } catch (e) { console.error(e); }
+    try { if (tab === 'home') vhRender(); if (tab === 'menu') vmRender(); if (tab === 'dash') vdRender(); if (tab === 'stock') vsRender(); bnSync(tab); window.scrollTo(0, 0); } catch (e) { console.error(e); }
   };
-  document.querySelectorAll('.bn-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.bn)));
+  document.querySelectorAll('.bn-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.bn === 'invoices' && !STAFF_MODE ? 'dash' : b.dataset.bn)));
   document.getElementById('vh-add').addEventListener('click', () => switchTab('billing'));
   document.getElementById('vh-q').addEventListener('input', () => { VH.lim = 30; vhRender(); });
   document.getElementById('vh-more').addEventListener('click', () => { VH.lim += 40; vhRender(); });
