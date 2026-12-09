@@ -4249,11 +4249,11 @@ async function waLibs() {
   if (!window.jspdf) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
 }
 function waPhone(inv) { const r = String(inv.customer.phone || '').replace(/\D/g, ''); const m = r.length > 10 ? r.slice(-10) : r; return m.length === 10 ? '91' + m : ''; }
-function waGreeting(inv) {
+function waGreeting(inv, url) {
   const t = calcInvoiceTotals(inv), s = state.settings;
   const nm = String(inv.customer.name || '').trim().split(' ')[0];
   const items = t.items.map((it) => it.name).filter(Boolean).join(', ');
-  return `Namaste ${nm ? nm + ' ji' : ''} 🙏\n\n*${s.bizName || 'Mobile World'}* se shopping karne ke liye dil se dhanyavaad!${items ? '\nAapka naya ' + items + ' mubarak ho 🎉' : ''}\n\n🧾 Bill: *${inv.number}* (${inv.date})\n💰 Total: *${fmtINR(t.grandTotal)}*\n${loyMsgLine(inv)}\n\nBill ki PDF saath mein hai. Koi bhi zarurat ho to yaad kijiye.\n\n📱 Mobile World App download karein (naye offers aur aapke points):\nhttps://mobileworldchheharta.github.io/app/\n${s.phone ? '📞 ' + s.phone : ''}`.replace(/\n{3,}/g, '\n\n').trim();
+  return `Namaste ${nm ? nm + ' ji' : ''} 🙏\n\n*${s.bizName || 'Mobile World'}* se shopping karne ke liye dil se dhanyavaad!${items ? '\nAapka naya ' + items + ' mubarak ho 🎉' : ''}\n\n🧾 Bill: *${inv.number}* (${inv.date})\n💰 Total: *${fmtINR(t.grandTotal)}*\n${loyMsgLine(inv)}\n\n${url ? 'Bill ki PDF yahan dekhein: ' + url : 'Bill ki PDF saath mein hai.'}\nKoi bhi zarurat ho to yaad kijiye.\n\n📱 Mobile World App download karein (naye offers aur aapke points):\nhttps://mobileworldchheharta.github.io/app/\n${s.phone ? '📞 ' + s.phone : ''}`.replace(/\n{3,}/g, '\n\n').trim();
 }
 async function waMakePdf(inv) {
   await waLibs();
@@ -4285,7 +4285,7 @@ async function waSend(inv, fromTap) {
       showToast('Bill link ban raha hai...');
       const auth = STAFF_MODE ? (stfCreds() || {}) : { pin: shopPin };
       const r = await (await fetch(SYNC_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'billpdf', name, pdf: await waB64(blob) }, auth)) })).json();
-      if (r && r.ok && r.url) { const u = `https://wa.me/${ph}?text=${encodeURIComponent(text + '\n\nBill PDF: ' + r.url)}`; if (window.MWAndroid && MWAndroid.openUrl) MWAndroid.openUrl(u); else window.location.href = u; return true; }
+      if (r && r.ok && r.url) { const u = `https://wa.me/${ph}?text=${encodeURIComponent(waGreeting(inv, r.url))}`; if (window.MWAndroid && MWAndroid.openUrl) MWAndroid.openUrl(u); else window.location.href = u; return true; }
     } catch (e) {}
   }
   if (blob && window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, ph, text); return true; }
