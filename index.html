@@ -262,7 +262,7 @@
       <!-- ===== Community / Instagram ===== -->
       <section class="card">
         <h2>🤝 Hamse Jude Raho</h2>
-        <a class="btn btn-wa" href="https://chat.whatsapp.com/JFOWpwxGsHuLM4SogmP4ab" target="_blank" rel="noopener" style="width:100%">💬 WhatsApp Community Join Karo</a>
+        <a class="btn btn-wa" id="comm-big" href="https://chat.whatsapp.com/JFOWpwxGsHuLM4SogmP4ab" target="_blank" rel="noopener" style="width:100%">💬 WhatsApp Community Join Karo</a>
         <a class="btn btn-pink" href="https://www.instagram.com/mobileworldchheharta/" target="_blank" rel="noopener" style="width:100%;margin-top:10px">📸 Instagram Par Follow Karo</a>
       </section>
 
@@ -282,11 +282,31 @@
           <a class="btn btn-ghost" href="https://maps.app.goo.gl/EuW7bQib6asVea2P6" target="_blank" rel="noopener">📍 Shop Location — Rasta Dekho</a>
         </div>
       <!-- ===== Google Rating (ek baar) ===== -->
-      <section class="card" id="rate-card" hidden style="text-align:center">
+      <div id="rate-row" style="display:flex;gap:10px;align-items:center">
+      <section class="card" id="rate-card" hidden style="text-align:center;flex:1;margin:0">
         <h2>⭐ Google pe rating dein</h2>
         <p style="margin:6px 0 12px">Aapki 5 star rating se dukaan ko bahut madad milti hai 🙏</p>
         <a class="btn btn-orange" id="rate-btn" href="https://search.google.com/local/writereview?placeid=ChIJWUe9wjRlGTkRNufJO95aopc" target="_blank" rel="noopener" style="display:block;width:100%;text-decoration:none">⭐⭐⭐⭐⭐ Rating Dein</a>
       </section>
+      <a id="comm-mini" hidden href="https://chat.whatsapp.com/JFOWpwxGsHuLM4SogmP4ab" target="_blank" rel="noopener" title="WhatsApp Community Join Karo" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--ink);font-size:12px;font-weight:700;margin:0 auto">
+        <span style="width:54px;height:54px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.18)"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.14-2.9-7.01A9.83 9.83 0 0 0 12.04 2zm4.52 11.87c-.25-.13-1.47-.72-1.69-.81-.22-.08-.39-.12-.55.13-.16.24-.62.8-.76.97-.14.16-.28.18-.53.06-.25-.13-1.05-.39-2-1.23-.73-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.28.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.55-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.58 1.81-1.13.35-.56.35-1.03.24-1.13-.1-.1-.23-.16-.48-.28z"/></svg></span>
+        Join
+      </a>
+      </div>
+      <script>
+        (function () {
+          var K = 'mw_comm_joined', mini = document.getElementById('comm-mini'), big = document.getElementById('comm-big');
+          var joined = false; try { joined = !!localStorage.getItem(K); } catch (e) {}
+          if (joined) { if (mini) mini.remove(); if (big) big.remove(); return; }
+          if (mini) mini.hidden = false;
+          function mark() {
+            try { localStorage.setItem(K, '1'); } catch (e) {}
+            setTimeout(function () { if (mini && mini.parentNode) mini.remove(); if (big && big.parentNode) big.remove(); }, 1200);
+          }
+          if (mini) mini.addEventListener('click', mark);
+          if (big) big.addEventListener('click', mark);
+        })();
+      </script>
       <script>
         (function () {
           var K = 'mw_google_rated', card = document.getElementById('rate-card');
