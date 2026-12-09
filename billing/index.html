@@ -4809,22 +4809,23 @@ async function vyImport(auto) {
 // ---- MW2 piece stock import (accessories, TV, geyser etc.) 2026-12-09, auto once ----
 async function mw2PcImport() {
   if (STAFF_MODE) return;
-  let done = false; try { done = localStorage.getItem('mw_mw2pc_v1') === '1'; } catch (e) {}
+  let done = false; try { done = localStorage.getItem('mw_mw2pc_v2') === '1'; } catch (e) {}
   if (done) return;
-  let data; try { const r = await fetch('mw2pc_2026-12-09.json?v=1', { cache: 'no-store' }); data = await r.json(); } catch (e) { return; }
+  let data; try { const r = await fetch('mw2pc_2026-12-09.json?v=2', { cache: 'no-store' }); data = await r.json(); } catch (e) { return; }
   let added = 0, upd = 0;
   data.items.forEach((it) => {
-    if (it.c && !state.categories.some((c) => c.toLowerCase() === it.c.toLowerCase())) state.categories.push(it.c);
+    if (it.c && !state.categories.includes(it.c)) state.categories.push(it.c);
     const k = stkKey(it.n); const sid = 'si_mw2pc_' + k.replace(/[^a-z0-9]+/g, '_');
     let p = state.products.find((x) => stkKey(x.name) === k);
     if (!p) { p = { id: 'mw2pc_' + k.replace(/[^a-z0-9]+/g, '_'), trackQty: true, brand: '', name: it.n, category: it.c, hsn: '', price: it.p || 0, gst: 18, unit: 'pcs', stockIn: [] }; state.products.unshift(p); added++; }
     else { upd++; if (!(Number(p.price) > 0) && it.p) p.price = it.p; if (p.trackQty === false) p.trackQty = true; }
+    p.category = it.c;
     if (!Array.isArray(p.stockIn)) p.stockIn = [];
     if (p.stockIn.some((e) => e.id === sid)) return;
     const diff = it.q - stkOf(p);
     p.stockIn.push({ id: sid, t: 'open', q: diff, c: it.p || 0, d: data.date, note: 'MW2 stock Excel' });
   });
-  try { localStorage.setItem('mw_mw2pc_v1', '1'); } catch (e) {}
+  try { localStorage.setItem('mw_mw2pc_v2', '1'); } catch (e) {}
   saveState();
   try { renderProducts(); } catch (e) {} try { svRender(); } catch (e) {} try { vsRender(); } catch (e) {}
   showToast(`MW2 stock: ${added} naye item, ${upd} purane update (${data.items.length} total)`);
