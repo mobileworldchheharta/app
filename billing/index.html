@@ -4737,7 +4737,7 @@ async function vyImport(auto) {
   if (!auto || added || nRate || nDel) showToast(msg);
 }
 (function vyImportInit() {
-  const exp = document.getElementById('btn-export-stock-csv');
+  const exp = null; // button removed 2026-12-09 on owner request
   if (exp) {
     const b = document.createElement('button'); b.type = 'button'; b.id = 'btn-vy-import';
     b.className = 'px-3.5 py-2 rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-700 text-sm font-semibold self-start sm:self-auto';
