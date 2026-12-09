@@ -5001,7 +5001,7 @@ function vxDetail(k) {
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">${cell('Sale Price', fmtINR(r.sale))}${cell('Purchase Price', fmtINR(r.cost))}${cell('In Stock', vsQty(r.q), qc)}${cell('Stock Value', fmtINR(r.q > 0 ? r.val : 0))}${cell('Brand', esc(r.brand))}${cell('Min Stock', r.min || '-', low ? 'text-rose-600' : '')}</div>
 ${low ? '<div class="mt-2 text-xs font-bold text-rose-600">Stock kam hai, maal mangao</div>' : ''}${r.off ? '<div class="mt-2 text-xs font-bold text-slate-500">Ye item Inactive hai</div>' : ''}</div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-${r.imei ? '<div class="text-[11px] text-slate-500 p-2 rounded-lg bg-indigo-50">IMEI wale phone ka stock Purchase / Sale / Return se badalta hai</div>' : '<button type="button" id="vx-adj" class="py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">Adjust Stock</button>'}
+<button type="button" id="vx-adj" class="py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">Adjust Stock</button>
 <button type="button" id="vx-share" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">WhatsApp Share</button>
 <button type="button" id="vx-min" class="py-2 rounded-xl border border-slate-300 text-sm font-semibold">Min Stock set karo</button>
 <button type="button" id="vx-act" class="py-2 rounded-xl border border-slate-300 text-sm font-semibold">${r.off ? 'Active karo' : 'Inactive karo'}</button>
@@ -6191,13 +6191,113 @@ body.vs-on #vy-bnav{display:none!important}`;
   st.textContent = `.overflow-auto,.overflow-y-auto,[style*="overflow-y:auto"],[style*="overflow:auto"]{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .flex-col>.overflow-auto,.flex-col>.overflow-y-auto,.flex-col>.flex-1,[style*="flex-direction:column"]>[style*="overflow-y:auto"]{min-height:0}
 body.mw-lock{overflow:hidden!important}
-.overflow-auto{overflow:auto}.max-h-40{max-height:10rem}.max-h-72{max-height:min(18rem,55vh)}.max-h-96{max-height:min(24rem,60vh)}`;
+.overflow-auto{overflow:auto}#form-modal>div,#confirm-modal>div,#scanner-modal>div{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.max-h-40{max-height:10rem}.max-h-72{max-height:min(18rem,55vh)}.max-h-96{max-height:min(24rem,60vh)}`;
   document.head.appendChild(st);
   const cover = (e) => { if (e.id === 'vsb' || e.id === 'vsm') return false; const cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return false; const r = e.getBoundingClientRect(); return r.height >= window.innerHeight * 0.6 && r.width >= window.innerWidth * 0.9; };
   let t = 0;
   const check = () => { clearTimeout(t); t = setTimeout(() => { const on = [...document.querySelectorAll('body > *, .fixed.inset-0')].some(cover); document.body.classList.toggle('mw-lock', on); }, 60); };
   new MutationObserver(check).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   check();
+})();
+
+// ---------------- ADJUST STOCK v2: IMEI phones + number (2026-12-09) ----------------
+(function adjInit() {
+  const $ = (id) => document.getElementById(id);
+  const RS = ['Ginti mein farak', 'Damage', 'Demo', 'Gift', 'Galti', 'Maal aaya', 'Other'];
+  const oData = vsData;
+  vsData = function () {
+    const L = oData.apply(this, arguments);
+    L.forEach((r) => { if (!r.imei) return; const p = state.products.find((x) => stkKey(x.name) === stkKey(r.name)); if (!p) return; (p.stockIn || []).forEach((e) => { if (e.imeiless) { const q = Number(e.q) || 0; r.q += q; r.val += q * (r.cost || Number(e.c) || 0); } }); });
+    return L;
+  };
+  const oHist = vxHist;
+  vxHist = function (k) {
+    const H = oHist.apply(this, arguments); const G = {};
+    state.imeiStock.forEach((x) => { if (x.status !== 'Removed' || stkKey(x.productName) !== k) return; const g = (x.adjDate || '') + '|' + (x.adjWhy || ''); (G[g] = G[g] || { d: x.adjDate || '', why: x.adjWhy || '', q: 0, amt: 0, im: [] }); G[g].q--; G[g].amt += Number(x.purchasePrice) || 0; G[g].im.push(x.imei); });
+    Object.values(G).forEach((g) => H.push({ d: g.d, lab: 'Reduce Stock · IMEI hataya' + (g.why ? ' · ' + g.why : ''), sub: g.im.join(', '), q: g.q, amt: g.amt }));
+    return H.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  };
+  const seg = (id, opts, cur) => `<div id="${id}" style="display:grid;grid-template-columns:repeat(${opts.length},minmax(0,1fr));gap:6px">${opts.map(([v, t, c]) => `<button type="button" data-v="${v}" style="padding:10px 4px;border-radius:12px;font-size:14px;font-weight:700;border:1.5px solid ${v === cur ? c : '#cbd5e1'};background:${v === cur ? c : '#fff'};color:${v === cur ? '#fff' : '#475569'}">${t}</button>`).join('')}</div>`;
+  function adjImei(k) {
+    const r = vsData().find((x) => stkKey(x.name) === k); if (!r) return;
+    const S = { mode: 'red', how: 'imei', sel: new Set(), why: '', q: '' };
+    const inStock = () => state.imeiStock.filter((x) => stkKey(x.productName) === k && x.status === 'In Stock');
+    const draw = () => {
+      const L = inStock(), cur = r.q;
+      const qn = Math.max(0, Math.round(Number(S.q) || 0));
+      const addIm = S.mode === 'add' && S.how === 'imei' ? (($('aj-im') && $('aj-im').value) || '').split(/[\s,]+/).filter((x) => /^\d{14,17}$/.test(x)) : [];
+      const ch = S.mode === 'red' ? -(S.how === 'imei' ? S.sel.size : qn) : (S.how === 'imei' ? new Set(addIm).size : qn);
+      const keep = { im: $('aj-im') ? $('aj-im').value : '', c: $('aj-c') ? $('aj-c').value : (r.cost ? Math.round(r.cost) : ''), d: $('aj-d') ? $('aj-d').value : todayStr(), n: $('aj-n') ? $('aj-n').value : '', s: $('aj-s') ? $('aj-s').value : '' };
+      vxModal('Adjust Stock', `<div class="space-y-3">
+<div class="bg-slate-50 rounded-xl p-3"><div class="font-bold">${esc(r.name)}</div><div class="text-xs text-slate-500">Abhi stock: <b>${cur}</b> · IMEI list mein: <b>${L.length}</b></div></div>
+${seg('aj-m', [['red', '− Reduce Stock', '#e11d48'], ['add', '+ Add Stock', '#059669']], S.mode)}
+${seg('aj-h', [['imei', 'IMEI se', '#4f46e5'], ['num', 'Sirf number', '#4f46e5']], S.how)}
+${S.mode === 'red' && S.how === 'imei' ? `<div><div class="flex items-center justify-between mb-1"><span class="text-xs text-slate-500">Jo IMEI dukaan mein nahi hain, unpe tick karo</span><span class="text-xs font-bold text-rose-600">${S.sel.size} chune</span></div>
+<input id="aj-s" value="${esc(keep.s)}" placeholder="IMEI ke last digits se dhundo" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm mb-1">
+<div id="aj-list" class="border border-slate-200 rounded-xl overflow-auto" style="max-height:38vh">${L.filter((x) => !keep.s || String(x.imei).includes(keep.s.trim())).map((x) => `<label class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100"><input type="checkbox" value="${esc(x.imei)}" class="w-5 h-5" ${S.sel.has(x.imei) ? 'checked' : ''}><div class="min-w-0"><div class="text-sm font-semibold tabular-nums">${esc(x.imei)}</div><div class="text-[11px] text-slate-500 truncate">${vxD(x.purchaseDate)} · ${esc(x.supplier || '')}</div></div></label>`).join('') || '<p class="p-3 text-sm text-slate-400">Is model ka koi IMEI stock mein nahi</p>'}</div></div>` : ''}
+${S.mode === 'add' && S.how === 'imei' ? `<label class="block text-xs text-slate-500">Naye IMEI (ek line mein ek)<textarea id="aj-im" rows="4" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums" placeholder="861234567890123">${esc(keep.im)}</textarea></label>` : ''}
+${S.how === 'num' ? `<label class="block text-xs text-slate-500">Quantity (kitne ${S.mode === 'red' ? 'kam' : 'zyada'})<input id="aj-q" type="number" inputmode="numeric" min="1" value="${esc(S.q)}" class="mt-1 w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"></label>${S.mode === 'red' ? '<div class="text-[11px] text-amber-700 bg-amber-50 rounded-lg p-2">Sirf number kam hoga, IMEI list mein rahenge. Faltu IMEI hatane ke liye "IMEI se" chuno.</div>' : '<div class="text-[11px] text-amber-700 bg-amber-50 rounded-lg p-2">Bina IMEI ke stock badhega. Bechte waqt IMEI nahi milega.</div>'}` : ''}
+${S.mode === 'add' ? `<label class="block text-xs text-slate-500">Purchase Price (per pc)<input id="aj-c" type="number" inputmode="decimal" value="${esc(keep.c)}" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></label>` : ''}
+<label class="block text-xs text-slate-500">Date<input id="aj-d" type="date" value="${esc(keep.d)}" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></label>
+<div><div class="text-xs text-slate-500 mb-1">Reason</div><div class="flex flex-wrap gap-2">${RS.map((w) => `<button type="button" data-w="${w}" class="aj-w px-3 py-1.5 rounded-full border text-xs ${S.why === w ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-300'}">${w}</button>`).join('')}</div></div>
+<label class="block text-xs text-slate-500">Details<input id="aj-n" value="${esc(keep.n)}" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Jaise: ginti mein 2 kam mile"></label>
+<div id="aj-sum" class="flex items-center justify-between rounded-xl p-3 ${ch < 0 ? 'bg-rose-50' : 'bg-emerald-50'}"><span class="text-sm">Stock: <b>${cur}</b> → <b class="${ch < 0 ? 'text-rose-600' : 'text-emerald-700'}">${cur + ch}</b></span><span class="text-sm font-bold ${ch < 0 ? 'text-rose-600' : 'text-emerald-700'}">${ch > 0 ? '+' : ''}${ch}</span></div>
+<button type="button" id="aj-save" class="w-full py-3 rounded-xl text-white font-bold" style="background:${S.mode === 'red' ? '#e11d48' : '#059669'}">${S.mode === 'red' ? 'Reduce Stock' : 'Add Stock'} · Save</button></div>`);
+      document.querySelectorAll('#aj-m [data-v]').forEach((b) => b.onclick = () => { S.mode = b.dataset.v; draw(); });
+      document.querySelectorAll('#aj-h [data-v]').forEach((b) => b.onclick = () => { S.how = b.dataset.v; draw(); });
+      document.querySelectorAll('.aj-w').forEach((b) => b.onclick = () => { S.why = b.dataset.w; draw(); });
+      document.querySelectorAll('#aj-list input').forEach((c) => c.onchange = () => { c.checked ? S.sel.add(c.value) : S.sel.delete(c.value); const sc = $('aj-list').scrollTop; draw(); if ($('aj-list')) $('aj-list').scrollTop = sc; });
+      if ($('aj-s')) $('aj-s').oninput = () => { const v = $('aj-s').value; draw(); const s = $('aj-s'); s.focus(); s.setSelectionRange(v.length, v.length); };
+      if ($('aj-q')) $('aj-q').oninput = () => { S.q = $('aj-q').value; draw(); const s = $('aj-q'); s.focus(); };
+      if ($('aj-im')) $('aj-im').oninput = () => { const n = new Set(($('aj-im').value || '').split(/[\s,]+/).filter((x) => /^\d{14,17}$/.test(x))).size; const s = $('aj-sum'); if (s) s.innerHTML = `<span class="text-sm">Stock: <b>${cur}</b> → <b class="text-emerald-700">${cur + n}</b></span><span class="text-sm font-bold text-emerald-700">+${n}</span>`; };
+      $('aj-save').onclick = () => save(L);
+    };
+    const save = (L) => {
+      const d = $('aj-d').value || todayStr(), note = $('aj-n').value.trim(), why = S.why;
+      const p = () => vxProd(k, true);
+      if (S.how === 'num') {
+        const n = Math.round(Number(S.q)); if (!isFinite(n) || n <= 0) { showToast('Quantity daalo', 'error'); return; }
+        const c = S.mode === 'add' ? (Number($('aj-c').value) || 0) : (r.cost || 0);
+        const pp = p(); pp.stockIn = (pp.stockIn || []).concat([{ id: 'si_' + Date.now(), t: 'adj', imeiless: true, q: S.mode === 'red' ? -n : n, d, c, why, note }]);
+      } else if (S.mode === 'red') {
+        if (!S.sel.size) { showToast('Kam se kam 1 IMEI chuno', 'error'); return; }
+        state.imeiStock.forEach((x) => { if (S.sel.has(x.imei) && x.status === 'In Stock' && stkKey(x.productName) === k) { x.status = 'Removed'; x.adjDate = d; x.adjWhy = why || 'Stock Adjust'; x.adjNote = note; } });
+      } else {
+        const ims = [...new Set(($('aj-im').value || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean))];
+        const bad = ims.filter((x) => !/^\d{14,17}$/.test(x)); if (bad.length) { showToast('Galat IMEI: ' + bad[0], 'error'); return; }
+        if (!ims.length) { showToast('IMEI daalo', 'error'); return; }
+        const dup = ims.filter((im) => state.imeiStock.some((x) => x.imei === im && x.status === 'In Stock')); if (dup.length) { showToast('Ye IMEI pehle se stock mein hai: ' + dup[0], 'error'); return; }
+        const c = Number($('aj-c').value) || 0, ex = state.imeiStock.find((x) => stkKey(x.productName) === k) || {};
+        ims.forEach((im, i) => { state.imeiStock.unshift({ id: 'adj_' + Date.now() + '_' + i, imei: im, productName: r.name, brand: ex.brand || r.brand || '', category: ex.category || '', hsn: ex.hsn || '8517', gst: ex.gst ?? 18, purchaseDate: d, purchasePrice: c, supplier: 'Stock Adjust', status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '', adjWhy: why, adjNote: note }); });
+      }
+      saveState(); try { vsRender(); } catch (e) {} try { renderImeiStock(); } catch (e) {}
+      const nr = vsData().find((x) => stkKey(x.name) === k); showToast(`${r.name}: stock ab ${nr ? nr.q : ''}`); vxDetail(k);
+    };
+    draw();
+  }
+  const oAdj = vxAdjust;
+  vxAdjust = function (k) { const r = vsData().find((x) => stkKey(x.name) === k); if (r && r.imei) return adjImei(k); return oAdj.apply(this, arguments); };
+  function pick() {
+    vxModal('Adjust Stock', `<div class="text-xs text-slate-500 mb-2">Model chuno jiska stock theek karna hai</div><input id="ap-q" placeholder="Model ka naam (jaise Moto G37)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"><div id="ap-l" class="mt-2 border border-slate-200 rounded-xl overflow-auto" style="max-height:62vh"></div>`);
+    const draw = () => {
+      const q = $('ap-q').value.trim().toLowerCase();
+      const L = vsData().filter((r) => !r.off && (!q || r.name.toLowerCase().includes(q))).slice(0, 100);
+      $('ap-l').innerHTML = L.map((r) => `<button type="button" data-k="${esc(stkKey(r.name))}" class="w-full text-left px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2"><span class="text-sm font-semibold">${esc(r.name)}${r.imei ? ' <span class="text-[10px] font-bold text-indigo-600">IMEI</span>' : ''}</span><span class="text-sm font-bold ${r.q > 0 ? 'text-emerald-600' : r.q < 0 ? 'text-rose-600' : 'text-slate-400'}">${r.imei ? r.q : vsQty(r.q)}</span></button>`).join('') || '<p class="p-3 text-sm text-slate-400">Koi model nahi mila</p>';
+      $('ap-l').querySelectorAll('[data-k]').forEach((b) => b.onclick = () => vxAdjust(b.dataset.k));
+    };
+    $('ap-q').oninput = draw; draw();
+  }
+  window.mwAdjPick = pick;
+  // Stock tab button
+  const pdf = $('vs-pdf');
+  if (pdf && !$('vs-adj')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'vs-adj'; b.className = 'px-3 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold whitespace-nowrap'; b.textContent = 'Adjust Stock'; b.onclick = pick; pdf.parentElement.insertBefore(b, pdf); }
+  // Menu entry
+  const ovm = vmRender; vmRender = function () {
+    const res = ovm.apply(this, arguments);
+    const st = document.querySelector('#vm-body [data-go="stock"]');
+    if (st && !document.querySelector('#vm-body [data-go="adjstock"]')) { const nb = st.cloneNode(true); nb.dataset.go = 'adjstock'; nb.querySelector('span').textContent = 'Adjust Stock (Add / Reduce)'; st.parentElement.insertBefore(nb, st.nextSibling); nb.onclick = pick; try { lucide.createIcons(); } catch (e) {} }
+    return res;
+  };
 })();
 
 })();
