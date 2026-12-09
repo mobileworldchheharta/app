@@ -4277,33 +4277,10 @@ async function waMakePdf(inv) {
 function waB64(blob) { return new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); }); }
 function waFileName(inv) { return 'Bill_' + String(inv.number).replace(/[^A-Za-z0-9-]/g, '_') + '.pdf'; }
 async function waSend(inv, fromTap) {
-  const text = waGreeting(inv), ph = waPhone(inv), name = waFileName(inv);
-  let blob;
-  try { blob = await waMakePdf(inv); } catch (e) { blob = null; }
-  if (blob && ph && navigator.onLine !== false) {
-    try {
-      showToast('Bill link ban raha hai...');
-      const auth = STAFF_MODE ? (stfCreds() || {}) : { pin: shopPin };
-      const r = await (await fetch(SYNC_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'billpdf', name, pdf: await waB64(blob) }, auth)) })).json();
-      if (r && r.ok && r.url) { const u = `https://wa.me/${ph}?text=${encodeURIComponent(waGreeting(inv, r.url))}`; if (window.MWAndroid && MWAndroid.openUrl) MWAndroid.openUrl(u); else window.location.href = u; return true; }
-      showToast('Bill link nahi bana: ' + ((r && (r.error || r.msg)) || 'server jawab nahi'), 'error');
-    } catch (e) { showToast('Bill link nahi bana: ' + (e && e.message || 'network'), 'error'); }
-  }
-  if (blob && ph && window.MWAndroid && MWAndroid.shareWa) {
-    const b64 = await waB64(blob);
-    waPdfTap(b64, name, ph);
-    window.location.href = `https://wa.me/${ph}?text=${encodeURIComponent(waGreeting(inv))}`;
-    return true;
-  }
-  if (blob && window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, ph, text); return true; }
-  if (blob && navigator.canShare) {
-    const f = new File([blob], name, { type: 'application/pdf' });
-    if (navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f], text }); return true; }
-      catch (e) { if (e && e.name === 'AbortError') return true; if (!fromTap) { waAskTap(inv); return false; } }
-    }
-  }
-  window.open(ph ? `https://wa.me/${ph}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  // Sirf greeting message, PDF/link nahi (Rohit, 2026-12-09)
+  const text = waGreeting(inv), ph = waPhone(inv);
+  const u = ph ? `https://wa.me/${ph}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  if (window.MWAndroid) window.location.href = u; else window.open(u, '_blank', 'noopener');
   return true;
 }
 function waPdfTap(b64, name, ph) {
@@ -4324,7 +4301,7 @@ async function waAfterSave(invId) {
   if (!waAutoOn()) return;
   const inv = state.invoices.find((i) => i.id === invId);
   if (!inv || !waPhone(inv)) return;
-  showToast('Bill ki PDF ban rahi hai...');
+  
   for (let i = 0; i < 12 && inv.loyalty && inv.loyalty.status === 'pending'; i++) await new Promise((r) => setTimeout(r, 250));
   waSend(inv, false);
 }
@@ -4340,7 +4317,7 @@ function waSettings() {
   if (!ls || document.getElementById('wa-auto')) return;
   const d = document.createElement('label');
   d.className = 'flex items-center gap-2 text-sm pt-2 border-t border-slate-100';
-  d.innerHTML = '<input id="wa-auto" type="checkbox" class="w-4 h-4" /> <span>Bill save hote hi WhatsApp pe PDF + greeting</span>';
+  d.innerHTML = '<input id="wa-auto" type="checkbox" class="w-4 h-4" /> <span>Bill save hote hi WhatsApp pe greeting message</span>';
   ls.appendChild(d);
   const cb = document.getElementById('wa-auto'); cb.checked = waAutoOn();
   cb.addEventListener('change', () => localStorage.setItem(WA_AUTO_KEY, cb.checked ? '1' : '0'));
@@ -6904,7 +6881,7 @@ body.mw-staff #vsb{bottom:calc(58px + env(safe-area-inset-bottom))}body.mw-staff
     if (!waAutoOn()) return;
     let inv = state.invoices.find((i) => i.id === invId);
     if (!inv || !waPhone(inv)) return;
-    showToast('Bill ki PDF ban rahi hai...');
+    
     for (let i = 0; i < 20 && stfUnsynced(inv) && navigator.onLine !== false; i++) { if (i === 0 || i === 8) syncNow(); await new Promise((r) => setTimeout(r, 300)); inv = state.invoices.find((x) => x.id === invId) || inv; }
     if (inv.syncErr) return;
     waSend(inv, false);
