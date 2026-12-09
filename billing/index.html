@@ -4035,9 +4035,29 @@ function loyRenderBox() {
   else h = '<span class="font-semibold text-indigo-700">Naya customer: ₹5,000 se upar ke bill pe 50 welcome points</span>';
   const needDob = loyPeek && loyPeekMob === m && !loyPeek.error && (!loyPeek.found || !loyPeek.hasBirthday);
   if (needDob) h += `<div class="mt-1 flex items-center gap-1.5"><span class="text-slate-600">DOB:</span><input id="loy-dob" type="date" value="${loyEsc(draft.customer.dob || '')}" class="px-2 py-0.5 rounded border border-slate-300 text-xs" /></div>`;
+  const needRef = loyPeek && loyPeekMob === m && !loyPeek.error && !loyPeek.found;
+  if (needRef) {
+    h += `<div class="mt-1.5 flex items-center gap-1.5"><span class="text-slate-600">Refer kisne kiya?</span><input id="loy-ref" inputmode="numeric" maxlength="10" placeholder="Mobile no." value="${loyEsc(draft.customer.ref || '')}" class="px-2 py-0.5 rounded border border-slate-300 text-xs" style="width:120px" /></div><div id="loy-ref-msg" class="mt-0.5"></div><div class="text-slate-500" style="font-size:11px">Sirf naye customer ke pehle bill (₹5,000+) pe, dono ko 100-100 points</div>`;
+  } else if (draft.customer.ref && loyPeek && loyPeekMob === m && loyPeek.found) draft.customer.ref = '';
   box.innerHTML = h;
   const d = document.getElementById('loy-dob');
   if (d) d.addEventListener('input', (e) => { draft.customer.dob = e.target.value; });
+  const rf = document.getElementById('loy-ref');
+  if (rf) { rf.addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); draft.customer.ref = e.target.value; loyRefCheck(); }); loyRefCheck(); }
+}
+let loyRefSeq = 0;
+async function loyRefCheck() {
+  const el = document.getElementById('loy-ref-msg'); if (!el) return;
+  const r = loyMob(draft.customer.ref || ''), me = loyMob(draft.customer.phone), my = ++loyRefSeq;
+  if (!r) { el.innerHTML = ''; return; }
+  if (r.length !== 10) { el.innerHTML = '<span class="text-slate-500">10 digit number daalo</span>'; return; }
+  if (r === me) { el.innerHTML = '<span class="text-rose-600">Apna hi number refer nahi ho sakta</span>'; return; }
+  el.innerHTML = '<span class="text-slate-500">Dekh rahe hain...</span>';
+  try {
+    const x = await loyCall({ action: 'billpeek', mobile: r });
+    if (my !== loyRefSeq) return;
+    el.innerHTML = x.ok && x.found ? `<span class="font-semibold text-emerald-700">✓ ${loyEsc(x.name)}: dono ko 100-100 points milenge</span>` : `<span class="text-rose-600">${x.ok ? 'Ye number loyalty mein nahi hai' : loyEsc(x.error || 'error')}</span>`;
+  } catch (e) { if (my === loyRefSeq) el.innerHTML = '<span class="text-slate-500">Net nahi, bill save pe check hoga</span>'; }
 }
 function loySummary(inv) {
   const t = calcInvoiceTotals(inv);
@@ -4166,12 +4186,14 @@ async function loyRun() {
         const inv = state.invoices.find((i) => i.id === j.id);
         if (!inv) { q.shift(); loySetQ(q); continue; }
         const t = calcInvoiceTotals(inv);
-        r = await loyCall({ action: 'billpost', billId: inv.id, billNo: inv.number, mobile: inv.customer.phone, name: inv.customer.name, birthday: inv.customer.dob || '', gross: t.grandTotal, redeem: t.loy, amount: t.grandTotal - t.loy, product: (inv.items || []).map((x) => x.name).filter(Boolean).join(', ') });
+        r = await loyCall({ action: 'billpost', billId: inv.id, billNo: inv.number, mobile: inv.customer.phone, name: inv.customer.name, birthday: inv.customer.dob || '', referrer: inv.customer.ref || '', gross: t.grandTotal, redeem: t.loy, amount: t.grandTotal - t.loy, product: (inv.items || []).map((x) => x.name).filter(Boolean).join(', ') });
         inv.loyalty = r.ok ? { status: 'done', points: r.pointsAdded || 0, redeemed: r.redeemed || 0, balance: r.balance, entryNo: r.entryNo || null } : { status: 'error', error: r.error };
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         if (typeof scheduleSync === 'function') scheduleSync();
         if (r.ok && (r.pointsAdded || r.redeemed)) { showToast(`⭐ ${String(r.name || '').split(' ')[0]}: ${r.redeemed ? r.redeemed + ' points use, ' : ''}${r.pointsAdded ? '+' + r.pointsAdded + ' points mile, ' : ''}ab total ${r.balance}`); if (typeof currentPreviewInvoice !== 'undefined' && currentPreviewInvoice && currentPreviewInvoice.id === inv.id && document.getElementById('loy-print-box')) openInvoicePreview(inv); }
         else if (!r.ok) showToast('Loyalty: ' + (r.error || 'error'), 'error');
+        if (r.ok && r.referrer) setTimeout(() => showToast(`🤝 Referral: ${String(r.referrer.name || '').split(' ')[0]} aur ${String(r.name || '').split(' ')[0]} ko 100-100 points`), 2600);
+        else if (r.ok && r.refError) setTimeout(() => showToast('Referral nahi juda: ' + r.refError, 'error'), 2600);
       }
       if (!r.ok && /PIN/.test(String(r.error || ''))) break;
       q.shift(); loySetQ(q);
