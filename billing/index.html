@@ -1830,8 +1830,8 @@ const q = (query || '').toLowerCase().trim();
 const matches = state.products.filter((p) =>
 !q || p.name.toLowerCase().includes(q) || (p.hsn || '').toLowerCase().includes(q)
 );
-const qd = q.replace(/\s/g, '');
-if (/^\d{4,}$/.test(qd)) {
+const qd = q.replace(/[\s-]/g, '');
+if (/^\d+$/.test(qd)) {
   const hits = state.imeiStock.filter((x) => x.status === 'In Stock' && String(x.imei).includes(qd)).slice(0, 10);
   if (hits.length) {
     itemSearchResults.innerHTML = hits.map((x) => `<button type="button" data-imei="${esc(x.imei)}" class="search-imei-opt w-full text-left px-3 py-2 hover:bg-rose-50"><div class="text-xs font-semibold text-slate-900 truncate">${esc(x.productName)}</div><div class="text-[10px] text-slate-500 font-mono">IMEI ${esc(x.imei)}</div></button>`).join('');
@@ -6324,7 +6324,7 @@ function rpBind() {
     const q = aisEl('ais-name').value.trim().toLowerCase();
     const box = aisEl('ais-res');
     const list = state.products.filter((p) => !p.inactive && (!q || p.name.toLowerCase().includes(q))).slice(0, 30);
-    const qd = q.replace(/\s/g, ''); const imHits = /^\d{4,}$/.test(qd) ? state.imeiStock.filter((x) => x.status === 'In Stock' && String(x.imei).includes(qd)).slice(0, 10) : [];
+    const qd = q.replace(/[\s-]/g, ''); const imHits = /^\d+$/.test(qd) ? state.imeiStock.filter((x) => x.status === 'In Stock' && String(x.imei).includes(qd)).slice(0, 10) : [];
     if (!q || (!list.length && !imHits.length)) { box.classList.add('hidden'); return; }
     box.innerHTML = (imHits.length ? `<div class="px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50">IMEI se mila</div>` + imHits.map((x) => `<button type="button" data-imei="${esc(x.imei)}" class="ais-imei-opt w-full text-left px-3 py-2 border-t border-slate-100"><div class="text-sm font-semibold">${esc(x.productName)}</div><div class="text-[11px] text-slate-500 font-mono">IMEI ${esc(x.imei)}</div></button>`).join('') : '') + (list.length ? `<div class="px-3 py-2 text-xs font-semibold text-slate-500 bg-slate-50">Saved Items</div>` : '') + list.map((p) => {
       const s = aisStockLabel(p); const n = s.txt ? Number(s.txt.replace(/[^\d.-]/g, '')) : null;
