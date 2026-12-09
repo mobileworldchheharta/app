@@ -859,7 +859,8 @@ class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono foc
 <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px" id="vh-ql"></div>
 </div>
 <div id="vh-kpi" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
-<input id="vh-q" placeholder="Bill no. ya customer search karo" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" />
+<input id="vh-q" placeholder="Bill no., customer ya supplier search karo" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" />
+<div id="vh-ty" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px"></div>
 <div id="vh-list" class="space-y-2"></div>
 <button type="button" id="vh-more" class="w-full py-2 text-sm font-semibold text-indigo-600 hidden">Aur dikhao</button>
 <div style="height:70px"></div>
@@ -5077,7 +5078,152 @@ function vsRows() { const F = vsFilter(vsData()); return F.map((r) => [r.name, r
 })();
 
 // ---------------- VYAPAR-STYLE SHELL: bottom nav, Home, Menu ----------------
-const VH = { lim: 30 };
+const VH = { lim: 30, ty: 'all' };
+// Home pe Purchase / Sale Return / Purchase Return bhi — Rohit 2026-12-09
+const VH_SKIP_SUP = ['Vyapar Opening Stock', 'Purchase entry baaki', 'Stock Adjust'];
+function vhPurGroups() {
+  const G = {};
+  const get = (d, sup) => { const k = (d || '') + '|' + (sup || 'Supplier'); return G[k] || (G[k] = { key: k, d: d || '', sup: sup || 'Supplier', rows: [], ins: [] }); };
+  (state.imeiStock || []).forEach((x) => { if (x.noPur || VH_SKIP_SUP.includes(x.supplier)) return; get(x.purchaseDate, x.supplier).rows.push(x); });
+  (state.products || []).forEach((p) => (p.stockIn || []).forEach((e) => { if (e.t !== 'in') return; const sup = e.s || e.sup || 'Supplier'; if (VH_SKIP_SUP.includes(sup)) return; get(e.d, sup).ins.push({ p, e }); }));
+  Object.values(G).forEach((g) => {
+    const M = {};
+    g.rows.forEach((x) => { const m = M[x.productName] || (M[x.productName] = { name: x.productName, q: 0, amt: 0, rate: Number(x.purchasePrice) || 0, im: [], sold: 0 }); m.q++; m.amt += Number(x.purchasePrice) || 0; m.im.push(x.imei); if (x.status !== 'In Stock') m.sold++; });
+    g.ins.forEach(({ p, e }) => { const m = M['~' + p.name] || (M['~' + p.name] = { name: p.name, q: 0, amt: 0, rate: Number(e.c) || 0, im: [], sold: 0 }); const q = Number(e.q) || 0; m.q += q; m.amt += q * (Number(e.c) || 0); });
+    g.items = Object.values(M); g.q = g.items.reduce((a, m) => a + m.q, 0); g.amt = g.items.reduce((a, m) => a + m.amt, 0); g.sold = g.rows.filter((x) => x.status !== 'In Stock').length;
+  });
+  return G;
+}
+function vhOthers(q, ty) {
+  const out = [];
+  const tag = (t, bg, c) => `<span style="display:inline-block;margin-top:4px;font-size:10px;font-weight:700;border-radius:4px;padding:2px 8px;background:${bg};color:${c}">${t}</span>`;
+  const card = (attr, name, tg, no, d, amt, extra) => `<div ${attr} style="cursor:pointer" class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-slate-900 truncate">${esc(name)}</div>${tg}</div><div class="text-right text-xs text-slate-500"><div>${esc(no)}</div><div>${esc(d)}</div></div></div><div class="flex items-end justify-between mt-2"><div><div class="text-[11px] text-slate-500">Total</div><div class="text-sm font-semibold">${fmtINR(amt)}</div></div>${extra || ''}</div></div>`;
+  if (ty === 'all' || ty === 'pur') Object.values(vhPurGroups()).forEach((g) => {
+    if (q && !String(g.sup).toLowerCase().includes(q) && !g.items.some((m) => String(m.name).toLowerCase().includes(q) || m.im.some((i) => String(i).includes(q)))) return;
+    out.push({ d: g.d, html: card(`data-vhpur="${esc(g.key)}"`, g.sup, tag('PURCHASE', '#fee2e2', '#b91c1c'), g.q + ' pc', g.d, g.amt, '') });
+  });
+  (state.returns || []).forEach((r) => {
+    const isS = r.type === 'sale_return';
+    if (ty !== 'all' && ty !== (isS ? 'sr' : 'pr')) return;
+    if (q && ![r.party, r.noteNumber, r.model, r.imei].some((v) => String(v || '').toLowerCase().includes(q))) return;
+    const pr = `<button type="button" data-vhretp="${esc(r.id)}" title="Print" style="width:34px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>`;
+    out.push({ d: r.date || '', html: card(`data-vhret="${esc(r.id)}"`, r.party || (isS ? 'Customer' : 'Supplier'), isS ? tag('SALE RETURN', '#ffedd5', '#c2410c') : tag('PURCHASE RETURN', '#fef3c7', '#a16207'), '#' + (r.noteNumber || ''), r.date || '', Number(r.amount) || 0, pr) });
+  });
+  return out;
+}
+function bdShell(id, title, top, body, canAct) {
+  const old = document.getElementById('bd-screen'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'bd-screen';
+  el.style.cssText = 'position:fixed;inset:0;z-index:45;background:#f1f5f9;display:flex;flex-direction:column';
+  el.innerHTML = `<div style="background:#fff;display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #e2e8f0"><button type="button" data-back style="border:0;background:none;font-size:22px;line-height:1;color:#0f172a;padding:2px 6px">←</button><div style="font-weight:700;font-size:18px;color:#0f172a;flex:1">${title}</div>${top || ''}</div>
+<div style="flex:1;overflow-y:auto;padding-bottom:12px">${body}</div>
+${canAct && !STAFF_MODE ? `<div style="display:flex;border-top:1px solid #e2e8f0"><button type="button" id="bd-del" style="flex:1;border:0;background:#fff;color:#0f172a;font-weight:700;font-size:15px;padding:15px">Delete</button><button type="button" id="bd-edit" style="flex:1;border:0;background:#2563eb;color:#fff;font-weight:700;font-size:15px;padding:15px">Edit</button></div>` : ''}`;
+  document.body.appendChild(el);
+  el.querySelector('[data-back]').onclick = () => el.remove();
+  return el;
+}
+const bdBox = (lab, val) => `<div style="flex:1"><div style="font-size:11px;color:#64748b">${lab}</div><div style="font-weight:700;font-size:14px;word-break:break-word">${val}</div></div>`;
+const bdRow = (a, b, st) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;${st || ''}"><span>${a}</span><span style="text-align:right">${b}</span></div>`;
+function openPurDetail(g) {
+  const n2 = (v) => (Number(v) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const items = g.items.map((m, i) => `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:0 8px 8px">
+<div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px"><span>#${i + 1}&nbsp; ${esc(m.name)}</span><span style="white-space:nowrap">₹ ${n2(m.amt)}</span></div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#475569;margin-top:6px"><span>Item Subtotal</span><span>${n2(m.q)} x ${n2(m.rate)} = ₹ ${n2(m.amt)}</span></div>
+${m.im.length ? `<div style="font-size:11px;color:#64748b;margin-top:4px;word-break:break-all">IMEI: ${m.im.map(esc).join(', ')}</div>` : ''}
+${m.sold ? `<div style="font-size:11px;color:#b45309;margin-top:3px">${m.sold} pc bik chuka / return</div>` : ''}</div>`).join('');
+  const body = `<div style="background:#fff;display:flex;padding:10px 14px;margin-top:6px">${bdBox('Supplier / Bill', esc(g.sup))}${bdBox('Date', esc(g.d))}</div>
+<div style="background:#dbeafe;color:#1e40af;display:flex;justify-content:space-between;padding:6px 14px;margin-top:6px;font-size:12px;font-weight:700"><span>Billed Items</span><span style="font-weight:400">Purchase rate</span></div>
+<div style="padding-top:8px">${items}</div>
+<div style="background:#fff;padding:6px 14px 12px;margin-top:6px;font-size:14px">${bdRow('Total Qty', n2(g.q))}${bdRow('<b>Total Amount</b>', '<b>' + fmtINR(g.amt) + '</b>', 'font-size:15px')}</div>`;
+  const el = bdShell('pur', 'Purchase', '', body, true);
+  const d = el.querySelector('#bd-del');
+  if (d) d.onclick = () => {
+    if (g.sold) { showToast(`${g.sold} pc bik chuke / return hain. Pehle unka sale bill ya return hatao`, 'error'); return; }
+    openConfirm('Delete Purchase?', `${g.sup} (${g.d}) ke ${g.q} pc stock se hat jayenge.`, () => {
+      const ids = new Set(g.rows.map((x) => x.id));
+      state.imeiStock = state.imeiStock.filter((x) => !ids.has(x.id));
+      g.ins.forEach(({ p, e }) => { p.stockIn = (p.stockIn || []).filter((y) => y !== e && y.id !== e.id); });
+      saveState(); try { renderImeiStock(); } catch (e) {} try { vhRender(); } catch (e) {}
+      el.remove(); showToast('Purchase deleted', 'info');
+    });
+  };
+  const ed = el.querySelector('#bd-edit');
+  if (ed) ed.onclick = () => purEditForm(g, el);
+}
+function purEditForm(g, host) {
+  const inp = 'width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff';
+  const f = document.createElement('div'); f.id = 'bd-edit-form';
+  f.style.cssText = 'position:fixed;inset:0;z-index:46;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+  f.innerHTML = `<div style="background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px;max-height:88vh;overflow-y:auto">
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><button type="button" data-back style="border:0;background:none;font-size:20px">←</button><b style="font-size:16px;flex:1">Purchase Edit</b></div>
+<label style="font-size:12px;color:#64748b">Supplier / Bill</label><input id="pe-sup" style="${inp}" value="${esc(g.sup)}">
+<label style="font-size:12px;color:#64748b;display:block;margin-top:8px">Date</label><input id="pe-date" type="date" style="${inp}" value="${esc(g.d)}">
+<div style="font-size:12px;font-weight:700;color:#1e40af;margin-top:12px">Purchase rate (per pc)</div>
+${g.items.map((m, i) => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1;font-size:13px">${esc(m.name)} <span style="color:#64748b">(${m.q} pc)</span></div><input data-pe="${i}" type="number" inputmode="decimal" style="${inp};width:120px" value="${m.rate}"></div>`).join('')}
+<div style="font-size:11px;color:#64748b;margin-top:8px">Model ya IMEI badalna ho toh Purchase / IMEI Stock mein karo.</div>
+<button type="button" id="pe-save" style="width:100%;margin-top:12px;padding:13px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px">Save</button></div>`;
+  document.body.appendChild(f);
+  f.querySelector('[data-back]').onclick = () => f.remove();
+  f.querySelector('#pe-save').onclick = () => {
+    const sup = f.querySelector('#pe-sup').value.trim() || g.sup; const d = f.querySelector('#pe-date').value || g.d;
+    g.items.forEach((m, i) => {
+      const r = Math.max(0, Number(f.querySelector(`[data-pe="${i}"]`).value) || 0);
+      if (m.im.length) g.rows.forEach((x) => { if (x.productName === m.name) x.purchasePrice = r; });
+      else g.ins.forEach(({ p, e }) => { if (p.name === m.name) e.c = r; });
+    });
+    g.rows.forEach((x) => { x.supplier = sup; x.purchaseDate = d; });
+    g.ins.forEach(({ e }) => { e.s = sup; if (e.sup) e.sup = sup; e.d = d; });
+    saveState(); try { renderImeiStock(); } catch (e) {} try { vhRender(); } catch (e) {}
+    f.remove(); if (host) host.remove();
+    const ng = vhPurGroups()[d + '|' + sup]; if (ng) openPurDetail(ng);
+    showToast('Purchase update ho gaya');
+  };
+}
+function openRetDetail(r) {
+  const isS = r.type === 'sale_return';
+  const body = `<div style="background:#fff;display:flex;padding:10px 14px;margin-top:6px">${bdBox('Note No.', esc(r.noteNumber || ''))}${bdBox('Date', esc(r.date || ''))}</div>
+<div style="background:#fff;padding:10px 14px;margin-top:6px"><div style="font-size:11px;color:#64748b">${isS ? 'Customer' : 'Supplier'}</div><div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-top:6px;font-weight:700;font-size:15px">${esc(r.party || '-')}</div></div>
+<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:8px">
+<div style="font-weight:700;font-size:14px">${esc(r.model || '')}</div>
+${r.imei ? `<div style="font-size:11px;color:#64748b;margin-top:2px">IMEI: ${esc(r.imei)}</div>` : ''}
+<div style="font-size:12px;color:#475569;margin-top:4px">Qty: ${esc(r.qty || 1)}</div></div>
+<div style="background:#fff;padding:6px 14px 12px;font-size:14px">${bdRow('<b>Amount</b>', '<b>' + fmtINR(r.amount) + '</b>', 'font-size:15px')}${r.mode ? bdRow('Refund Mode', esc(r.mode)) : ''}${r.reason ? bdRow('Reason', esc(r.reason)) : ''}</div>`;
+  const el = bdShell('ret', isS ? 'Sale Return' : 'Purchase Return', `<button type="button" id="bd-print" style="border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:12px;border-radius:8px;padding:6px 9px">Print</button>`, body, true);
+  el.querySelector('#bd-print').onclick = () => openReturnNotePreview(r);
+  const d = el.querySelector('#bd-del');
+  if (d) d.onclick = () => openConfirm('Delete Return Note?', `Remove ${r.noteNumber}?`, () => {
+    state.returns = state.returns.filter((x) => x.id !== r.id);
+    saveState(); try { renderReturnsTab(); } catch (e) {} try { vhRender(); } catch (e) {}
+    el.remove(); showToast('Return note deleted', 'info');
+  });
+  const ed = el.querySelector('#bd-edit');
+  if (ed) ed.onclick = () => {
+    const inp = 'width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff';
+    const modes = ['Cash', 'UPI', 'Bank Transfer', 'Adjust in Ledger']; if (r.mode && !modes.includes(r.mode)) modes.push(r.mode);
+    const f = document.createElement('div'); f.id = 'bd-edit-form';
+    f.style.cssText = 'position:fixed;inset:0;z-index:46;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+    const L = (t) => `<label style="font-size:12px;color:#64748b;display:block;margin-top:8px">${t}</label>`;
+    f.innerHTML = `<div style="background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px;max-height:88vh;overflow-y:auto">
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><button type="button" data-back style="border:0;background:none;font-size:20px">←</button><b style="font-size:16px;flex:1">${isS ? 'Sale Return' : 'Purchase Return'} Edit</b></div>
+${L(isS ? 'Customer' : 'Supplier')}<input id="re-party" style="${inp}" value="${esc(r.party || '')}">
+${L('Date')}<input id="re-date" type="date" style="${inp}" value="${esc(r.date || '')}">
+${r.imei ? '' : L('Qty') + `<input id="re-qty" type="number" min="1" style="${inp}" value="${esc(r.qty || 1)}">`}
+${L('Amount (₹)')}<input id="re-amt" type="number" inputmode="decimal" style="${inp}" value="${Number(r.amount) || 0}">
+${L('Refund Mode')}<select id="re-mode" style="${inp}">${modes.map((m) => `<option ${m === r.mode ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
+${L('Reason')}<input id="re-reason" style="${inp}" value="${esc(r.reason || '')}">
+<div style="font-size:11px;color:#64748b;margin-top:8px">Model ya IMEI galat hai toh ye note delete karke naya return banao.</div>
+<button type="button" id="re-save" style="width:100%;margin-top:12px;padding:13px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px">Save</button></div>`;
+    document.body.appendChild(f);
+    f.querySelector('[data-back]').onclick = () => f.remove();
+    f.querySelector('#re-save').onclick = () => {
+      r.party = f.querySelector('#re-party').value.trim(); r.date = f.querySelector('#re-date').value || r.date;
+      r.amount = Math.max(0, Number(f.querySelector('#re-amt').value) || 0); r.mode = f.querySelector('#re-mode').value; r.reason = f.querySelector('#re-reason').value.trim();
+      const qe = f.querySelector('#re-qty'); if (qe) r.qty = Math.max(1, Math.round(Number(qe.value) || 1));
+      saveState(); try { renderReturnsTab(); } catch (e) {} try { vhRender(); } catch (e) {}
+      f.remove(); el.remove(); openRetDetail(r); showToast('Return update ho gaya');
+    };
+  };
+}
 // Vyapar jaisi Bill Detail screen (card tap) — Rohit 2026-12-09
 function invDeleteConfirm(inv, after) {
   const id = inv.id;
@@ -5155,12 +5301,20 @@ function vhRender() {
   document.getElementById('vh-kpi').innerHTML = k('Aaj ki Sale', fmtINR(tS), 'text-emerald-700') + k('Aaj ke Bill', tN, 'text-slate-900') + k('Total Baaki', fmtINR(due), 'text-rose-600');
   const q = (document.getElementById('vh-q').value || '').trim().toLowerCase();
   const F = E.filter(({ inv }) => !q || String(inv.number || '').toLowerCase().includes(q) || String((inv.customer || {}).name || '').toLowerCase().includes(q) || String((inv.customer || {}).phone || '').includes(q)).sort((a, b) => String(b.inv.date || '').localeCompare(String(a.inv.date || '')));
-  const S = F.slice(0, VH.lim);
-  document.getElementById('vh-list').innerHTML = S.length ? S.map(({ inv, t }) => `<div data-vhopen="${esc(inv.id)}" style="cursor:pointer" class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
+  const TY = [['all', 'Sab'], ['sale', 'Sale'], ['pur', 'Purchase'], ['sr', 'Sale Return'], ['pr', 'Purchase Return']];
+  const tyEl = document.getElementById('vh-ty');
+  if (tyEl) { tyEl.innerHTML = TY.map(([v, l]) => `<button type="button" data-vhty="${v}" style="white-space:nowrap;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid ${VH.ty === v ? '#e11d48' : '#cbd5e1'};background:${VH.ty === v ? '#fff1f2' : '#fff'};color:${VH.ty === v ? '#e11d48' : '#334155'}">${l}</button>`).join(''); tyEl.querySelectorAll('[data-vhty]').forEach((b) => b.onclick = () => { VH.ty = b.dataset.vhty; VH.lim = 30; vhRender(); }); }
+  const ty = VH.ty || 'all';
+  const A = (ty === 'all' || ty === 'sale' ? F.map((x) => ({ d: x.inv.date || '', sale: x })) : []).concat(vhOthers(q, ty)).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const S = A.slice(0, VH.lim);
+  document.getElementById('vh-list').innerHTML = S.length ? S.map((o) => o.html || (({ inv, t }) => `<div data-vhopen="${esc(inv.id)}" style="cursor:pointer" class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
 <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-slate-900 truncate">${esc((inv.customer || {}).name || 'Cash Sale')}</div><span class="inline-block mt-1 text-[10px] font-bold rounded px-2 py-0.5 ${t.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">SALE · ${esc(t.status)}</span>${staffTag(inv)}</div><div class="text-right text-xs text-slate-500"><div>#${esc(inv.number || '')}</div><div>${esc(inv.date || '')}</div></div></div>
 <div class="flex items-end justify-between mt-2"><div style="display:flex;gap:28px"><div><div class="text-[11px] text-slate-500">Total</div><div class="text-sm font-semibold">${fmtINR(t.grandTotal)}</div></div><div><div class="text-[11px] text-slate-500">Balance</div><div class="text-sm font-semibold ${t.balance > 0.01 ? 'text-rose-600' : ''}">${fmtINR(t.balance)}</div></div></div>
-<div style="display:flex;gap:8px;align-items:center"><button type="button" data-vhwa="${esc(inv.id)}" title="WhatsApp" style="width:28px;height:28px;border-radius:9999px;background:#25D366;display:flex;align-items:center;justify-content:center;border:0"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.79-1.31l-.34-.2-3.56.93.95-3.47-.22-.36a9.4 9.4 0 0 1-1.44-5.01c0-5.2 4.23-9.43 9.44-9.43 2.52 0 4.89.98 6.67 2.77a9.37 9.37 0 0 1 2.76 6.67c0 5.2-4.23 9.43-9.43 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.71C5.79.71.7 5.8.7 12.05c0 2 .52 3.95 1.52 5.67L.6 23.3l5.72-1.5a11.3 11.3 0 0 0 5.72 1.55h.01c6.25 0 11.34-5.09 11.34-11.34 0-3.03-1.18-5.88-3.31-8.02z"/></svg></button><button type="button" data-vhpdf="${esc(inv.id)}" title="Bill PDF WhatsApp pe" style="width:34px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l6 6-6 6"/><path d="M21 11H11a7 7 0 0 0-7 7v1"/></svg></button><button type="button" data-prev="${esc(inv.id)}" title="Print" style="width:34px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></div></div></div>`).join('') : '<div class="text-center text-sm text-slate-500 py-8">Abhi koi bill nahi</div>';
-  document.getElementById('vh-more').classList.toggle('hidden', F.length <= VH.lim);
+<div style="display:flex;gap:8px;align-items:center"><button type="button" data-vhwa="${esc(inv.id)}" title="WhatsApp" style="width:28px;height:28px;border-radius:9999px;background:#25D366;display:flex;align-items:center;justify-content:center;border:0"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.79-1.31l-.34-.2-3.56.93.95-3.47-.22-.36a9.4 9.4 0 0 1-1.44-5.01c0-5.2 4.23-9.43 9.44-9.43 2.52 0 4.89.98 6.67 2.77a9.37 9.37 0 0 1 2.76 6.67c0 5.2-4.23 9.43-9.43 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.71C5.79.71.7 5.8.7 12.05c0 2 .52 3.95 1.52 5.67L.6 23.3l5.72-1.5a11.3 11.3 0 0 0 5.72 1.55h.01c6.25 0 11.34-5.09 11.34-11.34 0-3.03-1.18-5.88-3.31-8.02z"/></svg></button><button type="button" data-vhpdf="${esc(inv.id)}" title="Bill PDF WhatsApp pe" style="width:34px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l6 6-6 6"/><path d="M21 11H11a7 7 0 0 0-7 7v1"/></svg></button><button type="button" data-prev="${esc(inv.id)}" title="Print" style="width:34px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></div></div></div>`)(o.sale)).join('') : '<div class="text-center text-sm text-slate-500 py-8">Abhi koi bill nahi</div>';
+  document.getElementById('vh-more').classList.toggle('hidden', A.length <= VH.lim);
+  document.querySelectorAll('#vh-list [data-vhpur]').forEach((c) => c.onclick = () => { const g = vhPurGroups()[c.dataset.vhpur]; if (g) openPurDetail(g); });
+  document.querySelectorAll('#vh-list [data-vhretp]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const r = (state.returns || []).find((x) => String(x.id) === b.dataset.vhretp); if (r) openReturnNotePreview(r); });
+  document.querySelectorAll('#vh-list [data-vhret]').forEach((c) => c.onclick = (e) => { if (e.target.closest('button,a')) return; const r = (state.returns || []).find((x) => String(x.id) === c.dataset.vhret); if (r) openRetDetail(r); });
   document.querySelectorAll('#tab-home [data-go]').forEach((b) => b.onclick = () => switchTab(b.dataset.go));
   document.querySelectorAll('#vh-list [data-vhpdf]').forEach((b) => b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.vhpdf); if (inv) waPdfShare(inv); });
   document.querySelectorAll('#vh-list [data-vhwa]').forEach((b) => b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.vhwa); if (inv) waSend(inv, true); });
