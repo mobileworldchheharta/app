@@ -5412,6 +5412,8 @@ function bnSync(tab) {
   document.body.style.paddingBottom = '64px';
   const osw = switchTab;
   switchTab = function (tab) {
+    // Edit chhod ke bahar gaye to edit band — Add New Sale pe hamesha naya bill (Rohit 2026-12-09)
+    if (tab !== 'billing' && editingInvoiceId) { editingInvoiceId = null; draft = createEmptyDraft(); }
     osw(tab);
     try { if (tab === 'home') vhRender(); if (tab === 'menu') vmRender(); if (tab === 'dash') vdRender(); if (tab === 'stock') vsRender(); bnSync(tab); window.scrollTo(0, 0); } catch (e) { console.error(e); }
   };
