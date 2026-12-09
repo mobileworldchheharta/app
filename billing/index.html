@@ -6336,6 +6336,13 @@ ${S.mode === 'add' ? `<label class="block text-xs text-slate-500">Purchase Price
     if (cur !== 'home') { nav = true; try { switchTab('home'); } finally { nav = false; } return true; }
     return false;
   }
+  // APK v5+: Android Back pehle yahan aata hai ('done' = app ne sambhal liya, 'exit' = app band)
+  window.mwBack = function () {
+    if (handleBack()) { armed = 0; return 'done'; }
+    if (armed && Date.now() - armed < 2000) return 'exit';
+    armed = Date.now(); try { showToast('Band karne ke liye dobara Back dabao', 'info'); } catch (e) {}
+    return 'done';
+  };
   const guard = () => { try { history.pushState({ mw: 'guard' }, ''); } catch (e) {} };
   try { history.replaceState({ mw: 'base' }, ''); } catch (e) {}
   guard();
