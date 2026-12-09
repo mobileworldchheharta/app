@@ -4280,6 +4280,14 @@ async function waSend(inv, fromTap) {
   const text = waGreeting(inv), ph = waPhone(inv), name = waFileName(inv);
   let blob;
   try { blob = await waMakePdf(inv); } catch (e) { blob = null; }
+  if (blob && ph && navigator.onLine !== false) {
+    try {
+      showToast('Bill link ban raha hai...');
+      const auth = STAFF_MODE ? (stfCreds() || {}) : { pin: shopPin };
+      const r = await (await fetch(SYNC_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'billpdf', name, pdf: await waB64(blob) }, auth)) })).json();
+      if (r && r.ok && r.url) { const u = `https://wa.me/${ph}?text=${encodeURIComponent(text + '\n\nBill PDF: ' + r.url)}`; if (window.MWAndroid && MWAndroid.openUrl) MWAndroid.openUrl(u); else window.location.href = u; return true; }
+    } catch (e) {}
+  }
   if (blob && window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, ph, text); return true; }
   if (blob && navigator.canShare) {
     const f = new File([blob], name, { type: 'application/pdf' });
