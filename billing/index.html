@@ -4529,12 +4529,12 @@ function brandRenderSummary() {
 function pkOpen(o) {
   let sh = document.getElementById('pk-sheet'); if (sh) sh.remove();
   sh = document.createElement('div'); sh.id = 'pk-sheet'; sh.className = 'fixed inset-0 z-[60] bg-slate-900/50 flex items-end no-print';
-  sh.innerHTML = `<div class="bg-white w-full rounded-t-2xl flex flex-col" style="max-height:88vh">
+  sh.innerHTML = `<div class="bg-white w-full rounded-t-2xl flex flex-col" style="height:82vh;max-height:82vh">
 <div class="flex items-center justify-between px-4 py-3 border-b"><b class="text-lg">${esc(o.title)}</b><button type="button" id="pk-x" class="text-2xl text-slate-400 px-2">×</button></div>
 <div class="p-3"><input id="pk-q" placeholder="Search ${esc(o.noun)}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
 <button type="button" id="pk-add" class="flex items-center justify-between px-4 py-3 text-indigo-600 font-semibold border-b">Add New ${esc(o.noun)}<span class="text-xl">⊕</span></button>
 <div id="pk-addrow" class="hidden px-4 py-3 border-b flex gap-2"><input id="pk-new" placeholder="Naya ${esc(o.noun)} naam" class="flex-1 px-3 py-2 rounded-xl border border-indigo-300 text-sm" /><button type="button" id="pk-create" class="px-4 rounded-xl bg-rose-600 text-white text-sm font-semibold">Create</button></div>
-<div id="pk-list" class="overflow-auto" style="max-height:50vh"></div>
+<div id="pk-list" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y"></div>
 <div class="p-3"><button type="button" id="pk-apply" class="w-full py-3 rounded-full bg-rose-600 text-white font-semibold">Apply</button></div></div>`;
   document.body.appendChild(sh);
   let sel = o.value || '';
@@ -4544,8 +4544,11 @@ function pkOpen(o) {
     document.getElementById('pk-list').innerHTML = (o.allowNone ? `<label class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><span class="text-slate-400">Koi nahi</span><input type="radio" name="pk" value="" class="w-5 h-5" ${!sel ? 'checked' : ''}/></label>` : '') + L.map((x) => `<label class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><span>${esc(x)}</span><input type="radio" name="pk" value="${esc(x)}" class="w-5 h-5" ${x === sel ? 'checked' : ''}/></label>`).join('') || '<p class="p-4 text-sm text-slate-400">Kuch nahi mila. "Add New" se banao.</p>';
     document.querySelectorAll('#pk-list input').forEach((r) => r.addEventListener('change', () => { sel = r.value; }));
   };
+  { const m = o.list().find((x) => x.toLowerCase() === String(sel).toLowerCase()); if (m) sel = m; }
   draw();
-  const close = () => sh.remove();
+  { const on = document.querySelector('#pk-list input:checked'); if (on && on.value) { const l = document.getElementById('pk-list'), r = on.closest('label'); l.scrollTop = Math.max(0, r.offsetTop - l.offsetTop - 60); } }
+  const bo = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  const close = () => { document.body.style.overflow = bo; sh.remove(); };
   document.getElementById('pk-x').onclick = close;
   sh.addEventListener('click', (e) => { if (e.target === sh) close(); });
   document.getElementById('pk-q').addEventListener('input', draw);
@@ -6179,6 +6182,21 @@ body.vs-on #vy-bnav{display:none!important}`;
   };
   new MutationObserver(sync).observe(tab, { attributes: true, attributeFilter: ['class'] });
   sync();
+})();
+
+
+// ---------------- MOBILE SCROLL FIX for all lists / sheets (2026-12-09) ----------------
+(function scrollFixInit() {
+  const st = document.createElement('style');
+  st.textContent = `.overflow-auto,.overflow-y-auto,[style*="overflow-y:auto"],[style*="overflow:auto"]{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.flex-col>.overflow-auto,.flex-col>.overflow-y-auto,.flex-col>.flex-1,[style*="flex-direction:column"]>[style*="overflow-y:auto"]{min-height:0}
+body.mw-lock{overflow:hidden!important}`;
+  document.head.appendChild(st);
+  const cover = (e) => { if (e.id === 'vsb' || e.id === 'vsm') return false; const cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return false; const r = e.getBoundingClientRect(); return r.height >= window.innerHeight * 0.6 && r.width >= window.innerWidth * 0.9; };
+  let t = 0;
+  const check = () => { clearTimeout(t); t = setTimeout(() => { const on = [...document.querySelectorAll('body > *, .fixed.inset-0')].some(cover); document.body.classList.toggle('mw-lock', on); }, 60); };
+  new MutationObserver(check).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+  check();
 })();
 
 })();
