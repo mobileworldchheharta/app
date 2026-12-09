@@ -4213,6 +4213,19 @@ ${r('Ab total points', x.total, 'text-emerald-800')}
 ${x.est ? '<div class="text-[9px] text-slate-500">* Points system mein judne baaki hain</div>' : ''}
 </div>`;
 }
+function loyPreviewPeek(inv) {
+  // Print/PDF pe points: bill ka status abhi 'done' nahi to customer ke points server se le ke bill dobara banao (2026-12-09)
+  if (!inv || !loyPin() || loySummary(inv)) return;
+  const m = loyMob(inv.customer && inv.customer.phone);
+  if (m.length !== 10 || inv._loyPeeking) return;
+  inv._loyPeeking = 1;
+  loyCall({ action: 'billpeek', mobile: m }).then((r) => {
+    delete inv._loyPeeking;
+    if (!r || !r.ok) return;
+    loyPeek = r; loyPeekMob = m;
+    if (currentPreviewInvoice && currentPreviewInvoice.id === inv.id && !document.getElementById('preview-modal').classList.contains('hidden')) openInvoicePreview(inv);
+  }).catch(() => { delete inv._loyPeeking; });
+}
 function loyMsgLine(inv) {
   const x = loySummary(inv);
   if (!x) return '';
@@ -4328,10 +4341,11 @@ async function loyRun() {
         inv.loyalty = r.ok ? { status: 'done', points: r.pointsAdded || 0, redeemed: r.redeemed || 0, balance: r.balance, entryNo: r.entryNo || null } : { status: 'error', error: r.error };
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         if (typeof scheduleSync === 'function') scheduleSync();
-        if (r.ok && (r.pointsAdded || r.redeemed)) { showToast(`⭐ ${String(r.name || '').split(' ')[0]}: ${r.redeemed ? r.redeemed + ' points use, ' : ''}${r.pointsAdded ? '+' + r.pointsAdded + ' points mile, ' : ''}ab total ${r.balance}`); if (typeof currentPreviewInvoice !== 'undefined' && currentPreviewInvoice && currentPreviewInvoice.id === inv.id && document.getElementById('loy-print-box')) openInvoicePreview(inv); }
+        if (r.ok && (r.pointsAdded || r.redeemed)) { showToast(`⭐ ${String(r.name || '').split(' ')[0]}: ${r.redeemed ? r.redeemed + ' points use, ' : ''}${r.pointsAdded ? '+' + r.pointsAdded + ' points mile, ' : ''}ab total ${r.balance}`); }
         else if (!r.ok) showToast('Loyalty: ' + (r.error || 'error'), 'error');
         if (r.ok && r.referrer) setTimeout(() => showToast(`🤝 Referral: ${String(r.referrer.name || '').split(' ')[0]} aur ${String(r.name || '').split(' ')[0]} ko 100-100 points`), 2600);
         else if (r.ok && r.refError) setTimeout(() => showToast('Referral nahi juda: ' + r.refError, 'error'), 2600);
+        try { if (typeof currentPreviewInvoice !== 'undefined' && currentPreviewInvoice && currentPreviewInvoice.id === inv.id && !document.getElementById('preview-modal').classList.contains('hidden')) openInvoicePreview(inv); } catch (e) {}
       }
       if (!r.ok && /PIN/.test(String(r.error || ''))) break;
       q.shift(); loySetQ(q);
@@ -6143,6 +6157,7 @@ function tallyFit() { const pa = document.getElementById('print-area'); const pg
   const theme = () => 'tally';
   openInvoicePreview = function (inv) {
     orig.apply(this, arguments);
+    try { loyPreviewPeek(inv); } catch (e) {}
     const pa = document.getElementById('print-area');
     if (theme() === 'tally') {
       pa.innerHTML = tallyHtml(inv); pa.classList.add('tally-on');
