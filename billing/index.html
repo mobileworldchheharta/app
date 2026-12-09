@@ -4026,6 +4026,24 @@ else if (!editingInvoiceId && draft) draft.number = invNumberFor(draft.date);
     } else switchTab(activeTab);
   } catch (e) {}
 }
+// Staff app: khulte hi owner se check. Owner ne staff OFF kiya ho ya net na ho to app aage nahi chalta.
+let stfGateDone = false;
+function stfGate(st) {
+  if (!STAFF_MODE) return;
+  let g = document.getElementById('stf-gate');
+  if (st === false) { stfGateDone = true; if (g) g.remove(); return; }
+  if (stfGateDone) return;
+  if (!g) {
+    g = document.createElement('div'); g.id = 'stf-gate'; g.className = 'no-print';
+    g.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:sans-serif';
+    document.body.appendChild(g);
+  }
+  g.innerHTML = st === 'net'
+    ? '<div style="font-size:40px">📶</div><div style="font-size:18px;font-weight:700">Net chalu karo</div><div style="font-size:13px;color:#cbd5e1">Staff app khulne ke liye internet zaroori hai</div><button id="stf-gate-r" style="margin-top:6px;padding:10px 22px;border-radius:12px;background:#e11d48;color:#fff;font-weight:700;border:0">Dobara try karo</button>'
+    : '<div style="font-size:18px;font-weight:700">Check ho raha hai...</div>';
+  const r = document.getElementById('stf-gate-r'); if (r) r.onclick = () => { stfGate('chk'); syncNow(); };
+}
+if (STAFF_MODE && stfCreds()) stfGate('chk');
 async function syncNow() {
   if (syncBusy) { syncAgainFlag = true; return; }
   if (STAFF_MODE ? !stfCreds() : (!shopPin && !askPin())) { syncBadge(STAFF_MODE ? 'Login karo' : 'PIN chahiye', '#fde68a'); return; }
@@ -4039,9 +4057,10 @@ async function syncNow() {
     const data = await res.json();
     if (!data.ok) {
       if (data.pinError) { shopPin = ''; localStorage.removeItem('mwbill_pin'); alert(data.error || 'Galat PIN'); }
-      if (STAFF_MODE && data.staffError) { try { stfAuthFail(data); } catch (e) {} }
+      if (STAFF_MODE && data.staffError) { stfGate(false); try { stfAuthFail(data); } catch (e) {} }
       syncBadge('Sync fail', '#fecaca');
     } else {
+      if (STAFF_MODE) stfGate(false);
       sending.forEach((c) => {
         const key = c.coll + '|' + c.id;
         if (syncMeta.pending[key] && syncMeta.pending[key].updatedAt === c.updatedAt) delete syncMeta.pending[key];
@@ -4072,6 +4091,7 @@ async function syncNow() {
     }
   } catch (e) {
     syncBadge(navigator.onLine === false ? 'Offline' : 'Net slow', '#fde68a');
+    if (STAFF_MODE) stfGate('net');
   }
   syncBusy = false;
   if (syncAgainFlag) { syncAgainFlag = false; setTimeout(syncNow, 300); }
