@@ -1220,7 +1220,7 @@ Done / Close
       document.body.appendChild(o);
       const fr = o.querySelector('iframe'); fr.srcdoc = buf;
       let gone = false;
-      const close = () => { if (gone) return; gone = true; o.remove(); const h = document.getElementById('mw-print-host'); if (h) h.remove(); window.removeEventListener('popstate', pop); };
+      const close = () => { if (gone) return; gone = true; o.remove(); const h = document.getElementById('mw-print-host'); if (h) h.remove(); document.body.classList.remove('mwph'); window.removeEventListener('popstate', pop); };
       const pop = () => close();
       history.pushState({ mwPdf: 1 }, ''); window.addEventListener('popstate', pop);
       o.querySelector('[data-x]').onclick = () => { if (!gone) history.back(); };
@@ -1230,8 +1230,8 @@ Done / Close
           const d = new DOMParser().parseFromString(buf, 'text/html');
           let h = document.getElementById('mw-print-host');
           if (!h) { h = document.createElement('div'); h.id = 'mw-print-host'; document.body.appendChild(h); }
-          h.innerHTML = '<style>#mw-print-host{display:none}@media print{body>*:not(#mw-print-host){display:none!important}#mw-print-host{display:block!important}}</style>' + [...d.querySelectorAll('style')].map((x) => x.outerHTML).join('') + d.body.innerHTML;
-          setTimeout(() => MWAndroid.print(), 300);
+          h.innerHTML = '<style>#mw-print-host{display:none}@media print{body>*:not(#mw-print-host){display:none!important}#mw-print-host{display:block!important;position:static!important}#mw-print-host,#mw-print-host *{visibility:visible!important}body.mwph #print-area{display:none!important}}</style>' + [...d.querySelectorAll('style')].map((x) => x.outerHTML).join('') + d.body.innerHTML;
+          document.body.classList.add('mwph'); setTimeout(() => MWAndroid.print(), 300);
           return;
         }
         try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.print(); }
