@@ -310,7 +310,7 @@ input:focus, select:focus, textarea:focus { border-color: #4f46e5; box-shadow: 0
 .lg\:pr-4 { padding-right: 1rem; }
 }
 @media print {
-@page { size: A4 portrait; margin: 8mm; }
+@page { size: A4 portrait; margin: 5mm; }
 #print-area, #mw-print-host { filter: grayscale(100%) !important; } /* print hamesha black & white */
 body { background: white !important; }
 body * { visibility: hidden !important; }
@@ -6137,7 +6137,7 @@ function tallyFit() { const pa = document.getElementById('print-area'); const pg
   if (state && state.settings && !state.settings.gstin) { state.settings.gstin = '03ABPFM6027K1Z1'; try { saveState(); } catch (e) {} }
   window.addEventListener('resize', tallyFit);
   const st = document.createElement('style');
-  st.textContent = '#print-area.tally-on{padding:12px !important}@media print{#print-area .tally-page{min-height:0 !important;height:279mm;width:auto !important;zoom:1 !important}#print-area.tally-on{padding:0 !important}}';
+  st.textContent = '#print-area.tally-on{padding:12px !important}@media print{#print-area .tally-page{min-height:0 !important;height:1105px !important;width:780px !important;max-width:none !important;zoom:0.95 !important;margin:0 auto !important;overflow:hidden !important}#print-area.tally-on{padding:0 !important}}';
   document.head.appendChild(st);
   const orig = openInvoicePreview;
   const theme = () => 'tally';
