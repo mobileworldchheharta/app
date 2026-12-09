@@ -4286,7 +4286,14 @@ async function waSend(inv, fromTap) {
       const auth = STAFF_MODE ? (stfCreds() || {}) : { pin: shopPin };
       const r = await (await fetch(SYNC_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'billpdf', name, pdf: await waB64(blob) }, auth)) })).json();
       if (r && r.ok && r.url) { const u = `https://wa.me/${ph}?text=${encodeURIComponent(waGreeting(inv, r.url))}`; if (window.MWAndroid && MWAndroid.openUrl) MWAndroid.openUrl(u); else window.location.href = u; return true; }
-    } catch (e) {}
+      showToast('Bill link nahi bana: ' + ((r && (r.error || r.msg)) || 'server jawab nahi'), 'error');
+    } catch (e) { showToast('Bill link nahi bana: ' + (e && e.message || 'network'), 'error'); }
+  }
+  if (blob && ph && window.MWAndroid && MWAndroid.shareWa) {
+    const b64 = await waB64(blob);
+    waPdfTap(b64, name, ph);
+    window.location.href = `https://wa.me/${ph}?text=${encodeURIComponent(waGreeting(inv).replace('Bill ki PDF saath mein hai.', 'Bill ki PDF agle message mein bhej rahe hain.'))}`;
+    return true;
   }
   if (blob && window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, ph, text); return true; }
   if (blob && navigator.canShare) {
@@ -4298,6 +4305,13 @@ async function waSend(inv, fromTap) {
   }
   window.open(ph ? `https://wa.me/${ph}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   return true;
+}
+function waPdfTap(b64, name, ph) {
+  let b = document.getElementById('wa-pdf-tap');
+  if (!b) { b = document.createElement('button'); b.id = 'wa-pdf-tap'; b.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-[9999] px-5 py-3 rounded-full bg-green-600 text-white font-bold shadow-xl'; document.body.appendChild(b); }
+  b.textContent = '📎 Ab bill PDF bhejo';
+  b.onclick = () => { b.remove(); MWAndroid.shareWa(b64, name, ph, ''); };
+  setTimeout(() => b && b.remove(), 120000);
 }
 function waAskTap(inv) {
   let b = document.getElementById('wa-tap');
