@@ -5754,7 +5754,7 @@ function pbOv(id) {
   if (!o) { o = document.createElement('div'); o.id = id; o.className = 'no-print'; o.style.cssText = 'position:fixed;inset:0;z-index:55;background:#f1f5f9;display:none;flex-direction:column'; document.body.appendChild(o); }
   return o;
 }
-function pbShow(id, on) { pbOv(id).style.display = on ? 'flex' : 'none'; document.body.style.overflow = (on || ['pb-form', 'pb-item', 'pb-imei', 'pb-det'].some((k) => k !== id && document.getElementById(k) && document.getElementById(k).style.display === 'flex')) ? 'hidden' : ''; }
+function pbShow(id, on) { pbOv(id).style.display = on ? 'flex' : 'none'; document.body.style.overflow = (on || ['pb-form', 'pb-item', 'pb-imei', 'pb-det', 'pb-new'].some((k) => k !== id && document.getElementById(k) && document.getElementById(k).style.display === 'flex')) ? 'hidden' : ''; }
 const pbBar = (t, back) => `<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid #e2e8f0"><button type="button" data-back="${back}" style="background:none;font-size:22px;line-height:1;padding:2px 6px">←</button><div style="font-size:18px;font-weight:700;color:#0f172a;flex:1">${t}</div></div>`;
 const pbIn = 'width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;background:#fff';
 const pbLbl = (t) => `<div style="font-size:11px;color:#64748b;margin:0 0 3px 2px">${t}</div>`;
@@ -5847,10 +5847,10 @@ ${it.name && !prod ? `<div style="margin-top:8px">${pbLbl('Naya item: Category')
   const showI = () => {
     const s = nm.value.trim().toLowerCase();
     const L = state.products.filter((p) => !p.inactive && (!s || p.name.toLowerCase().includes(s))).slice(0, 25);
-    dd.innerHTML = `<div style="display:flex;justify-content:space-between;padding:8px 12px;font-size:12px;background:#f8fafc"><span style="color:#475569">Showing Saved Items</span>${s ? `<button type="button" data-new="1" style="background:none;color:#2563eb;font-weight:700">Add New Item</button>` : ''}</div>` + L.map((p) => { const st = pbStockOf(p); return `<button type="button" data-p="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:none;padding:9px 12px;border-top:1px solid #f1f5f9"><div style="font-size:14px;font-weight:600;color:#0f172a">${esc(p.name)}</div><div style="display:flex;gap:16px;font-size:11px;color:#64748b;margin-top:2px"><span>Purchase Price: ${fmtINR(pbLastCost(p.name))}</span><span>In Stock: <b style="color:${st <= 0 ? '#e11d48' : '#059669'}">${st}</b></span></div></button>`; }).join('');
+    dd.innerHTML = `<div style="display:flex;justify-content:space-between;padding:8px 12px;font-size:12px;background:#f8fafc"><span style="color:#475569">Showing Saved Items</span><button type="button" data-new="1" style="background:none;color:#2563eb;font-weight:700">Add New Item</button></div>` + (s && !L.length ? `<button type="button" data-new="1" style="display:block;width:100%;text-align:left;background:#eff6ff;padding:12px;border-top:1px solid #f1f5f9;font-size:14px;color:#1d4ed8;font-weight:600">"${esc(nm.value.trim())}" list mein nahi hai. ⊕ Naya item banao</button>` : '') + L.map((p) => { const st = pbStockOf(p); return `<button type="button" data-p="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:none;padding:9px 12px;border-top:1px solid #f1f5f9"><div style="font-size:14px;font-weight:600;color:#0f172a">${esc(p.name)}</div><div style="display:flex;gap:16px;font-size:11px;color:#64748b;margin-top:2px"><span>Purchase Price: ${fmtINR(pbLastCost(p.name))}</span><span>In Stock: <b style="color:${st <= 0 ? '#e11d48' : '#059669'}">${st}</b></span></div></button>`; }).join('');
     dd.style.display = 'block';
     dd.querySelectorAll('[data-p]').forEach((b) => b.onmousedown = (ev) => { ev.preventDefault(); const p = state.products.find((x) => x.id === b.dataset.p); it.name = p.name; it.hsn = p.hsn; if (!it.rate) it.rate = pbLastCost(p.name) || ''; pbRenderItem(); });
-    const nb = dd.querySelector('[data-new]'); if (nb) nb.onmousedown = (ev) => { ev.preventDefault(); it.name = nm.value.trim(); it.cat = it.cat || state.categories[0] || ''; pbRenderItem(); };
+    dd.querySelectorAll('[data-new]').forEach((nb) => nb.onmousedown = (ev) => { ev.preventDefault(); dd.style.display = 'none'; nm.blur(); pbNewItem(nm.value.trim()); });
   };
   nm.onfocus = showI; nm.oninput = () => { it.name = nm.value; showI(); }; nm.onblur = () => setTimeout(() => { if (!document.body.contains(nm)) return; if (dd.style.display !== 'none') { dd.style.display = 'none'; it.name = nm.value.trim(); pbRenderItem(); } }, 180);
   const re = () => { const p = $('pbi-dp').value, a = $('pbi-da').value; Object.assign(it, { qty: $('pbi-qty').value, unit: $('pbi-unit').value, rate: $('pbi-rate').value, incl: $('pbi-incl').value === '1', tax: Number($('pbi-tax').value) }); it.discPct = p; it.discAmt = a; };
@@ -5871,6 +5871,36 @@ ${it.name && !prod ? `<div style="margin-top:8px">${pbLbl('Naya item: Category')
     if (again) pbOpenItem(-1); else pbShow('pb-item', false);
   };
   $('pbi-sn').onclick = () => done(true); $('pbi-save').onclick = () => done(false);
+}
+function pbNewItem(name) {
+  const o = pbOv('pb-new'); o.style.zIndex = 56;
+  const cats = state.categories.length ? state.categories : ['Mobile'];
+  const g = brandGuess(name) || '';
+  const looksPhone = /\d+\s*\/\s*\d+|5g|4g|iphone|galaxy|redmi|vivo|oppo|realme|moto|infinix|tecno|itel|poco|nothing|oneplus|iqoo|lava|nokia|samsung/i.test(name);
+  const catDef = cats.find((c) => looksPhone ? /mobile|phone/i.test(c) : /access|other/i.test(c)) || cats[0];
+  o.innerHTML = pbBar('Add New Item', 'new') + `<div style="flex:1;overflow-y:auto;padding:12px 14px 20px">
+<div style="background:#fff;border-radius:12px;padding:12px;margin-bottom:10px">${pbLbl('Item Name *')}<input id="pbn-name" value="${esc(name)}" style="${pbIn}">
+<div style="display:flex;gap:10px;margin-top:10px"><div style="flex:1">${pbLbl('Category')}<select id="pbn-cat" style="${pbIn}">${cats.map((c) => `<option ${c === catDef ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div style="flex:1">${pbLbl('Brand')}<input id="pbn-brand" value="${esc(g)}" placeholder="Brand" style="${pbIn}"></div></div>
+<div style="margin-top:12px">${pbLbl('Stock kaise ginein')}<div style="display:flex;gap:8px"><label style="flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:13px"><input type="radio" name="pbn-t" value="imei" ${looksPhone ? 'checked' : ''} style="margin-right:6px">IMEI wala (phone)</label><label style="flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:13px"><input type="radio" name="pbn-t" value="pc" ${looksPhone ? '' : 'checked'} style="margin-right:6px">Piece (bina IMEI)</label></div></div></div>
+<div style="background:#fff;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-size:13px;font-weight:700;color:#334155;margin-bottom:8px">Pricing</div>
+<div style="display:flex;gap:10px"><div style="flex:1">${pbLbl('Sale Price')}<input id="pbn-sale" type="number" inputmode="decimal" placeholder="0.00" style="${pbIn}"></div><div style="flex:1">${pbLbl('Purchase Price')}<input id="pbn-pur" type="number" inputmode="decimal" placeholder="0.00" style="${pbIn}"></div></div>
+<div style="display:flex;gap:10px;margin-top:10px"><div style="flex:1">${pbLbl('GST %')}<select id="pbn-gst" style="${pbIn}">${[0, 5, 12, 18, 28].map((x) => `<option value="${x}" ${x === 18 ? 'selected' : ''}>${x ? 'GST@' + x + '%' : 'None'}</option>`).join('')}</select></div><div style="flex:1">${pbLbl('HSN')}<input id="pbn-hsn" value="${looksPhone ? '8517' : ''}" placeholder="HSN" style="${pbIn}"></div></div>
+<div style="margin-top:10px">${pbLbl('Unit')}<select id="pbn-unit" style="${pbIn}">${['Pcs', 'Nos', 'Box', 'Set'].map((u) => `<option>${u}</option>`).join('')}</select></div></div>
+</div><button type="button" id="pbn-save" style="padding:16px;background:#e11d48;color:#fff;font-weight:700">Save Item</button>`;
+  const $ = (id) => document.getElementById(id);
+  o.querySelector('[data-back]').onclick = () => pbShow('pb-new', false);
+  $('pbn-save').onclick = () => {
+    const nm = $('pbn-name').value.trim();
+    if (!nm) { showToast('Item Name daalo', 'error'); return; }
+    if (state.products.some((p) => p.name.toLowerCase() === nm.toLowerCase())) { showToast('Ye item pehle se hai, list se chuno', 'error'); return; }
+    const imei = o.querySelector('input[name=pbn-t]:checked').value === 'imei';
+    const p = { id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: nm, category: $('pbn-cat').value, brand: $('pbn-brand').value.trim(), hsn: $('pbn-hsn').value.trim(), price: Number($('pbn-sale').value) || 0, purchasePrice: Number($('pbn-pur').value) || 0, gst: Number($('pbn-gst').value) || 0, unit: $('pbn-unit').value.toLowerCase(), trackQty: !imei };
+    if (!imei) p.stockIn = [stkOpening(nm, 0)];
+    state.products.unshift(p); saveState();
+    const it = PB.it; it.name = nm; it.cat = p.category; it.hsn = p.hsn; it.unit = $('pbn-unit').value; if (p.purchasePrice) it.rate = String(p.purchasePrice);
+    pbShow('pb-new', false); pbRenderItem(); showToast('Naya item ban gaya: ' + nm);
+  };
+  pbShow('pb-new', true);
 }
 function pbOpenImei() { pbRenderImei(); pbShow('pb-imei', true); setTimeout(() => { const x = document.getElementById('pbm-in'); if (x) x.focus(); }, 60); }
 function pbRenderImei() {
@@ -5926,6 +5956,129 @@ function pbDetail(g) {
   const tp = ti && ti.nextElementSibling; if (tp) tp.textContent = 'Har IMEI ki purchase aur sale history. Nayi purchase Menu > Purchase Bills se daalo.';
   const tg = document.querySelector('#tab-imei .bg-emerald-600'); if (tg) tg.textContent = 'IMEI';
   if (ti) { const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'px-3.5 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold self-start'; nb.textContent = '+ Add Purchase'; nb.onclick = () => pbOpenForm(); const ex = document.getElementById('btn-export-stock-csv'); ex.parentElement.insertBefore(nb, ex); }
+})();
+
+// ---------------- ADD NEW ITEM (Vyapar style, Sale + Purchase, 2026-12-09) ----------------
+function niOpen(name, from, onSaved) {
+  let o = document.getElementById('ni-screen'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'ni-screen'; o.className = 'no-print';
+  o.style.cssText = 'position:fixed;inset:0;z-index:58;background:#f1f5f9;display:flex;flex-direction:column';
+  const cats = state.categories.length ? state.categories : ['Mobile'];
+  const phoneRx = /\d+\s*\/\s*\d+|\b[45]g\b|iphone|galaxy|redmi|vivo|oppo|realme|moto|infinix|tecno|itel|poco|nothing|oneplus|iqoo|lava|nokia|samsung|\bphone\b/i;
+  const looksPhone = phoneRx.test(name);
+  const catDef = cats.find((c) => looksPhone ? /mobile|phone|smartphone/i.test(c) : /access/i.test(c)) || '';
+  const In = 'width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:#fff;box-sizing:border-box';
+  const L = (t) => `<div style="font-size:12px;color:#64748b;margin:0 0 4px 2px">${t}</div>`;
+  const card = 'background:#fff;padding:14px;margin-bottom:8px';
+  const sel = (id, opts, v) => `<select id="${id}" style="${In}">${opts.map((x) => `<option value="${esc(x[0])}" ${String(x[0]) === String(v) ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
+  const wt = (id) => `<select id="${id}" style="border:none;background:#f1f5f9;border-radius:6px;padding:6px 8px;font-size:12px;color:#475569"><option value="without">Without Tax</option><option value="with">With Tax</option></select>`;
+  o.innerHTML = `<div style="display:flex;align-items:center;gap:14px;padding:12px 16px;background:#fff;border-bottom:1px solid #e2e8f0"><button type="button" id="ni-back" style="font-size:24px;background:none">←</button><b style="font-size:18px;color:#0f172a">Add Item</b></div>
+<div style="flex:1;overflow-y:auto">
+<div style="${card}">
+<div style="position:relative">${L('Item Name *')}<input id="ni-name" value="${esc(name || '')}" style="${In};padding-right:110px"><button type="button" id="ni-unit-b" style="position:absolute;right:6px;bottom:6px;padding:6px 12px;border-radius:16px;background:#dbeafe;color:#1d4ed8;font-size:12px;font-weight:700">Unit: <span id="ni-unit-v">Pcs</span></button></div>
+<div style="margin-top:12px;position:relative">${L('Item Code / Barcode')}<input id="ni-code" placeholder="Item Code / Barcode" style="${In};padding-right:110px"><button type="button" id="ni-code-a" style="position:absolute;right:6px;bottom:6px;padding:6px 12px;border-radius:16px;background:#dbeafe;color:#1d4ed8;font-size:12px;font-weight:700">Assign Code</button></div>
+<div style="text-align:right;margin-top:6px"><button type="button" id="ni-scan" style="background:none;color:#1d4ed8;font-size:12px">▣ Scan code</button></div>
+<div style="margin-top:6px">${L('Item Category')}<button type="button" id="ni-cat" style="${In};text-align:left;display:flex;justify-content:space-between"><span id="ni-cat-v" style="color:${catDef ? '#0f172a' : '#94a3b8'}">${esc(catDef || 'Item Category')}</span><span style="color:#94a3b8">▾</span></button></div>
+<div style="margin-top:12px">${L('Brand (Sub Category)')}<button type="button" id="ni-brand" style="${In};text-align:left;display:flex;justify-content:space-between"><span id="ni-brand-v"></span><span style="color:#94a3b8">▾</span></button></div>
+<div style="margin-top:12px">${L('Description')}<textarea id="ni-desc" rows="2" style="${In}"></textarea></div>
+<div style="margin-top:12px">${L('HSN/SAC Code')}<input id="ni-hsn" value="${looksPhone ? '8517' : ''}" placeholder="HSN/SAC Code" style="${In}"></div>
+<label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:#334155"><input id="ni-imei" type="checkbox" ${looksPhone ? 'checked' : ''} style="width:20px;height:20px"> IMEI No. <span style="font-size:11px;color:#94a3b8">(phone: har piece ka IMEI)</span></label>
+</div>
+<div style="display:flex;background:#fff;border-bottom:1px solid #e2e8f0"><button type="button" data-tab="pr" class="ni-tab" style="flex:1;padding:12px;font-size:14px;background:none">Pricing</button><button type="button" data-tab="st" class="ni-tab" style="flex:1;padding:12px;font-size:14px;background:none">Stock</button></div>
+<div id="ni-pr" style="${card}">
+<div style="font-weight:700;color:#334155;margin-bottom:8px">Sale Price</div>
+<div style="display:flex;gap:6px;align-items:center;border:1px solid #cbd5e1;border-radius:8px;padding:2px 6px 2px 0;background:#fff"><input id="ni-sale" type="number" inputmode="decimal" placeholder="Sale Price" style="flex:1;border:none;padding:10px 12px;font-size:15px;outline:none;min-width:0">${wt('ni-sale-t')}</div>
+<div style="font-weight:700;color:#334155;margin:14px 0 8px">Purchase Price</div>
+<div style="display:flex;gap:6px;align-items:center;border:1px solid #cbd5e1;border-radius:8px;padding:2px 6px 2px 0;background:#fff"><input id="ni-pur" type="number" inputmode="decimal" placeholder="Purchase Price" style="flex:1;border:none;padding:10px 12px;font-size:15px;outline:none;min-width:0">${wt('ni-pur-t')}</div>
+<div style="font-weight:700;color:#334155;margin:14px 0 8px">Taxes</div>
+${L('Tax Rate')}${sel('ni-gst', [[0, 'None'], [0.25, 'GST@0.25%'], [3, 'GST@3%'], [5, 'GST@5%'], [12, 'GST@12%'], [18, 'GST@18%'], [28, 'GST@28%']], 18)}
+</div>
+<div id="ni-st" style="${card};display:none">
+<div id="ni-st-imei" style="font-size:13px;color:#475569;background:#eff6ff;border-radius:8px;padding:10px">IMEI wala item: stock IMEI se banta hai. Purchase mein "Select IMEI No." se IMEI daalo.</div>
+<div id="ni-st-pc">${L('Opening Quantity (abhi kitne piece hain)')}<input id="ni-open" type="number" inputmode="numeric" min="0" placeholder="0" style="${In}">
+<div style="margin-top:10px">${L('Low Stock Alert (kam hone pe batao)')}<input id="ni-low" type="number" inputmode="numeric" min="0" placeholder="0" style="${In}"></div></div>
+</div>
+</div>
+<div style="display:flex;border-top:1px solid #e2e8f0;background:#fff"><button type="button" id="ni-cancel" style="flex:1;padding:16px;font-weight:600;color:#334155;background:#fff">Cancel</button><button type="button" id="ni-save" style="flex:1;padding:16px;font-weight:700;color:#fff;background:#e11d48">Save</button></div>`;
+  document.body.appendChild(o);
+  const $ = (id) => document.getElementById(id);
+  let cat = catDef, brand = (typeof brandGuess === 'function' ? brandGuess(name) : '') || '', unit = 'Pcs';
+  const showB = () => { $('ni-brand-v').textContent = brand || 'Brand chuno'; $('ni-brand-v').style.color = brand ? '#0f172a' : '#94a3b8'; };
+  showB();
+  const tab = (t) => { o.querySelectorAll('.ni-tab').forEach((b) => { const on = b.dataset.tab === t; b.style.color = on ? '#e11d48' : '#64748b'; b.style.borderBottom = on ? '3px solid #e11d48' : '3px solid transparent'; b.style.fontWeight = on ? '700' : '500'; }); $('ni-pr').style.display = t === 'pr' ? '' : 'none'; $('ni-st').style.display = t === 'st' ? '' : 'none'; };
+  const imeiUI = () => { const on = $('ni-imei').checked; $('ni-st-imei').style.display = on ? '' : 'none'; $('ni-st-pc').style.display = on ? 'none' : ''; };
+  tab('pr'); imeiUI();
+  o.querySelectorAll('.ni-tab').forEach((b) => b.onclick = () => tab(b.dataset.tab));
+  $('ni-imei').onchange = imeiUI;
+  $('ni-name').addEventListener('input', () => { const v = $('ni-name').value; if (!brand && typeof brandGuess === 'function') { const g = brandGuess(v); if (g) { brand = g; showB(); } } });
+  $('ni-cat').onclick = () => pkOpen({ title: 'Select Category', noun: 'Category', value: cat, list: () => state.categories.slice(), add: (v) => { state.categories.push(v); saveState(); }, onPick: (v) => { if (v) { cat = v; $('ni-cat-v').textContent = v; $('ni-cat-v').style.color = '#0f172a'; } } });
+  $('ni-brand').onclick = () => pkOpen({ title: 'Select Sub Category (Brand)', noun: 'Brand', value: brand, allowNone: true, list: pkBrands, add: (v) => { if (!Array.isArray(state.brands)) state.brands = []; state.brands.push(v); saveState(); }, onPick: (v) => { brand = v; showB(); } });
+  const units = () => { const b = ['Pcs', 'Nos', 'Box', 'Set', 'Pair', 'Packet', 'Mtr']; (Array.isArray(state.units) ? state.units : []).forEach((u) => { if (!b.includes(u)) b.push(u); }); return b; };
+  $('ni-unit-b').onclick = () => pkOpen({ title: 'Select Unit', noun: 'Unit', value: unit, list: units, add: (v) => { if (!Array.isArray(state.units)) state.units = []; state.units.push(v); saveState(); }, onPick: (v) => { if (v) { unit = v; $('ni-unit-v').textContent = v; } } });
+  $('ni-code-a').onclick = () => { let c; do { c = String(Math.floor(10000000 + Math.random() * 89999999)); } while (state.products.some((p) => p.code === c)); $('ni-code').value = c; };
+  $('ni-scan').onclick = () => { try { openCameraScanner('Barcode scan karo', false, (code) => { $('ni-code').value = String(code || '').trim(); }); } catch (e) { showToast('Camera nahi khula', 'error'); } };
+  const close = () => o.remove();
+  $('ni-back').onclick = close; $('ni-cancel').onclick = close;
+  $('ni-save').onclick = () => {
+    const nm = $('ni-name').value.trim();
+    if (!nm) { showToast('Item Name daalo', 'error'); return; }
+    const ex = state.products.find((p) => p.name.toLowerCase() === nm.toLowerCase());
+    if (ex) { showToast('Ye item pehle se hai, list se chuno', 'error'); return; }
+    const code = $('ni-code').value.trim();
+    if (code && state.products.some((p) => p.code === code)) { showToast('Ye Item Code pehle se kisi item pe hai', 'error'); return; }
+    const g = Number($('ni-gst').value) || 0;
+    const ex1 = (v, t) => { const n = Number(v) || 0; return t === 'with' && g ? +(n / (1 + g / 100)).toFixed(2) : n; };
+    const imei = $('ni-imei').checked;
+    const p = { id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: nm, category: cat || cats[0], brand, hsn: $('ni-hsn').value.trim(), code, desc: $('ni-desc').value.trim(), unit: unit.toLowerCase(), gst: g,
+      price: Number($('ni-sale').value) || 0, saleWithTax: $('ni-sale-t').value === 'with', purchasePrice: ex1($('ni-pur').value, $('ni-pur-t').value), trackQty: !imei };
+    if (!imei) { const q = Math.max(0, Math.round(Number($('ni-open').value) || 0)); p.stockIn = [stkOpening(nm, q)]; const lw = Number($('ni-low').value) || 0; if (lw) p.lowStock = lw; }
+    if (brand && Array.isArray(state.brands) && !state.brands.includes(brand)) state.brands.push(brand);
+    state.products.unshift(p); saveState();
+    try { if (typeof renderProducts === 'function') renderProducts(); } catch (e) {}
+    close(); showToast('Item save ho gaya: ' + nm);
+    if (onSaved) onSaved(p);
+  };
+  setTimeout(() => { const n = $('ni-name'); if (!name) n.focus(); }, 50);
+}
+// Purchase: Add New Item -> full Add Item screen
+pbNewItem = function (name) {
+  niOpen(name, 'purchase', (p) => {
+    const it = PB.it; it.name = p.name; it.cat = p.category; it.hsn = p.hsn; it.unit = p.unit === 'pcs' ? 'Pcs' : p.unit; if (p.purchasePrice) it.rate = String(p.purchasePrice);
+    if (p.gst != null) it.gst = p.gst;
+    pbRenderItem();
+  });
+};
+// Sale: Add New Item in the item search list
+(function niSaleInit() {
+  const orig = aisSearch;
+  aisSearch = function () {
+    const r = orig.apply(this, arguments);
+    const box = aisEl('ais-res'), inp = aisEl('ais-name'); if (!box || !inp) return r;
+    const q = inp.value.trim();
+    const none = box.classList.contains('hidden') || !box.querySelector('.ais-opt');
+    if (none && !q) return r;
+    const head = `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f8fafc;font-size:12px"><span style="color:#475569">Showing Saved Items</span><button type="button" class="ni-add" style="background:none;color:#2563eb;font-weight:700;font-size:13px">Add New Item</button></div>`;
+    if (none) {
+      box.innerHTML = head + `<button type="button" class="ni-add" style="display:block;width:100%;text-align:left;background:#eff6ff;padding:12px;border-top:1px solid #f1f5f9;font-size:14px;color:#1d4ed8;font-weight:600">"${esc(q)}" list mein nahi hai. ⊕ Naya item banao</button>`;
+      box.classList.remove('hidden');
+    } else {
+      const h = box.firstElementChild; if (h && !h.classList.contains('ais-opt')) h.outerHTML = head; else box.insertAdjacentHTML('afterbegin', head);
+    }
+    box.querySelectorAll('.ni-add').forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
+    box.querySelectorAll('.ni-add').forEach((b) => b.addEventListener('click', () => {
+      box.classList.add('hidden');
+      niOpen(inp.value.trim(), 'sale', (p) => {
+        aisEl('ais-name').value = p.name; aisEl('ais-hsn').value = p.hsn || ''; aisEl('ais-unit').value = p.unit || 'pcs';
+        aisEl('ais-gst').value = String(p.gst ?? 18);
+        aisEl('ais-wt').value = p.saleWithTax ? 'with' : 'without';
+        if (p.price) aisEl('ais-rate').value = p.price;
+        AIS.imeis = []; aisImeiUI(); aisCalc();
+        if (!aisEl('ais-imei-btn').classList.contains('hidden')) showToast('Phone item: IMEI stock mein aane ke baad hi bikega', 'error');
+        aisEl('ais-qty').focus();
+      });
+    }));
+    return r;
+  };
 })();
 
 })();
