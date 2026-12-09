@@ -6480,7 +6480,7 @@ function stfUnsynced(inv) { return !inv.syncErr && (!!syncMeta.pending['invoices
 function stfFilterPending() {
   Object.keys(syncMeta.pending).forEach((k) => {
     const c = syncMeta.pending[k]; const d = c.data || {};
-    const keep = !c.deleted && ((c.coll === 'invoices' && !d.syncErr) || (c.coll === 'imeiStock' && d.status === 'Sold' && d.invoiceId) || c.coll === 'customers');
+    const keep = !c.deleted && ((c.coll === 'invoices' && !d.syncErr) || (c.coll === 'imeiStock' && d.status === 'Sold' && d.invoiceId) || c.coll === 'customers' || (c.coll === 'products' && d.staffNew === true && d.createdById === (stfInfo() || {}).id)); // v4: naya item (staff) bhi jaye
     if (!keep) delete syncMeta.pending[k];
   });
   syncPersist();
@@ -6514,6 +6514,8 @@ function stfAfterSync(data) {
     const inv = state.invoices.find((x) => x.id === rj.id); if (!inv) return;
     inv.syncErr = rj.error || 'Server ne mana kiya';
     syncMeta.base['invoices|' + inv.id] = JSON.stringify(inv); delete syncMeta.pending['invoices|' + inv.id];
+    state.imeiStock.filter((x) => x.noPur && x.invoiceId === inv.id).forEach((x) => { delete syncMeta.pending['imeiStock|' + x.id]; });
+    state.imeiStock = state.imeiStock.filter((x) => !(x.noPur && x.invoiceId === inv.id));
     state.imeiStock.forEach((x) => { if (x.invoiceId === inv.id) { Object.assign(x, { status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '' }); syncMeta.base['imeiStock|' + x.id] = JSON.stringify(x); delete syncMeta.pending['imeiStock|' + x.id]; } });
     showToast(`Bill ${inv.number} save nahi hua: ${inv.syncErr}`, 'error'); ch = true;
   });
@@ -6662,9 +6664,12 @@ body.mw-staff #vsb{bottom:calc(58px + env(safe-area-inset-bottom))}body.mw-staff
     const r = oas.apply(this, arguments);
     const box = aisEl('ais-res');
     if (box) { box.querySelectorAll('.ais-opt span').forEach((sp) => { if (/^\s*Purchase:/.test(sp.textContent)) sp.remove(); }); box.querySelectorAll('.ni-add').forEach((b) => { const row = b.parentElement; if (row && row !== box && !row.classList.contains('ais-opt') && row.children.length <= 2) row.remove(); else b.remove(); }); if (!box.querySelector('.ais-opt')) box.classList.add('hidden'); }
+    try { stfNiButtons(box); } catch (e) { console.error(e); }
     return r;
   };
-  niOpen = function () { showToast('Naya item sirf owner bana sakta hai', 'error'); };
+  niOpen = function (name) { stfNewItem(name || ''); }; // v4: staff ka apna "Naya Item" form (purchase price kabhi nahi)
+  const opi = aisPickImei; aisPickImei = function () { const r = opi.apply(this, arguments); try { stfImeiAddHook(); } catch (e) { console.error(e); } return r; };
+  const oac = aisCommit; aisCommit = function () { const r = oac.apply(this, arguments); if (r) draft.items.forEach((it) => { const m = String(it.imei || '').trim(); if (m && STF_FORCE.has(m)) it.noStock = true; }); return r; };
   // next bill no.: server ka sabse bada no. bhi dekho (staff phone pe baaki bill nahi hote)
   const oinf = invNumberFor;
   invNumberFor = function (date, exceptId) {
@@ -6699,8 +6704,14 @@ body.mw-staff #vsb{bottom:calc(58px + env(safe-area-inset-bottom))}body.mw-staff
     if (!R.allowUdhaar && /credit|udhaar/i.test(String(draft.payMode || ''))) return stop('Aapko Udhaar bill ki permission nahi');
     const t = calcInvoiceTotals(draft);
     if (t.totalDiscount > R.maxDisc + 0.5) return stop(`Discount ${fmtINR(t.totalDiscount)} hai, aap max ${fmtINR(R.maxDisc)} de sakte ho. Owner se baat karo.`);
-    const bad = draft.items.map((it) => String(it.imei || '').trim()).filter(Boolean).filter((im) => !state.imeiStock.some((x) => x.imei === im && x.status === 'In Stock'));
-    if (bad.length) return stop(`IMEI ${bad[0]} stock mein nahi. Owner ko bolo.`);
+    const ims = draft.items.map((it) => String(it.imei || '').trim()).filter(Boolean);
+    const dup = ims.filter((x, i) => ims.indexOf(x) !== i)[0];
+    if (dup) return stop(`IMEI ${dup} bill mein do baar hai`);
+    const sold = ims.filter((im) => stfSoldHere(im))[0];
+    if (sold) return stop(`IMEI ${sold} pehle hi bik chuka hai`);
+    // v4: stock se bahar wala IMEI sirf tab jab staff ne "Haan, bill banao" dabaya ho
+    const bad = draft.items.filter((it) => { const im = String(it.imei || '').trim(); return im && !state.imeiStock.some((x) => x.imei === im && x.status === 'In Stock') && !(it.noStock || STF_FORCE.has(im)); }).map((it) => String(it.imei).trim());
+    if (bad.length) return stop(`IMEI ${bad[0]} stock mein nahi. Item dobara kholke IMEI daalo.`);
     draft.staffId = info.id; draft.staffName = info.name;
   }, true);
   const ocd = createEmptyDraft;
@@ -6729,6 +6740,227 @@ body.mw-staff #vsb{bottom:calc(58px + env(safe-area-inset-bottom))}body.mw-staff
   stfApplyRules();
   switchTab('billing');
   if (!stfCreds()) stfShowLogin('');
+})();
+
+// ---------------- STAFF: NAYA ITEM + STOCK SE BAHAR IMEI; OWNER: PURCHASE ENTRY BAAKI (2026-12-09, v4) ----------------
+var STF_FORCE = new Set(); // staff ne "Haan, bill banao" dabaya: ye IMEI stock mein nahi phir bhi bill mein
+function stfSoldHere(im) { // staff phone pe jo pata hai: apne bill (sirf In Stock IMEI hi phone pe aate hain)
+  return state.invoices.some((inv) => !inv.syncErr && (inv.items || []).some((it) => String(it.imei || '').trim() === im));
+}
+function stfLooksPhone(n) { return /\d+\s*\/\s*\d+|5g|4g|iphone|galaxy|redmi|vivo|oppo|realme|moto|infinix|tecno|itel|poco|nothing|oneplus|iqoo|lava|nokia|samsung/i.test(n || ''); }
+async function stfImeiServer(im) { // server se: bik chuka hai? (net na ho to null)
+  const c = stfCreds(); if (!c) return null;
+  try {
+    const r = await Promise.race([stfApi(Object.assign({ action: 'staffimei', imei: im }, c)), new Promise((res) => setTimeout(() => res(null), 5000))]);
+    return r && r.ok && r.st ? r : null;
+  } catch (e) { return null; }
+}
+function stfNiButtons(box) {
+  const inp = aisEl('ais-name'); if (!box || !inp) return;
+  const q = inp.value.trim(); if (!q) return;
+  box.querySelectorAll('.stf-ni').forEach((b) => b.remove());
+  if (box.querySelector('.ais-opt')) {
+    box.insertAdjacentHTML('afterbegin', `<button type="button" class="stf-ni" style="display:block;width:100%;text-align:right;background:#f8fafc;padding:8px 12px;font-size:13px;color:#4f46e5;font-weight:700">⊕ Naya item banao</button>`);
+  } else {
+    box.innerHTML = `<button type="button" class="stf-ni" style="display:block;width:100%;text-align:left;background:#eef2ff;padding:12px;font-size:14px;color:#4338ca;font-weight:600">"${esc(q)}" list mein nahi hai. ⊕ Naya item banao</button>`;
+  }
+  box.classList.remove('hidden');
+  box.querySelectorAll('.stf-ni').forEach((b) => { b.addEventListener('mousedown', (e) => e.preventDefault()); b.addEventListener('click', () => { box.classList.add('hidden'); stfNewItem(inp.value.trim()); }); });
+}
+function stfConfirmNoStock(im, onYes) {
+  let o = document.getElementById('stf-nsw'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'stf-nsw'; o.className = 'no-print';
+  o.style.cssText = 'position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:360px;width:100%;padding:18px;box-shadow:0 20px 40px rgba(0,0,0,.25)">
+<div style="font-size:16px;font-weight:800;color:#b45309">⚠ Ye IMEI stock mein nahi hai.</div>
+<div style="font-family:monospace;font-size:15px;margin:8px 0;color:#0f172a">${esc(im)}</div>
+<div style="font-size:14px;color:#334155;line-height:1.45">Phir bhi bill banao? Owner ke app mein <b>'Purchase entry baaki'</b> aayega.</div>
+<div style="display:flex;gap:10px;margin-top:16px"><button type="button" data-back="1" id="stf-nsw-no" style="flex:1;padding:12px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:700;color:#334155">Nahi</button><button type="button" id="stf-nsw-yes" style="flex:1.4;padding:12px;border-radius:12px;background:#d97706;color:#fff;font-weight:800">Haan, bill banao</button></div></div>`;
+  document.body.appendChild(o);
+  document.getElementById('stf-nsw-no').onclick = () => o.remove();
+  document.getElementById('stf-nsw-yes').onclick = () => { o.remove(); onYes(); };
+}
+function stfImeiAddHook() { // Select IMEI pane: stock se bahar IMEI pe warning
+  const add = aisEl('ais-imei-add'), inp = aisEl('ais-imei-in'), pane = aisEl('ais-imei-pane'); if (!add || !inp) return;
+  const orig = add.onclick;
+  add.onclick = async () => {
+    const v = inp.value.trim().replace(/\s+/g, ''); if (!v) return;
+    if (pane.querySelector(`input[value="${CSS.escape(v)}"]`) || state.imeiStock.some((x) => x.imei === v)) { inp.value = v; return orig(); }
+    if (draft.items.some((it, i) => i !== AIS.idx && String(it.imei || '').trim() === v)) { showToast('Ye IMEI bill mein pehle se hai', 'error'); return; }
+    if (stfSoldHere(v)) { showToast('Ye IMEI pehle hi bik chuka hai. Bill nahi banega.', 'error'); return; }
+    if (!/^\d{14,17}$/.test(v)) { showToast('IMEI 15 digit ka daalo', 'error'); return; }
+    add.disabled = true;
+    const sr = await stfImeiServer(v);
+    add.disabled = false;
+    if (sr && sr.st === 'sold') { showToast('Ye IMEI pehle hi bik chuka hai. Bill nahi banega.', 'error'); return; }
+    if (sr && sr.st === 'instock') { showToast('Ye IMEI stock mein hai' + (sr.productName ? ' (' + sr.productName + ')' : '') + '. Sync ho raha hai, dobara try karo.', 'info'); syncNow(); return; }
+    stfConfirmNoStock(v, () => {
+      STF_FORCE.add(v);
+      const l = document.createElement('label'); l.className = 'flex items-center gap-3 px-2 py-2 rounded-lg border border-amber-300 bg-amber-50';
+      l.innerHTML = `<input type="checkbox" value="${esc(v)}" class="w-5 h-5" checked/><span class="font-mono text-sm">${esc(v)}</span><span class="text-[10px] font-bold text-amber-700 ml-auto">Stock mein nahi</span>`;
+      const list = aisEl('ais-imei-list'); const empty = list.querySelector('p'); if (empty) empty.remove(); list.prepend(l);
+      const cnt = () => { aisEl('ais-imei-cnt').textContent = pane.querySelectorAll('input[type=checkbox]:checked').length + ' selected'; };
+      l.querySelector('input').addEventListener('change', cnt); cnt(); inp.value = '';
+    });
+  };
+}
+function stfNewItem(name) {
+  let o = document.getElementById('stf-ni'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'stf-ni'; o.className = 'no-print';
+  o.style.cssText = 'position:fixed;inset:0;z-index:65;background:#f1f5f9;display:flex;flex-direction:column';
+  const cats = (state.categories && state.categories.length ? state.categories : ['Smartphone', 'Accessories']);
+  const ph = stfLooksPhone(name);
+  const catDef = cats.find((c) => ph ? /mobile|phone/i.test(c) && !/keypad/i.test(c) : /access|other/i.test(c)) || cats[0];
+  const IN = 'width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;background:#fff';
+  const L = (t) => `<div style="font-size:12px;color:#64748b;margin:0 0 4px 2px">${t}</div>`;
+  o.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid #e2e8f0"><button type="button" data-back="1" id="sni-back" style="background:none;font-size:22px;line-height:1;padding:2px 6px">←</button><div style="font-size:18px;font-weight:700;color:#0f172a;flex:1">Naya Item</div></div>
+<div style="flex:1;overflow-y:auto;padding:12px 14px 20px">
+<div style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;margin-bottom:10px">Item list mein nahi tha, isliye naya bana rahe ho. Purchase price owner baad mein daalega.</div>
+<div style="background:#fff;border-radius:12px;padding:12px;margin-bottom:10px">
+${L('Item Name *')}<input id="sni-name" value="${esc(name)}" placeholder="Model / item ka naam" style="${IN}">
+<div style="display:flex;gap:10px;margin-top:10px"><div style="flex:1">${L('Category')}<select id="sni-cat" style="${IN}">${cats.map((c) => `<option ${c === catDef ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div style="flex:1">${L('GST')}<select id="sni-gst" style="${IN}">${[0, 5, 12, 18, 28].map((x) => `<option value="${x}" ${x === 18 ? 'selected' : ''}>${x ? 'GST@' + x + '%' : 'None'}</option>`).join('')}</select></div></div>
+<div style="margin-top:10px">${L('Sale Price *')}<input id="sni-price" type="number" inputmode="decimal" placeholder="0.00" style="${IN}"></div></div>
+<div style="background:#fff;border-radius:12px;padding:12px">
+${L('IMEI tracked?')}<div style="display:flex;gap:8px"><label style="flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:14px"><input type="radio" name="sni-t" value="1" ${ph ? 'checked' : ''} style="margin-right:6px">Haan (phone)</label><label style="flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:14px"><input type="radio" name="sni-t" value="0" ${ph ? '' : 'checked'} style="margin-right:6px">Nahi</label></div>
+<div id="sni-imei-w" style="margin-top:10px">${L('IMEI No. *')}<div style="display:flex;gap:8px"><input id="sni-imei" inputmode="numeric" placeholder="15 digit IMEI" style="${IN};font-family:monospace;flex:1"><button type="button" id="sni-scan" style="width:48px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px;font-size:18px">📷</button></div></div>
+<div id="sni-err" style="font-size:13px;color:#e11d48;min-height:18px;margin-top:8px"></div></div>
+</div><button type="button" id="sni-save" style="padding:16px;background:#e11d48;color:#fff;font-weight:800;font-size:16px">Save &amp; Bill mein daalo</button>`;
+  document.body.appendChild(o);
+  const $ = (id) => document.getElementById(id);
+  const tr = () => o.querySelector('input[name=sni-t]:checked').value === '1';
+  const sync = () => { $('sni-imei-w').style.display = tr() ? '' : 'none'; };
+  o.querySelectorAll('input[name=sni-t]').forEach((r) => r.onchange = sync); sync();
+  $('sni-back').onclick = () => o.remove();
+  $('sni-scan').onclick = () => { try { openCameraScanner('IMEI scan karo', false, (code) => { $('sni-imei').value = String(code || '').replace(/\D/g, '').slice(0, 17); }); } catch (e) { showToast('Camera nahi khula', 'error'); } };
+  const err = (m) => { $('sni-err').textContent = m; return false; };
+  $('sni-save').onclick = async () => {
+    const nm = $('sni-name').value.trim().replace(/\s+/g, ' '), price = Number($('sni-price').value), gst = Number($('sni-gst').value) || 0, imeiOn = tr();
+    const im = imeiOn ? $('sni-imei').value.trim().replace(/\s+/g, '') : '';
+    if (!nm) return err('Item Name daalo');
+    if (state.products.some((p) => stkKey(p.name) === stkKey(nm))) return err('Ye item pehle se list mein hai, wahi chuno');
+    if (!(price > 0)) return err('Sale Price daalo');
+    if (imeiOn) {
+      if (!/^\d{14,17}$/.test(im)) return err('IMEI No. 15 digit ka daalo');
+      const ins = state.imeiStock.find((x) => x.imei === im);
+      if (ins) return err(`Ye IMEI "${ins.productName}" ke stock mein hai, list se wo model chuno`);
+      if (draft.items.some((it) => String(it.imei || '').trim() === im) || stfSoldHere(im)) return err('Ye IMEI pehle hi bill mein / bik chuka hai');
+      $('sni-save').disabled = true; $('sni-save').textContent = 'Check ho raha hai...';
+      const sr = await stfImeiServer(im);
+      $('sni-save').disabled = false; $('sni-save').innerHTML = 'Save &amp; Bill mein daalo';
+      if (sr && sr.st === 'sold') return err('Ye IMEI pehle hi bik chuka hai. Bill nahi banega.');
+      if (sr && sr.st === 'instock') return err(`Ye IMEI stock mein hai${sr.productName ? ' (' + sr.productName + ')' : ''}. List se wo model chuno.`);
+    }
+    const info = stfInfo() || {};
+    const p = { id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: nm, category: $('sni-cat').value, brand: (typeof brandGuess === 'function' && brandGuess(nm)) || '', hsn: imeiOn ? '8517' : '', price, gst, unit: 'pcs', trackQty: !imeiOn, staffNew: true, needPur: true, createdBy: info.name || '', createdById: info.id || '', createdAt: todayStr() };
+    state.products.unshift(p); saveState();
+    if (im) STF_FORCE.add(im);
+    o.remove();
+    if (!aisEl('ais-sheet')) aisOpen(-1);
+    aisEl('ais-name').value = nm; aisEl('ais-hsn').value = p.hsn; aisEl('ais-unit').value = 'pcs'; aisEl('ais-gst').value = String(gst);
+    aisEl('ais-wt').value = draft.taxInclusive ? 'with' : 'without'; aisEl('ais-rate').value = price; aisEl('ais-qty').value = 1;
+    AIS.rEx = null; AIS.imeis = im ? [im] : []; aisEl('ais-res').classList.add('hidden'); aisImeiUI(); aisCalc();
+    if (aisCommit()) aisClose();
+    showToast(`Naya item "${nm}" bana, bill mein joda`);
+  };
+  setTimeout(() => { const f = name ? $('sni-price') : $('sni-name'); if (f) f.focus(); }, 60);
+}
+
+// ---- OWNER: "Purchase entry baaki" list (staff/owner ne bina stock ke becha + staff ke naye item)
+function peRows() {
+  const P = (n) => state.products.find((p) => stkKey(p.name) === stkKey(n));
+  const rows = (state.imeiStock || []).filter((x) => x.noPur && x.status === 'Sold').map((x) => { const p = P(x.productName); return { x, p, name: x.productName, imei: x.imei, by: x.staffName || '', date: x.saleDate || '', inv: x.invoiceNumber || '', sale: Number(x.salePrice) || 0, isNew: !!(p && p.needPur && p.staffNew) }; });
+  (state.products || []).filter((p) => p.needPur && !rows.some((r) => stkKey(r.name) === stkKey(p.name))).forEach((p) => rows.push({ x: null, p, name: p.name, imei: '', by: p.createdBy || '', date: p.createdAt || '', inv: '', sale: Number(p.price) || 0, isNew: true }));
+  return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+function peTagNew(by) { return `<span style="font-size:10px;font-weight:700;background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 7px;white-space:nowrap">Naya item${by ? ' · ' + esc(by) : ''}</span>`; }
+function peTagNoStock() { return '<span style="font-size:10px;font-weight:700;background:#ffe4e6;color:#be123c;border-radius:6px;padding:2px 7px;white-space:nowrap">Stock mein nahi tha</span>'; }
+function peBanner(id) {
+  const n = peRows().length; if (!n) return '';
+  return `<button type="button" id="${id}" class="pe-open" style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#fffbeb;border:1px solid #fcd34d;border-radius:14px;padding:10px 12px"><span style="min-width:30px;height:30px;border-radius:999px;background:#d97706;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px">${n}</span><span style="flex:1;min-width:0"><b style="color:#92400e;font-size:14px">Purchase entry baaki</b><span style="display:block;font-size:11px;color:#a16207">Bina stock ke bike phone / naye item. Profit purchase daalne ke baad judega.</span></span><span style="color:#b45309;font-size:18px">›</span></button>`;
+}
+function peOpenPurchase(r) {
+  peClose();
+  pbOpenForm();
+  pbOpenItem(-1, r.imei ? [r.imei] : null);
+  const it = PB.it, p = r.p, x = r.x || {};
+  it.name = r.name; it.hsn = (p && p.hsn) || x.hsn || (r.imei ? '8517' : ''); it.cat = (p && p.category) || x.category || '';
+  it.unit = 'Pcs'; it.qty = '1'; it.rate = ''; // tax / with-without: owner ki normal purchase jaisa (default)
+  pbRenderItem();
+  setTimeout(() => { const f = document.getElementById('pbi-rate'); if (f) f.focus(); }, 80);
+  showToast('Purchase rate daalo, phir Party Name daalke Save', 'info');
+}
+function peClose() { const o = document.getElementById('pe-list'); if (o) o.style.display = 'none'; document.body.style.overflow = ''; }
+function peOpen() {
+  let o = document.getElementById('pe-list');
+  if (!o) { o = document.createElement('div'); o.id = 'pe-list'; o.className = 'no-print'; o.style.cssText = 'position:fixed;inset:0;z-index:54;background:#f1f5f9;display:none;flex-direction:column'; document.body.appendChild(o); }
+  const R = peRows();
+  o.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid #e2e8f0"><button type="button" data-back="1" id="pe-back" style="background:none;font-size:22px;line-height:1;padding:2px 6px">←</button><div style="font-size:18px;font-weight:700;color:#0f172a;flex:1">Purchase entry baaki</div><span style="min-width:26px;height:26px;border-radius:999px;background:#d97706;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;padding:0 6px">${R.length}</span></div>
+<div style="flex:1;overflow-y:auto;padding:12px 14px 20px">
+<div style="font-size:12px;color:#64748b;margin:0 2px 10px">Ye bik gaye par purchase entry nahi hui. "Purchase mein daalo" dabao, sirf rate aur party daalo. Uske baad profit judega.</div>
+${R.length ? R.map((r, i) => `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="font-weight:700;color:#0f172a;font-size:15px;min-width:0">${esc(r.name)}</div>${r.isNew ? peTagNew(r.by) : peTagNoStock()}</div>
+${r.imei ? `<div style="font-family:monospace;font-size:13px;color:#334155;margin-top:4px">IMEI: ${esc(r.imei)}</div>` : '<div style="font-size:12px;color:#64748b;margin-top:4px">IMEI nahi · Qty 1</div>'}
+<div style="font-size:12px;color:#64748b;margin-top:3px">${r.inv ? 'Bill ' + esc(r.inv) + ' · ' : ''}${r.date ? esc(r.date.split('-').reverse().join('/')) + ' · ' : ''}${r.inv ? 'Sale ' : 'Rate '}${fmtINR(r.sale)}${r.by ? ' · ' + esc(r.by) : ''}</div>
+<div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span style="flex:1;font-size:11px;color:#b45309">Profit: purchase ke baad</span><button type="button" data-pe="${i}" style="padding:9px 14px;border-radius:10px;background:#4f46e5;color:#fff;font-weight:700;font-size:13px">Purchase mein daalo</button></div></div>`).join('') : '<div style="text-align:center;color:#64748b;font-size:14px;padding:40px 0">✓ Sab purchase entry ho gayi</div>'}
+</div>`;
+  o.style.display = 'flex'; document.body.style.overflow = 'hidden';
+  document.getElementById('pe-back').onclick = peClose;
+  o.querySelectorAll('[data-pe]').forEach((b) => b.onclick = () => peOpenPurchase(R[+b.dataset.pe]));
+}
+(function peOwnerInit() {
+  if (STAFF_MODE) return;
+  // purchase save: staff ke naye item ka "needPur" hatao (purchase price mil gaya)
+  const opc = purCommit;
+  purCommit = function (supplier, billNo, purchaseDate, it) {
+    const r = opc.apply(this, arguments);
+    try { const p = state.products.find((x) => stkKey(x.name) === stkKey(it.productName)); if (p && p.needPur && Number(it.purchasePrice) > 0) { delete p.needPur; if (!p.purchasePrice) p.purchasePrice = Number(it.purchasePrice); } } catch (e) {}
+    return r;
+  };
+  const ops = pbSave;
+  pbSave = function () {
+    const r = ops.apply(this, arguments);
+    try { if (activeTab === 'stock') vsRender(); if (activeTab === 'home') vhRender(); const o = document.getElementById('pe-list'); if (o && o.style.display === 'flex') peOpen(); } catch (e) {}
+    return r;
+  };
+  // Stock filter chip: sirf "Purchase entry baaki" wale model
+  const ovf = vsFilter;
+  vsFilter = function (L) { const r = ovf.apply(this, arguments); if (!VS.pe) return r; const K = new Set(peRows().map((x) => stkKey(x.name))); return r.filter((x) => K.has(stkKey(x.name))); };
+  const ovs = vsRender;
+  vsRender = function () {
+    if (VS.pe && !peRows().length) VS.pe = false;
+    const r = ovs.apply(this, arguments);
+    try {
+      const h = document.getElementById('vs-head'); if (h) { const b = peBanner('pe-stock'); if (b) h.insertAdjacentHTML('afterbegin', `<div style="margin-bottom:8px">${b}</div>`); }
+      const R = peRows(); const byK = {}; R.forEach((x) => { const k = stkKey(x.name); (byK[k] = byK[k] || []).push(x); });
+      document.querySelectorAll('#vs-list [data-vxk]').forEach((card) => {
+        const L = byK[card.dataset.vxk]; if (!L || card.querySelector('.pe-tags')) return;
+        const isNew = L.some((x) => x.isNew);
+        const d = document.createElement('div'); d.className = 'pe-tags'; d.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px';
+        d.innerHTML = (isNew ? peTagNew(L[0].by) : '') + `<span style="font-size:10px;font-weight:700;background:#ffe4e6;color:#be123c;border-radius:6px;padding:2px 7px">Purchase entry baaki${L.length > 1 ? ' · ' + L.length : ''}</span><button type="button" class="pe-go" style="margin-left:auto;padding:5px 10px;border-radius:8px;background:#4f46e5;color:#fff;font-size:11px;font-weight:700">${isNew ? 'Purchase price daalo' : 'Purchase mein daalo'}</button>`;
+        card.appendChild(d);
+        d.querySelector('.pe-go').onclick = (e) => { e.stopPropagation(); peOpenPurchase(L[0]); };
+        d.onclick = (e) => e.stopPropagation();
+      });
+      document.querySelectorAll('#vs-head .pe-open').forEach((b) => b.onclick = peOpen);
+      const ch = document.getElementById('vs-chips');
+      if (ch && R.length && !document.getElementById('pe-chip')) {
+        ch.insertAdjacentHTML('afterbegin', `<button type="button" id="pe-chip" class="shrink-0 px-3 py-1.5 rounded-full border ${VS.pe ? 'bg-amber-50 border-amber-400 text-amber-700 font-semibold' : 'bg-white border-slate-300 text-slate-600'}">⚠ Purchase baaki (${R.length})</button>`);
+        document.getElementById('pe-chip').onclick = () => { VS.pe = !VS.pe; VS.lim = 40; vsRender(); };
+      }
+    } catch (e) { console.error(e); }
+    return r;
+  };
+  const ovh = vhRender;
+  vhRender = function () {
+    const r = ovh.apply(this, arguments);
+    try {
+      let w = document.getElementById('pe-home-w');
+      const kpi = document.getElementById('vh-kpi');
+      if (!w && kpi) { w = document.createElement('div'); w.id = 'pe-home-w'; kpi.insertAdjacentElement('afterend', w); }
+      if (w) { w.innerHTML = peBanner('pe-home'); const b = document.getElementById('pe-home'); if (b) b.onclick = peOpen; }
+    } catch (e) { console.error(e); }
+    return r;
+  };
 })();
 
 // ---------------- ANDROID BACK BUTTON: back = pichli screen, home pe 2 baar = band (2026-12-09) ----------------
