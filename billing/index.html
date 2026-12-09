@@ -1207,6 +1207,30 @@ Done / Close
 <button type="button" class="bn-btn" data-bn="menu" style="padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600"><i data-lucide="menu" class="w-5 h-5"></i>MENU</button>
 </nav>
 <script>
+(function () {
+  if (!/; wv\)|\bwv\b/.test(navigator.userAgent)) return;
+  const orig = window.open.bind(window);
+  window.open = function (url, tgt, f) {
+    if (url) return orig(url, tgt, f);
+    let buf = '';
+    const show = () => {
+      const o = document.createElement('div');
+      o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column';
+      o.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#e11d48;color:#fff"><button type="button" data-x style="background:none;color:#fff;font-size:22px;line-height:1;padding:0 6px">&#8592;</button><b style="flex:1">PDF</b><button type="button" data-p style="background:#fff;color:#e11d48;font-weight:700;padding:6px 14px;border-radius:8px">Print / Save</button></div><iframe style="flex:1;border:0;width:100%"></iframe>';
+      document.body.appendChild(o);
+      const fr = o.querySelector('iframe'); fr.srcdoc = buf;
+      let gone = false;
+      const close = () => { if (gone) return; gone = true; o.remove(); window.removeEventListener('popstate', pop); };
+      const pop = () => close();
+      history.pushState({ mwPdf: 1 }, ''); window.addEventListener('popstate', pop);
+      o.querySelector('[data-x]').onclick = () => { if (!gone) history.back(); };
+      o.querySelector('[data-p]').onclick = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.print(); } };
+    };
+    return { document: { write: (h) => { buf += h; }, close: show, open: () => {} }, focus() {}, print() {}, close() {} };
+  };
+})();
+</script>
+<script>
 // Offline Inline SVG Icons (Zero CDN)
 window.lucide = {
 createIcons: function () {
