@@ -590,7 +590,7 @@ class="w-36 text-right bg-slate-800 text-white border border-slate-600 rounded-l
 </div>
 <div class="flex items-center gap-2">
 <button id="btn-export-csv" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 transition flex items-center gap-1.5">
-<i data-lucide="download" class="w-4 h-4"></i> Export CSV
+<i data-lucide="download" class="w-4 h-4"></i> PDF / Excel
 </button>
 <button id="btn-goto-new-bill" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition flex items-center gap-1.5">
 <i data-lucide="plus" class="w-4 h-4"></i> New Invoice
@@ -669,7 +669,7 @@ class="w-36 text-right bg-slate-800 text-white border border-slate-600 rounded-l
 </div>
 </div>
 <button id="btn-export-stock-csv" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 transition flex items-center gap-1.5 self-start sm:self-auto">
-<i data-lucide="download" class="w-4 h-4"></i> Export Stock (Excel / CSV)
+<i data-lucide="download" class="w-4 h-4"></i> Export Stock (PDF / Excel)
 </button>
 </div>
 <!-- Inline Purchase Entry Form -->
@@ -4734,7 +4734,7 @@ function svRender() {
   if (!box) {
     box = document.createElement('div'); box.id = 'stock-value'; box.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm';
     anchor.insertAdjacentElement('afterend', box);
-    box.innerHTML = `<div class="flex items-start justify-between gap-2"><div><p class="text-sm font-bold text-slate-900">Total Stock Value</p><p class="text-xs text-slate-500">Purchase rate ke hisab se</p></div><button type="button" id="sv-xl" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Excel</button></div>
+    box.innerHTML = `<div class="flex items-start justify-between gap-2"><div><p class="text-sm font-bold text-slate-900">Total Stock Value</p><p class="text-xs text-slate-500">Purchase rate ke hisab se</p></div><button type="button" id="sv-xl" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">PDF / Excel</button></div>
 <div id="sv-total" class="text-3xl font-extrabold text-emerald-700 mt-1"></div><div id="sv-sub" class="text-xs text-slate-600 mb-3"></div>
 <input id="sv-q" placeholder="Model ya brand search karo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm mb-2" />
 <div id="sv-list" class="divide-y divide-slate-100 text-sm max-h-96 overflow-auto"></div><button type="button" id="sv-more" class="w-full mt-2 py-2 text-xs font-semibold text-indigo-600 hidden">Saare model dikhao</button>`;
@@ -4775,7 +4775,7 @@ brandRenderSummary = function () {
   const m = {};
   svData().forEach((r) => { const b = r.brand || 'Other'; const x = m[b] || (m[b] = { ph: 0, pc: 0, val: 0, models: 0 }); x.models++; if (r.imei) x.ph += r.q; else x.pc += r.q; x.val += r.val; });
   const rows = Object.keys(m).sort((a, b) => m[b].val - m[a].val || (m[b].ph + m[b].pc) - (m[a].ph + m[a].pc));
-  box.innerHTML = `<div class="flex items-center justify-between mb-2"><p class="text-sm font-bold text-slate-900">Brand-wise stock <span class="text-xs font-normal text-slate-500">(brand dabao, uske model dikhenge)</span></p><button type="button" id="br-xl" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Excel</button></div>` +
+  box.innerHTML = `<div class="flex items-center justify-between mb-2"><p class="text-sm font-bold text-slate-900">Brand-wise stock <span class="text-xs font-normal text-slate-500">(brand dabao, uske model dikhenge)</span></p><button type="button" id="br-xl" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">PDF / Excel</button></div>` +
     (rows.length ? `<div class="divide-y divide-slate-100 text-sm">${rows.map((b) => `<button type="button" data-br="${esc(b)}" class="br-row w-full flex items-center justify-between py-2 text-left"><span><span class="font-semibold">${esc(b)}</span> <span class="text-xs text-slate-400">${m[b].models} model</span></span><span class="text-xs text-slate-600 text-right">${m[b].ph ? `<b class="text-emerald-700">${m[b].ph}</b> phone` : ''}${m[b].ph && m[b].pc ? ' · ' : ''}${m[b].pc ? `<b class="text-indigo-700">${m[b].pc}</b> piece` : ''}<br><b class="text-slate-900">${fmtINR(m[b].val)}</b></span></button>`).join('')}</div>` : '<p class="text-xs text-slate-400">Abhi stock khaali hai</p>');
   box.querySelectorAll('.br-row').forEach((el) => el.addEventListener('click', () => {
     const q = document.getElementById('sv-q'); if (!q) return;
@@ -5207,6 +5207,172 @@ async function vxPdfGo(how) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   showToast('PDF save ho gayi (Downloads)');
 }
+// ---- Excel options (same choices as PDF, 2026-12-09)
+function vxXlsAsk() {
+  VXP.name = 'Stock_Summary_' + vxD(todayStr()).replace(/\//g, '-');
+  const L = [['sale', 'Sale Price'], ['cost', 'Purchase Price'], ['qty', 'Stock Quantity'], ['val', 'Stock Value'], ['imei', 'IMEI list (har IMEI alag line)'], ['dt', 'Date & Time']];
+  vxModal('Excel mein kya dikhe?', `<div class="space-y-2"><div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"><span id="vx-pn" class="text-xs text-slate-600 truncate">${esc(VXP.name)}</span><button type="button" id="vx-ren" class="text-xs font-bold text-indigo-600">Naam badlo</button></div>
+${L.map(([k, t]) => `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>${t}</span><input type="checkbox" data-pc="${k}" ${VXP.cols[k] ? 'checked' : ''} class="w-5 h-5"></label>`).join('')}
+<div class="text-[11px] text-slate-500">Abhi ke filter wale ${vsFilter(vsData()).length} items Excel mein aayenge</div>
+<div class="font-bold text-slate-800 pt-2">Excel Options</div>
+<button type="button" data-xo="share" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Share Excel (WhatsApp)</button>
+<button type="button" data-xo="save" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Save Excel to Phone</button></div>`);
+  document.querySelectorAll('[data-pc]').forEach((c) => c.onchange = () => { VXP.cols[c.dataset.pc] = c.checked; });
+  document.getElementById('vx-ren').onclick = () => { const v = prompt('File ka naam', VXP.name); if (v && v.trim()) { VXP.name = v.trim().replace(/[\\/:*?"<>|]/g, '_'); document.getElementById('vx-pn').textContent = VXP.name; } };
+  document.querySelectorAll('[data-xo]').forEach((b) => b.onclick = () => vxXlsGo(b.dataset.xo));
+}
+function vxXlsAoa() {
+  const C = VXP.cols, F = vsFilter(vsData()), n2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+  const H = ['Item', 'Category']; if (C.imei) H.push('IMEI'); if (C.sale) H.push('Sale Price'); if (C.cost) H.push('Purchase Price'); if (C.qty) H.push('Stock Qty'); if (C.val) H.push('Stock Value');
+  const A = [[((state.settings || {}).bizName || 'Mobile World') + ' - Stock Summary']]; if (C.dt) A.push([new Date().toLocaleString('en-IN')]); A.push([], H);
+  let tq = 0, tv = 0, ni = 0;
+  const push = (name, cat, imei, sale, cost, q, v) => { const r = [name, cat]; if (C.imei) r.push(imei); if (C.sale) r.push(n2(sale)); if (C.cost) r.push(n2(cost)); if (C.qty) r.push(q); if (C.val) r.push(n2(v)); A.push(r); };
+  F.forEach((r) => {
+    const v = r.q > 0 ? r.val : 0; tq += r.q; tv += v;
+    const L = C.imei && r.imei ? state.imeiStock.filter((x) => x.status === 'In Stock' && stkKey(x.productName) === stkKey(r.name)) : [];
+    if (L.length) L.forEach((x) => { ni++; const pc = Number(x.purchasePrice) || 0; push(r.name, r.cat || '', String(x.imei), r.sale, pc || r.cost, 1, pc || r.cost); });
+    else push(r.name, r.cat || '', '', r.sale, r.cost, r.q, v);
+  });
+  const t = ['TOTAL (' + F.length + ' items' + (C.imei ? ', ' + ni + ' IMEI' : '') + ')', '']; if (C.imei) t.push(''); if (C.sale) t.push(''); if (C.cost) t.push(''); if (C.qty) t.push(tq); if (C.val) t.push(n2(tv)); A.push(t);
+  return A;
+}
+async function vxXlsGo(how) {
+  const A = vxXlsAoa(); let blob, ext;
+  try { if (!window.XLSX) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb = XLSX.utils.book_new(); const ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = [{ wch: 34 }, { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 12 }]; XLSX.utils.book_append_sheet(wb, ws, 'Stock'); blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); ext = '.xlsx'; }
+  catch (e) { blob = new Blob(['\ufeff' + A.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv' }); ext = '.csv'; }
+  const name = VXP.name + ext;
+  if (how === 'share') {
+    if (window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, '', 'Stock Summary - ' + ((state.settings || {}).bizName || 'Mobile World')); return; }
+    const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); showToast(name + ' save ho gayi (Downloads)');
+}
+// ---- Common PDF / Excel export with options (2026-12-09)
+const MWX_DEF = {};
+function mwExpAsk(cfg) {
+  const D = MWX_DEF[cfg.id] || (MWX_DEF[cfg.id] = { dt: true }); cfg.opts.forEach(([k, , d]) => { if (D[k] == null) D[k] = !!d; });
+  const X = { name: cfg.file + '_' + vxD(todayStr()).replace(/\//g, '-') };
+  const L = cfg.opts.map(([k, t]) => [k, t]).concat([['dt', 'Date & Time']]);
+  const btn = (k, t) => `<button type="button" data-xp="${k}" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">${t}</button>`;
+  vxModal(cfg.title + ' - PDF / Excel', `<div class="space-y-2"><div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"><span id="mx-pn" class="text-xs text-slate-600 truncate">${esc(X.name)}</span><button type="button" id="mx-ren" class="text-xs font-bold text-indigo-600">Naam badlo</button></div>
+${L.map(([k, t]) => `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>${t}</span><input type="checkbox" data-xc="${k}" ${D[k] ? 'checked' : ''} class="w-5 h-5"></label>`).join('')}
+<div class="text-[11px] text-slate-500">Abhi ke filter wali ${cfg.count()} entries aayengi</div>
+<div class="font-bold text-slate-800 pt-2">PDF Options</div>${btn('open', 'Open / Print PDF')}${btn('share', 'Share PDF (WhatsApp)')}${btn('save', 'Save PDF to Phone')}
+<div class="font-bold text-slate-800 pt-2">Excel Options</div>${btn('xshare', 'Share Excel (WhatsApp)')}${btn('xsave', 'Save Excel to Phone')}</div>`);
+  document.querySelectorAll('[data-xc]').forEach((c) => c.onchange = () => { D[c.dataset.xc] = c.checked; });
+  document.getElementById('mx-ren').onclick = () => { const v = prompt('File ka naam', X.name); if (v && v.trim()) { X.name = v.trim().replace(/[\\/:*?"<>|]/g, '_'); document.getElementById('mx-pn').textContent = X.name; } };
+  document.querySelectorAll('[data-xp]').forEach((b) => b.onclick = () => mwExpGo(cfg, D, X.name, b.dataset.xp));
+}
+async function mwExpGo(cfg, D, fname, how) {
+  const biz = (state.settings || {}).bizName || 'Mobile World';
+  const xl = how[0] === 'x'; const S = cfg.build(D, xl ? 'xls' : 'pdf');
+  const top = [biz + ' - ' + cfg.title].concat(S.info ? [S.info] : []).concat(D.dt ? [new Date().toLocaleString('en-IN')] : []);
+  let blob, name;
+  if (xl) {
+    const A = top.map((t) => [t]).concat([[], S.cols.map((c) => c[0])]).concat(S.rows.map((r) => r.c.concat(r.sub ? [r.sub] : []))).concat(S.tot ? [S.tot] : []);
+    if (S.rows.some((r) => r.sub)) A[top.length + 1].push('Details');
+    try { if (!window.XLSX) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb = XLSX.utils.book_new(); const ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = S.cols.map((c) => ({ wch: Math.max(10, Math.round(c[1] / 2)) })); XLSX.utils.book_append_sheet(wb, ws, 'Report'); blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); name = fname + '.xlsx'; }
+    catch (e) { blob = new Blob(['\ufeff' + A.map((r) => r.map((c) => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv' }); name = fname + '.csv'; }
+  } else if (how === 'open') {
+    const w = window.open('', '_blank'); if (!w) return;
+    const tr = (c, tag) => '<tr>' + c.map((x, i) => `<${tag}${S.cols[i] && S.cols[i][2] === 'r' ? ' style="text-align:right"' : ''}>${esc(String(x == null ? '' : x))}</${tag}>`).join('') + '</tr>';
+    w.document.write(`<html><head><title>${esc(fname)}</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3px 5px;vertical-align:top}</style></head><body><h3>${esc(top[0])}</h3>${top.slice(1).map((t) => `<div>${esc(t)}</div>`).join('')}<table>${tr(S.cols.map((c) => c[0]), 'th')}${S.rows.map((r) => tr(r.c, 'td') + (r.sub ? `<tr><td colspan="${S.cols.length}" style="font-size:9px;color:#555">${esc(r.sub)}</td></tr>` : '')).join('')}${S.tot ? tr(S.tot, 'th') : ''}</table></body></html>`);
+    w.document.close(); return;
+  } else {
+    showToast('PDF ban rahi hai...');
+    try {
+      if (!window.jspdf) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      const land = S.cols.length > 7; const PW = land ? 297 : 210, PH = land ? 210 : 297, W = PW - 14;
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: land ? 'landscape' : 'portrait' });
+      const tw = S.cols.reduce((a, c) => a + c[1], 0); const cols = S.cols.map((c) => [c[0], c[1] * W / tw, c[2] || 'l']);
+      let y = 12; pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.text(top[0], 7, y); y += 6; pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); top.slice(1).forEach((t) => { pdf.text(String(t), 7, y); y += 5; });
+      const fs = cols.length > 10 ? 7 : 8.5; pdf.setFontSize(fs); const lh = fs * 0.45;
+      const head = () => { pdf.setFillColor(226, 232, 240); pdf.rect(7, y - 4, W, 6, 'F'); pdf.setFont('helvetica', 'bold'); let x = 7; cols.forEach(([t, w, a]) => { const tt = pdf.splitTextToSize(String(t), w - 1)[0]; pdf.text(tt, a === 'r' ? x + w - 1 : x + 0.8, y, { align: a === 'r' ? 'right' : 'left' }); x += w; }); pdf.setFont('helvetica', 'normal'); y += 6; };
+      const line = (c, bold, sub) => {
+        const parts = cols.map(([, w], i) => pdf.splitTextToSize(String(c[i] == null ? '' : c[i]), w - 1.5));
+        const sl = sub ? pdf.splitTextToSize(String(sub), W - 2) : [];
+        const h = lh * (Math.max(1, ...parts.map((p) => p.length)) + sl.length * 0.85) + 2;
+        if (y + h > PH - 8) { pdf.addPage(); y = 12; head(); }
+        if (bold) pdf.setFont('helvetica', 'bold');
+        let x = 7; cols.forEach(([, w, a], i) => { pdf.text(parts[i], a === 'r' ? x + w - 1 : x + 0.8, y, { align: a === 'r' ? 'right' : 'left' }); x += w; });
+        if (sl.length) { pdf.setFontSize(fs - 1.5); pdf.setTextColor(90); pdf.text(sl, 7.8, y + lh * Math.max(1, ...parts.map((p) => p.length))); pdf.setFontSize(fs); pdf.setTextColor(0); }
+        pdf.setFont('helvetica', 'normal'); pdf.setDrawColor(226, 232, 240); pdf.line(7, y + h - 3.2, 7 + W, y + h - 3.2); y += h;
+      };
+      head(); S.rows.forEach((r) => line(r.c, false, r.sub)); if (S.tot) line(S.tot, true);
+      blob = pdf.output('blob'); name = fname + '.pdf';
+    } catch (e) { showToast('PDF nahi bani, internet check karo', 'error'); return; }
+  }
+  if (how === 'share' || how === 'xshare') {
+    if (window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, '', cfg.title + ' - ' + biz); return; }
+    const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); showToast(name + ' save ho gayi (Downloads)');
+}
+const mwN = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const mwInStockImeis = (name) => state.imeiStock.filter((x) => x.status === 'In Stock' && stkKey(x.productName) === stkKey(name));
+// 1) Sale bills list
+function mwSaleList() {
+  const g = (id) => (document.getElementById(id) || {}).value || '';
+  const f = g('inv-from-date'), t = g('inv-to-date'), q = g('inv-search').toLowerCase();
+  return state.invoices.filter((inv) => { const tt = calcInvoiceTotals(inv); return (invoiceFilter === 'all' || tt.status === invoiceFilter) && (!q || inv.number.toLowerCase().includes(q) || (inv.customer.name || '').toLowerCase().includes(q)) && (!f || (inv.date && inv.date >= f)) && (!t || (inv.date && inv.date <= t)); });
+}
+const MWX_SALE = { id: 'sale', title: 'Sale Bills', file: 'Sale_Bills', count: () => mwSaleList().length,
+  opts: [['items', 'Item Details (IMEI ke saath)', false], ['ph', 'Customer Phone No.', false], ['gst', 'GSTIN No.', true], ['tax', 'Taxable + Tax', true], ['pay', 'Paid / Balance / Status', true]],
+  build(C) {
+    const L = mwSaleList(); const cols = [['Bill No', 24], ['Date', 20], ['Customer', 40]]; if (C.ph) cols.push(['Phone', 24]); if (C.gst) cols.push(['GSTIN', 32]); if (C.tax) cols.push(['Taxable', 22, 'r'], ['Tax', 18, 'r']); cols.push(['Grand Total', 24, 'r']); if (C.pay) cols.push(['Paid', 22, 'r'], ['Balance', 22, 'r'], ['Status', 18]);
+    const T = { a: 0, b: 0, c: 0, d: 0, e: 0 };
+    const rows = L.map((inv) => { const t = calcInvoiceTotals(inv); const c = inv.customer || {}; T.a += t.subtotal; T.b += t.totalTax; T.c += t.grandTotal; T.d += t.paid; T.e += t.balance;
+      const r = [inv.number, vxD(inv.date), c.name || '']; if (C.ph) r.push(c.phone || ''); if (C.gst) r.push(c.gstin || ''); if (C.tax) r.push(mwN(t.subtotal), mwN(t.totalTax)); r.push(mwN(t.grandTotal)); if (C.pay) r.push(mwN(t.paid), mwN(t.balance), t.status);
+      return { c: r, sub: C.items ? (inv.items || []).map((it) => it.name + (it.imei ? ' (' + it.imei + ')' : '') + ' x' + it.qty + ' @' + mwN(it.rate)).join(', ') : '' }; });
+    const tot = ['TOTAL (' + L.length + ' bills)', '', '']; if (C.ph) tot.push(''); if (C.gst) tot.push(''); if (C.tax) tot.push(mwN(T.a), mwN(T.b)); tot.push(mwN(T.c)); if (C.pay) tot.push(mwN(T.d), mwN(T.e), '');
+    return { cols, rows, tot };
+  } };
+// 2) IMEI Stock (History)
+function mwImeiList() {
+  const g = (id) => (document.getElementById(id) || {}).value || '';
+  const q = g('imei-search').toLowerCase().trim(), f = g('pur-from-date'), t = g('pur-to-date');
+  return state.imeiStock.filter((x) => (imeiFilter === 'all' || x.status === imeiFilter) && (!f || (x.purchaseDate && x.purchaseDate >= f)) && (!t || (x.purchaseDate && x.purchaseDate <= t)) && (!q || [x.imei, x.productName, x.category, x.supplier, x.customerName, x.invoiceNumber].some((v) => String(v || '').toLowerCase().includes(q))));
+}
+const MWX_IMEI = { id: 'imei', title: 'IMEI Stock Report', file: 'IMEI_Stock', count: () => mwImeiList().length,
+  opts: [['cat', 'Category', true], ['hsn', 'HSN / GST %', true], ['pur', 'Purchase (Date, Supplier, Cost)', true], ['days', 'Days in Stock', true], ['sale', 'Sale (Date, Customer, Bill, Sale Price)', true], ['profit', 'Net Profit', true], ['ret', 'Return Note', true]],
+  build(C) {
+    const L = mwImeiList(); const cols = [['IMEI', 30], ['Model', 40]]; if (C.cat) cols.push(['Category', 20]); if (C.hsn) cols.push(['HSN', 14], ['GST %', 10, 'r']); if (C.pur) cols.push(['Pur Date', 20], ['Supplier', 26], ['Pur Cost', 20, 'r']); cols.push(['Status', 16]); if (C.days) cols.push(['Days', 10, 'r']); if (C.sale) cols.push(['Sale Date', 20], ['Customer', 26], ['Bill No', 20], ['Sale Price', 20, 'r']); if (C.profit) cols.push(['Net Profit', 18, 'r']); if (C.ret) cols.push(['Return Note', 18]);
+    let tc = 0, ts = 0, tp = 0;
+    const rows = L.map((x) => { const sold = x.status === 'Sold'; const pc = Number(x.purchasePrice) || 0, sp = Number(x.salePrice) || 0; const pf = sold && !x.noPur ? sp - pc : ''; tc += pc; if (sold) ts += sp; if (pf !== '') tp += pf;
+      const r = [String(x.imei), x.productName || '']; if (C.cat) r.push(x.category || ''); if (C.hsn) r.push(x.hsn || '', x.gst ?? 18); if (C.pur) r.push(vxD(x.purchaseDate), x.supplier || '', mwN(pc)); r.push(x.status); if (C.days) r.push(x.status === 'In Stock' ? daysSince(x.purchaseDate) : ''); if (C.sale) r.push(vxD(x.saleDate), x.customerName || '', x.invoiceNumber || '', sold ? mwN(sp) : ''); if (C.profit) r.push(pf === '' ? '' : mwN(pf)); if (C.ret) r.push(x.returnNoteNo || ''); return { c: r }; });
+    const tot = ['TOTAL ' + L.length + ' IMEI', '']; if (C.cat) tot.push(''); if (C.hsn) tot.push('', ''); if (C.pur) tot.push('', '', mwN(tc)); tot.push(''); if (C.days) tot.push(''); if (C.sale) tot.push('', '', '', mwN(ts)); if (C.profit) tot.push(mwN(tp)); if (C.ret) tot.push('');
+    return { cols, rows, tot };
+  } };
+// 3) Stock Value (model wise) and 4) Brand Report
+const MWX_SV = { id: 'sv', title: 'Stock Value (Model Wise)', file: 'Stock_Value', count: () => svData().length,
+  opts: [['brand', 'Brand', true], ['rate', 'Avg Rate', true], ['val', 'Value', true], ['imei', 'IMEI list', false]],
+  build(C, fmt) {
+    const L = svData(); const cols = [['Model', 50]]; if (C.brand) cols.push(['Brand', 20]); if (C.imei && fmt === 'xls') cols.push(['IMEI', 28], ['Purchase Rate', 18, 'r']); cols.push(['Qty', 10, 'r']); if (C.rate && !(C.imei && fmt === 'xls')) cols.push(['Avg Rate', 18, 'r']); if (C.val) cols.push(['Value', 20, 'r']);
+    const rows = []; L.forEach((r) => { const im = C.imei ? mwInStockImeis(r.name) : [];
+      if (C.imei && fmt === 'xls' && im.length) im.forEach((x) => { const c = [r.name]; if (C.brand) c.push(r.brand || ''); c.push(String(x.imei), mwN(x.purchasePrice), 1); if (C.val) c.push(mwN(x.purchasePrice)); rows.push({ c }); });
+      else { const c = [r.name]; if (C.brand) c.push(r.brand || ''); if (C.imei && fmt === 'xls') c.push('', ''); c.push(r.q); if (C.rate && !(C.imei && fmt === 'xls')) c.push(r.q ? Math.round(r.val / r.q) : 0); if (C.val) c.push(Math.round(r.val)); rows.push({ c, sub: C.imei && fmt !== 'xls' ? im.map((x) => x.imei).join(', ') : '' }); } });
+    const tot = ['TOTAL (' + L.length + ' models)']; if (C.brand) tot.push(''); if (C.imei && fmt === 'xls') tot.push('', ''); tot.push(L.reduce((s, r) => s + r.q, 0)); if (C.rate && !(C.imei && fmt === 'xls')) tot.push(''); if (C.val) tot.push(Math.round(L.reduce((s, r) => s + r.val, 0)));
+    return { cols, rows, tot };
+  } };
+const MWX_BR = { id: 'br', title: 'Brand Report', file: 'Brand_Report', count: () => new Set(svData().map((r) => r.brand || 'Other')).size,
+  opts: [['models', 'Model breakup', true], ['rate', 'Avg Rate', true], ['val', 'Value', true], ['imei', 'IMEI list', false]],
+  build(C) {
+    const L = svData(); const B = {}; L.forEach((r) => { const b = r.brand || 'Other'; (B[b] || (B[b] = [])).push(r); });
+    const names = Object.keys(B).sort((a, b) => B[b].reduce((s, r) => s + r.val, 0) - B[a].reduce((s, r) => s + r.val, 0));
+    const cols = [['Brand', 24]]; if (C.models) cols.push(['Model', 50]); cols.push(['Qty', 10, 'r']); if (C.rate) cols.push(['Avg Rate', 18, 'r']); if (C.val) cols.push(['Value', 20, 'r']);
+    const row = (b, m, q, v, bold, sub) => { const c = [b]; if (C.models) c.push(m); c.push(q); if (C.rate) c.push(q ? Math.round(v / q) : ''); if (C.val) c.push(Math.round(v)); return { c, sub }; };
+    const rows = []; names.forEach((b) => { const R = B[b]; const q = R.reduce((s, r) => s + r.q, 0), v = R.reduce((s, r) => s + r.val, 0);
+      if (C.models) { R.forEach((r) => rows.push(row(b, r.name, r.q, r.val, false, C.imei ? mwInStockImeis(r.name).map((x) => x.imei).join(', ') : ''))); rows.push(row(b + ' TOTAL', '', q, v)); }
+      else rows.push(row(b, '', q, v, false, C.imei ? R.map((r) => mwInStockImeis(r.name).map((x) => x.imei).join(', ')).filter(Boolean).join(', ') : '')); });
+    const tq = L.reduce((s, r) => s + r.q, 0), tv = L.reduce((s, r) => s + r.val, 0);
+    const t = ['GRAND TOTAL']; if (C.models) t.push(''); t.push(tq); if (C.rate) t.push(''); if (C.val) t.push(Math.round(tv));
+    return { cols, rows, tot: t };
+  } };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('#btn-export-csv, #btn-export-stock-csv, #sv-xl, #br-xl'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+  mwExpAsk({ 'btn-export-csv': MWX_SALE, 'btn-export-stock-csv': MWX_IMEI, 'sv-xl': MWX_SV, 'br-xl': MWX_BR }[b.id]);
+}, true);
 // ---- Active / Inactive bulk
 function vxBulk(makeOff) {
   const L = vsData().filter((r) => !!r.off !== makeOff);
@@ -5290,7 +5456,7 @@ function vxMore() {
   document.querySelectorAll('[data-mo]').forEach((b) => b.onclick = () => B[+b.dataset.mo][1]());
 }
 (function vxInit() {
-  const pb = document.getElementById('vs-pdf'); const nb = pb.cloneNode(true); pb.parentNode.replaceChild(nb, pb); nb.addEventListener('click', vxPdfAsk);
+  const pb = document.getElementById('vs-pdf'); const nb = pb.cloneNode(true); pb.parentNode.replaceChild(nb, pb); nb.addEventListener('click', vxPdfAsk); { const xb = document.getElementById('vs-xls'); const xn = xb.cloneNode(true); xb.parentNode.replaceChild(xn, xb); xn.addEventListener('click', vxXlsAsk); }
   const mk = (id, html, cls, f) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = cls; b.innerHTML = html; b.addEventListener('click', f); return b; };
   const q = document.getElementById('vs-q').parentNode;
   q.insertAdjacentElement('afterend', mk('vs-scan', '📷', 'px-3 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 text-xs font-bold', vxScan));
@@ -5461,7 +5627,7 @@ function rpAsk(kind) {
   const pdf = kind === 'pdf';
   vxModal(pdf ? 'PDF mein kya dikhe?' : 'Excel mein kya dikhe?', `<div class="space-y-2"><div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"><span id="rp-pn" class="text-xs text-slate-600 truncate">${esc(RP.name)}</span><button type="button" id="rp-ren" class="text-xs font-bold text-indigo-600">Naam badlo</button></div>
 ${S.opts.map(([k, t]) => `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>${t}</span><input type="checkbox" data-rc="${k}" ${RP.cols[k] ? 'checked' : ''} class="w-5 h-5"></label>`).join('')}
-${pdf ? `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>Date & Time</span><input type="checkbox" id="rp-dt" ${RP.dt ? 'checked' : ''} class="w-5 h-5"></label>` : ''}
+${true ? `<label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><span>Date & Time</span><input type="checkbox" id="rp-dt" ${RP.dt ? 'checked' : ''} class="w-5 h-5"></label>` : ''}
 <div class="text-[11px] text-slate-500">${S.rows.length} line aayengi</div>
 ${pdf ? `<div class="font-bold text-slate-800 pt-2">PDF Options</div>
 <button type="button" data-ro="open" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 text-sm">Open / Print PDF</button>
@@ -5502,7 +5668,7 @@ async function rpPdfBlob(S) {
   return pdf.output('blob');
 }
 async function rpXlsBlob(S) {
-  const A = [[((state.settings || {}).bizName || 'Mobile World') + ' - ' + S.title], [rpSub()], [], S.cols.map((c) => c[0]).concat(S.rows.some((r) => r.sub) ? ['Details'] : [])];
+  const A = [[((state.settings || {}).bizName || 'Mobile World') + ' - ' + S.title], [rpSub()]].concat(RP.dt ? [[new Date().toLocaleString('en-IN')]] : []).concat([[], S.cols.map((c) => c[0]).concat(S.rows.some((r) => r.sub) ? ['Details'] : [])]);
   S.rows.forEach((r) => A.push(r.c.concat(r.sub ? [r.sub] : []))); if (S.tot) A.push([S.tot[0]].concat(Array(S.cols.length - S.tot.length).fill('')).concat(S.tot.slice(1)));
   try { if (!window.XLSX) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(A), 'Report'); return { blob: new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ext: '.xlsx' }; }
   catch (e) { const csv = '\ufeff' + A.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n'); return { blob: new Blob([csv], { type: 'text/csv' }), ext: '.csv' }; }
