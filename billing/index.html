@@ -4806,6 +4806,32 @@ async function vyImport(auto) {
   let done = false; try { done = localStorage.getItem('mw_vy_import_v7') === '1'; } catch (e) {}
   if (!done && !STAFF_MODE) setTimeout(() => vyImport(true), 6000);
 })();
+// ---- Per pc rate <-> Total link (Vyapar jaisa) ----
+(function mwTotLinks() {
+  const imeiCount = (id) => { const el = document.getElementById(id); return el ? new Set((el.value || '').split(/[\s,\n]+/).map((x) => x.trim()).filter((x) => /^\d{14,17}$/.test(x))).size : 0; };
+  const num = (id) => { const el = document.getElementById(id); return el ? Number(el.value) || 0 : 0; };
+  const CFG = [
+    { rate: 'pur-cost', qty: () => imeiCount('pur-imeis') || num('pur-qty') },
+    { rate: 'vx-c', qty: () => num('vx-q') },
+    { rate: 'aj-c', qty: () => imeiCount('aj-im') || num('aj-q') }
+  ];
+  const r2 = (x) => Math.round(x * 100) / 100;
+  function attach(cfg) {
+    const rate = document.getElementById(cfg.rate); if (!rate || rate.dataset.totl) return;
+    rate.dataset.totl = '1';
+    const box = document.createElement('label'); box.className = 'block text-xs text-slate-500 mt-1';
+    box.innerHTML = 'Total (sab piece ka)<input type="number" inputmode="decimal" placeholder="Total daalo, per pc khud banega" class="mt-1 w-full px-3 py-2 rounded-lg border border-dashed border-emerald-400 bg-emerald-50 text-sm tabular-nums">';
+    const tot = box.querySelector('input'); tot.id = cfg.rate + '-tot';
+    const host = rate.closest('label') || rate.parentElement; host.insertAdjacentElement('afterend', box);
+    const fill = () => { if (document.activeElement === tot) return; const q = cfg.qty(), r = Number(rate.value) || 0; tot.value = q && r ? r2(q * r) : ''; };
+    tot.addEventListener('input', () => { const q = cfg.qty(), T = Number(tot.value) || 0; if (!q || !T) return; rate.value = r2(T / q); rate.dispatchEvent(new Event('input', { bubbles: true })); });
+    cfg.fill = fill; fill();
+  }
+  const scan = () => CFG.forEach(attach);
+  document.addEventListener('input', (e) => { if (e.target && /-tot$/.test(e.target.id || '')) return; CFG.forEach((c) => c.fill && document.getElementById(c.rate) && c.fill()); }, true);
+  new MutationObserver(() => scan()).observe(document.body, { childList: true, subtree: true });
+  scan();
+})();
 // ---------------- STOCK VALUE (total + model-wise) ----------------
 function svData() {
   const m = {};
@@ -6191,7 +6217,7 @@ ${it.name && !prod ? `<div style="margin-top:8px">${pbLbl('Naya item: Category')
 <div style="display:flex;justify-content:space-between;font-size:14px;padding:6px 0"><span>Subtotal <span style="font-size:11px;color:#94a3b8">(Rate x Qty)</span></span><span id="pbi-subv">${fmtINR(c.sub)}</span></div>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0"><span style="font-size:14px">Discount</span><div style="display:flex;gap:6px;align-items:center"><input id="pbi-dp" type="number" inputmode="decimal" value="${esc(it.discPct)}" placeholder="%" style="width:72px;padding:8px;border:1px solid #fbbf24;background:#fffbeb;border-radius:8px;font-size:14px;text-align:right"><span style="color:#d97706;font-weight:700">%</span><input id="pbi-da" type="number" inputmode="decimal" value="${esc(it.discAmt)}" placeholder="₹" style="width:96px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;text-align:right"></div></div>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0"><span style="font-size:14px">Tax %</span><div style="display:flex;gap:6px;align-items:center"><select id="pbi-tax" style="width:120px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff">${taxes.map((x) => `<option value="${x}" ${Number(it.tax) === x ? 'selected' : ''}>${x ? 'GST@' + x + '%' : 'None'}</option>`).join('')}</select><span id="pbi-taxv" style="width:96px;text-align:right;font-size:14px;color:#64748b">${fmtINR(c.tax)}</span></div></div>
-<div style="display:flex;justify-content:space-between;border-top:1px dashed #cbd5e1;margin-top:6px;padding-top:10px;font-size:16px;font-weight:800"><span>Total Amount:</span><span id="pbi-amtv">${fmtINR(c.amt)}</span></div></div>
+<div style="display:flex;justify-content:space-between;border-top:1px dashed #cbd5e1;margin-top:6px;padding-top:10px;font-size:16px;font-weight:800"><span>Total Amount:</span><input id="pbi-amtv" type="number" inputmode="decimal" value="${c.amt ? Math.round(c.amt * 100) / 100 : ''}" placeholder="0.00" style="width:150px;text-align:right;font-size:16px;font-weight:800;border:none;border-bottom:1px dashed #94a3b8;background:transparent;padding:2px 4px"></div></div>
 </div><div style="display:flex;background:#fff;border-top:1px solid #e2e8f0"><button type="button" id="pbi-sn" style="flex:1;padding:16px;background:#fff;font-weight:600;color:#475569">Save &amp; New</button><button type="button" id="pbi-save" style="flex:1;padding:16px;background:#e11d48;color:#fff;font-weight:700">Save</button></div>`;
   const $ = (id) => document.getElementById(id);
   o.querySelector('[data-back]').onclick = () => pbShow('pb-item', false);
@@ -6206,7 +6232,8 @@ ${it.name && !prod ? `<div style="margin-top:8px">${pbLbl('Naya item: Category')
   };
   nm.onfocus = showI; nm.oninput = () => { it.name = nm.value; showI(); }; nm.onblur = () => setTimeout(() => { if (!document.body.contains(nm)) return; if (dd.style.display !== 'none') { dd.style.display = 'none'; it.name = nm.value.trim(); try { re(); } catch (e) {} const pos = document.activeElement && document.activeElement.id; pbRenderItem(); const f = pos && pos !== 'pbi-name' && document.getElementById(pos); if (f) { f.focus(); const v = f.value; f.value = ''; f.value = v; } } }, 180);
   const re = () => { const p = $('pbi-dp').value, a = $('pbi-da').value; Object.assign(it, { qty: $('pbi-qty').value, unit: $('pbi-unit').value, rate: $('pbi-rate').value, incl: $('pbi-incl').value === '1', tax: Number($('pbi-tax').value) }); it.discPct = p; it.discAmt = a; };
-  const upd = (which) => { re(); const q = it.imeis.length || Number(it.qty) || 0; const base = (it.incl && it.tax ? (Number(it.rate) || 0) / (1 + it.tax / 100) : Number(it.rate) || 0) * q; if (which === 'p') it.discAmt = it.discPct === '' ? '' : String(Math.round(base * Number(it.discPct) / 100 * 100) / 100); if (which === 'a') it.discPct = it.discAmt === '' || !base ? '' : String(Math.round(Number(it.discAmt) / base * 10000) / 100); if (which === 'p') $('pbi-da').value = it.discAmt; if (which === 'a') $('pbi-dp').value = it.discPct; const c2 = pbItemCalc(it); $('pbi-subv').textContent = fmtINR(c2.sub); $('pbi-taxv').textContent = fmtINR(c2.tax); $('pbi-amtv').textContent = fmtINR(c2.amt); };
+  const upd = (which) => { re(); const q = it.imeis.length || Number(it.qty) || 0; const base = (it.incl && it.tax ? (Number(it.rate) || 0) / (1 + it.tax / 100) : Number(it.rate) || 0) * q; if (which === 'p') it.discAmt = it.discPct === '' ? '' : String(Math.round(base * Number(it.discPct) / 100 * 100) / 100); if (which === 'a') it.discPct = it.discAmt === '' || !base ? '' : String(Math.round(Number(it.discAmt) / base * 10000) / 100); if (which === 'p') $('pbi-da').value = it.discAmt; if (which === 'a') $('pbi-dp').value = it.discPct; const c2 = pbItemCalc(it); $('pbi-subv').textContent = fmtINR(c2.sub); $('pbi-taxv').textContent = fmtINR(c2.tax); if (document.activeElement !== $('pbi-amtv')) $('pbi-amtv').value = c2.amt ? Math.round(c2.amt * 100) / 100 : ''; };
+  $('pbi-amtv').oninput = () => { re(); const T = Number($('pbi-amtv').value) || 0, q = it.imeis.length || Number(it.qty) || 0; if (!T || !q) return; const tp = Number(it.tax) || 0, dp = it.discPct !== '' && it.discPct != null ? Number(it.discPct) || 0 : null; const taxable = T / (1 + tp / 100); const baseTot = dp !== null ? (dp < 100 ? taxable / (1 - dp / 100) : 0) : taxable + (Number(it.discAmt) || 0); let r = baseTot / q; if (it.incl && tp) r = r * (1 + tp / 100); r = Math.round(r * 100) / 100; $('pbi-rate').value = r; upd(dp !== null ? 'p' : 'a'); };
   ['pbi-qty', 'pbi-rate'].forEach((id) => $(id).oninput = () => upd(''));
   $('pbi-dp').oninput = () => upd('p'); $('pbi-da').oninput = () => upd('a');
   ['pbi-unit', 'pbi-incl', 'pbi-tax'].forEach((id) => $(id).onchange = () => upd(''));
