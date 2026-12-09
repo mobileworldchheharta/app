@@ -4026,7 +4026,7 @@ else if (!editingInvoiceId && draft) draft.number = invNumberFor(draft.date);
     } else switchTab(activeTab);
   } catch (e) {}
 }
-// Staff app: khulte hi owner se check. Owner ne staff OFF kiya ho ya net na ho to app aage nahi chalta.
+// Staff app: khulte hi owner se check. Owner ne staff OFF kiya ho to app aage nahi chalta. Net na ho to offline chalta hai.
 let stfGateDone = false;
 function stfGate(st) {
   if (!STAFF_MODE) return;
@@ -4043,7 +4043,7 @@ function stfGate(st) {
     : '<div style="font-size:18px;font-weight:700">Check ho raha hai...</div>';
   const r = document.getElementById('stf-gate-r'); if (r) r.onclick = () => { stfGate('chk'); syncNow(); };
 }
-if (STAFF_MODE && stfCreds()) stfGate('chk');
+if (STAFF_MODE && stfCreds()) { stfGate('chk'); setTimeout(() => stfGate(false), 5000); } // net slow ho to 5 sec baad khul jaye
 async function syncNow() {
   if (syncBusy) { syncAgainFlag = true; return; }
   if (STAFF_MODE ? !stfCreds() : (!shopPin && !askPin())) { syncBadge(STAFF_MODE ? 'Login karo' : 'PIN chahiye', '#fde68a'); return; }
@@ -4091,7 +4091,7 @@ async function syncNow() {
     }
   } catch (e) {
     syncBadge(navigator.onLine === false ? 'Offline' : 'Net slow', '#fde68a');
-    if (STAFF_MODE) stfGate('net');
+    if (STAFF_MODE) stfGate(false); // net nahi: app offline chalta rahe
   }
   syncBusy = false;
   if (syncAgainFlag) { syncAgainFlag = false; setTimeout(syncNow, 300); }
