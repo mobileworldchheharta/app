@@ -1220,11 +1220,22 @@ Done / Close
       document.body.appendChild(o);
       const fr = o.querySelector('iframe'); fr.srcdoc = buf;
       let gone = false;
-      const close = () => { if (gone) return; gone = true; o.remove(); window.removeEventListener('popstate', pop); };
+      const close = () => { if (gone) return; gone = true; o.remove(); const h = document.getElementById('mw-print-host'); if (h) h.remove(); window.removeEventListener('popstate', pop); };
       const pop = () => close();
       history.pushState({ mwPdf: 1 }, ''); window.addEventListener('popstate', pop);
       o.querySelector('[data-x]').onclick = () => { if (!gone) history.back(); };
-      o.querySelector('[data-p]').onclick = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.print(); } };
+      o.querySelector('[data-p]').onclick = () => {
+        // App (WebView) mein iframe print nahi chalta: content main page mein daal ke phone ka Print kholo
+        if (window.MWAndroid && MWAndroid.print) {
+          const d = new DOMParser().parseFromString(buf, 'text/html');
+          let h = document.getElementById('mw-print-host');
+          if (!h) { h = document.createElement('div'); h.id = 'mw-print-host'; document.body.appendChild(h); }
+          h.innerHTML = '<style>#mw-print-host{display:none}@media print{body>*:not(#mw-print-host){display:none!important}#mw-print-host{display:block!important}}</style>' + [...d.querySelectorAll('style')].map((x) => x.outerHTML).join('') + d.body.innerHTML;
+          setTimeout(() => MWAndroid.print(), 300);
+          return;
+        }
+        try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.print(); }
+      };
     };
     return { document: { write: (h) => { buf += h; }, close: show, open: () => {} }, focus() {}, print() {}, close() {} };
   };
