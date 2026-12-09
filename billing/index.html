@@ -1703,7 +1703,7 @@ if (!draft.items[idx].hsn) draft.items[idx].hsn = rec.hsn || '';
 draft.items[idx].gst = rec.gst ?? 18;
 if (!draft.items[idx].rate) {
 const catProd = state.products.find((p) => p.name.toLowerCase() === rec.productName.toLowerCase());
-draft.items[idx].rate = catProd ? catProd.price : rec.purchasePrice;
+draft.items[idx].rate = catProd ? prodBillRate(catProd) : rec.purchasePrice;
 }
 }
 renderLineItems();
@@ -1810,10 +1810,13 @@ document.getElementById('inv-amount-paid').addEventListener('input', (e) => { dr
 document.getElementById('inv-notes').addEventListener('input', (e) => draft.notes = e.target.value);
 const itemSearchInput = document.getElementById('item-search-input');
 const itemSearchResults = document.getElementById('item-search-results');
+// 2026-12-09: Vyapar stock items ka sale rate GST ke saath (final price) hai
+function prodInclTax(p) { return !!(p && (p.saleWithTax || String(p.id || '').startsWith('vyp_'))); }
+function prodBillRate(p) { const pr = Number(p && p.price) || 0; if (!prodInclTax(p) || draft.taxInclusive || draft.taxMode === 'none') return pr; return Number((pr / (1 + (Number(p.gst) || 0) / 100)).toFixed(2)); }
 function addCatalogProductToBill(prod) {
 if (!prod) return;
 const emptyIdx = draft.items.findIndex((i) => !i.name && Number(i.rate) === 0);
-const newItem = { name: prod.name, hsn: prod.hsn, imei: '', qty: 1, rate: prod.price, discount: 0, gst: prod.gst };
+const newItem = { name: prod.name, hsn: prod.hsn, imei: prod._imei || '', qty: 1, rate: prodBillRate(prod), discount: 0, gst: prod.gst };
 if (emptyIdx !== -1) draft.items[emptyIdx] = newItem;
 else draft.items.push(newItem);
 itemSearchInput.value = '';
@@ -1827,6 +1830,20 @@ const q = (query || '').toLowerCase().trim();
 const matches = state.products.filter((p) =>
 !q || p.name.toLowerCase().includes(q) || (p.hsn || '').toLowerCase().includes(q)
 );
+const qd = q.replace(/\s/g, '');
+if (/^\d{4,}$/.test(qd)) {
+  const hits = state.imeiStock.filter((x) => x.status === 'In Stock' && String(x.imei).includes(qd)).slice(0, 10);
+  if (hits.length) {
+    itemSearchResults.innerHTML = hits.map((x) => `<button type="button" data-imei="${esc(x.imei)}" class="search-imei-opt w-full text-left px-3 py-2 hover:bg-rose-50"><div class="text-xs font-semibold text-slate-900 truncate">${esc(x.productName)}</div><div class="text-[10px] text-slate-500 font-mono">IMEI ${esc(x.imei)}</div></button>`).join('');
+    itemSearchResults.querySelectorAll('.search-imei-opt').forEach((btn) => btn.addEventListener('click', () => {
+      const rec = state.imeiStock.find((x) => x.imei === btn.dataset.imei); if (!rec) return;
+      const p = state.products.find((x) => x.name.toLowerCase() === String(rec.productName || '').toLowerCase()) || { name: rec.productName, hsn: rec.hsn || '8517', price: 0, gst: rec.gst ?? 18 };
+      addCatalogProductToBill(Object.assign({}, p, { _imei: rec.imei }));
+    }));
+    itemSearchResults.classList.remove('hidden');
+    return;
+  }
+}
 if (matches.length === 0) {
 itemSearchResults.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-400">No matching item found</div>';
 } else {
@@ -2434,7 +2451,7 @@ const p = state.products.find((x) => x.id === btn.dataset.id);
 if (!p) return;
 if (btn.dataset.act === 'bill') {
 const emptyIdx = draft.items.findIndex((i) => !i.name && Number(i.rate) === 0);
-const item = { name: p.name, hsn: p.hsn, qty: 1, rate: p.price, discount: 0, gst: p.gst };
+const item = { name: p.name, hsn: p.hsn, qty: 1, rate: prodBillRate(p), discount: 0, gst: p.gst };
 if (emptyIdx !== -1) draft.items[emptyIdx] = item;
 else draft.items.push(item);
 switchTab('billing');
@@ -3078,7 +3095,7 @@ name: rec.productName,
 hsn: rec.hsn || '',
 imei: rec.imei,
 qty: 1,
-rate: catProd ? catProd.price : rec.purchasePrice,
+rate: catProd ? prodBillRate(catProd) : rec.purchasePrice,
 discount: 0,
 gst: rec.gst ?? 18
 };
@@ -3514,7 +3531,7 @@ name: rec.productName,
 hsn: rec.hsn || '',
 imei: rec.imei,
 qty: 1,
-rate: catProd ? catProd.price : rec.purchasePrice,
+rate: catProd ? prodBillRate(catProd) : rec.purchasePrice,
 discount: 0,
 gst: rec.gst ?? 18
 };
@@ -4628,7 +4645,7 @@ function aisSearch() {
     const p = state.products.find((x) => x.id === b.dataset.id); if (!p) return;
     aisEl('ais-name').value = p.name; aisEl('ais-hsn').value = p.hsn || ''; aisEl('ais-unit').value = p.unit || 'pcs';
     aisEl('ais-gst').value = String(p.gst ?? 18);
-    aisEl('ais-wt').value = draft.taxInclusive ? 'with' : 'without';
+    aisEl('ais-wt').value = (draft.taxInclusive || prodInclTax(p)) ? 'with' : 'without';
     if (!(Number(aisEl('ais-rate').value) > 0)) aisEl('ais-rate').value = p.price || '';
     box.classList.add('hidden'); AIS.imeis = []; aisImeiUI(); aisCalc();
     if (!aisEl('ais-imei-btn').classList.contains('hidden')) aisPickImei(); else aisEl('ais-qty').focus();
@@ -6307,18 +6324,29 @@ function rpBind() {
     const q = aisEl('ais-name').value.trim().toLowerCase();
     const box = aisEl('ais-res');
     const list = state.products.filter((p) => !p.inactive && (!q || p.name.toLowerCase().includes(q))).slice(0, 30);
-    if (!q || !list.length) { box.classList.add('hidden'); return; }
-    box.innerHTML = `<div class="px-3 py-2 text-xs font-semibold text-slate-500 bg-slate-50">Saved Items</div>` + list.map((p) => {
+    const qd = q.replace(/\s/g, ''); const imHits = /^\d{4,}$/.test(qd) ? state.imeiStock.filter((x) => x.status === 'In Stock' && String(x.imei).includes(qd)).slice(0, 10) : [];
+    if (!q || (!list.length && !imHits.length)) { box.classList.add('hidden'); return; }
+    box.innerHTML = (imHits.length ? `<div class="px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50">IMEI se mila</div>` + imHits.map((x) => `<button type="button" data-imei="${esc(x.imei)}" class="ais-imei-opt w-full text-left px-3 py-2 border-t border-slate-100"><div class="text-sm font-semibold">${esc(x.productName)}</div><div class="text-[11px] text-slate-500 font-mono">IMEI ${esc(x.imei)}</div></button>`).join('') : '') + (list.length ? `<div class="px-3 py-2 text-xs font-semibold text-slate-500 bg-slate-50">Saved Items</div>` : '') + list.map((p) => {
       const s = aisStockLabel(p); const n = s.txt ? Number(s.txt.replace(/[^\d.-]/g, '')) : null;
       const sc = n == null ? 'text-slate-400' : n > 0 ? 'text-emerald-700' : 'text-rose-600';
       return `<button type="button" data-id="${esc(p.id)}" class="ais-opt w-full text-left px-3 py-2 border-t border-slate-100"><div class="flex justify-between gap-2"><span class="text-sm font-semibold">${esc(p.name)}</span><span class="text-xs font-bold ${sc} whitespace-nowrap">${n == null ? '' : 'Stock: ' + n}</span></div><div class="flex gap-4 text-[11px] text-slate-500"><span>Purchase: ${s.cost ? fmtINR(s.cost) : '-'}</span><span>Sale: ${p.price ? fmtINR(p.price) : '-'}</span></div></button>`;
     }).join('');
     box.classList.remove('hidden');
+    box.querySelectorAll('.ais-imei-opt').forEach((b) => b.addEventListener('click', () => {
+      const rec = state.imeiStock.find((x) => x.imei === b.dataset.imei); if (!rec) return;
+      const p = state.products.find((x) => x.name.toLowerCase() === String(rec.productName || '').toLowerCase());
+      aisEl('ais-name').value = rec.productName; aisEl('ais-hsn').value = (p && p.hsn) || rec.hsn || ''; aisEl('ais-unit').value = (p && p.unit) || 'pcs';
+      aisEl('ais-gst').value = String((p && p.gst) ?? rec.gst ?? 18);
+      aisEl('ais-wt').value = (draft.taxInclusive || prodInclTax(p)) ? 'with' : 'without';
+      if (p && p.price) aisEl('ais-rate').value = p.price;
+      aisEl('ais-qty').value = 1; AIS.rEx = null; AIS.imeis = [rec.imei];
+      box.classList.add('hidden'); aisImeiUI(); aisCalc();
+    }));
     box.querySelectorAll('.ais-opt').forEach((b) => b.addEventListener('click', () => {
       const p = state.products.find((x) => x.id === b.dataset.id); if (!p) return;
       aisEl('ais-name').value = p.name; aisEl('ais-hsn').value = p.hsn || ''; aisEl('ais-unit').value = p.unit || 'pcs';
       aisEl('ais-gst').value = String(p.gst ?? 18);
-      aisEl('ais-wt').value = draft.taxInclusive ? 'with' : 'without';
+      aisEl('ais-wt').value = (draft.taxInclusive || prodInclTax(p)) ? 'with' : 'without';
       if (!(Number(aisEl('ais-rate').value) > 0)) aisEl('ais-rate').value = p.price || '';
       box.classList.add('hidden'); AIS.imeis = []; aisImeiUI(); aisCalc();
       const s = aisStockLabel(p); const n = s.txt ? Number(s.txt.replace(/[^\d.-]/g, '')) : null;
@@ -6841,14 +6869,14 @@ pbNewItem = function (name) {
     const r = orig.apply(this, arguments);
     const box = aisEl('ais-res'), inp = aisEl('ais-name'); if (!box || !inp) return r;
     const q = inp.value.trim();
-    const none = box.classList.contains('hidden') || !box.querySelector('.ais-opt');
+    const none = box.classList.contains('hidden') || !box.querySelector('.ais-opt, .ais-imei-opt');
     if (none && !q) return r;
     const head = `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f8fafc;font-size:12px"><span style="color:#475569">Showing Saved Items</span><button type="button" class="ni-add" style="background:none;color:#2563eb;font-weight:700;font-size:13px">Add New Item</button></div>`;
     if (none) {
       box.innerHTML = head + `<button type="button" class="ni-add" style="display:block;width:100%;text-align:left;background:#eff6ff;padding:12px;border-top:1px solid #f1f5f9;font-size:14px;color:#1d4ed8;font-weight:600">"${esc(q)}" list mein nahi hai. ⊕ Naya item banao</button>`;
       box.classList.remove('hidden');
     } else {
-      const h = box.firstElementChild; if (h && !h.classList.contains('ais-opt')) h.outerHTML = head; else box.insertAdjacentHTML('afterbegin', head);
+      const h = box.firstElementChild; if (box.querySelector('.ais-imei-opt')) box.insertAdjacentHTML('afterbegin', head); else if (h && !h.classList.contains('ais-opt')) h.outerHTML = head; else box.insertAdjacentHTML('afterbegin', head);
     }
     box.querySelectorAll('.ni-add').forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
     box.querySelectorAll('.ni-add').forEach((b) => b.addEventListener('click', () => {
@@ -6856,7 +6884,7 @@ pbNewItem = function (name) {
       niOpen(inp.value.trim(), 'sale', (p) => {
         aisEl('ais-name').value = p.name; aisEl('ais-hsn').value = p.hsn || ''; aisEl('ais-unit').value = p.unit || 'pcs';
         aisEl('ais-gst').value = String(p.gst ?? 18);
-        aisEl('ais-wt').value = p.saleWithTax ? 'with' : 'without';
+        aisEl('ais-wt').value = prodInclTax(p) ? 'with' : 'without';
         if (p.price) aisEl('ais-rate').value = p.price;
         AIS.imeis = []; aisImeiUI(); aisCalc();
         if (!aisEl('ais-imei-btn').classList.contains('hidden')) showToast('Phone item: IMEI stock mein aane ke baad hi bikega', 'error');
