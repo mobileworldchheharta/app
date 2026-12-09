@@ -3372,55 +3372,113 @@ camStream = null;
 const qrReader = document.getElementById('qr-reader');
 if (qrReader) qrReader.innerHTML = '';
 }
+function imeiLuhn(n) { let s = 0; for (let i = 0; i < n.length; i++) { let d = +n[n.length - 1 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } s += d; } return s % 10 === 0; }
+function imeiFrom(raw) { const m = String(raw || '').match(/\d{15,}/g) || []; for (const r of m) { if (r.length === 15 && imeiLuhn(r)) return r; } return ''; }
 function openCameraScanner(title, continuous, onScan) {
+const imeiOnly = /imei/i.test(title) && !/item/i.test(title);
 document.getElementById('scanner-title').textContent = title;
 const statusEl = document.getElementById('scanner-status');
 const qrReader = document.getElementById('qr-reader');
-statusEl.textContent = 'Starting camera... Please allow camera permission.';
+statusEl.textContent = 'Camera khul raha hai...';
+statusEl.style.cssText = '';
 document.getElementById('scanner-modal').classList.remove('hidden');
 lucide.createIcons();
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-statusEl.textContent = 'Camera API unavailable in this browser. Please type IMEI manually.';
+statusEl.textContent = 'Camera nahi mila. IMEI type karo.';
 return;
 }
-const video = document.createElement('video');
-video.setAttribute('playsinline', 'true');
-video.className = 'w-full rounded-xl';
 qrReader.innerHTML = '';
-qrReader.appendChild(video);
-navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+qrReader.style.position = 'relative';
+const wrap = document.createElement('div');
+wrap.style.cssText = 'position:relative;width:100%;overflow:hidden;border-radius:12px;background:#020617;touch-action:manipulation';
+const video = document.createElement('video');
+video.setAttribute('playsinline', 'true'); video.muted = true;
+video.style.cssText = 'width:100%;display:block;transform-origin:center center;transition:transform .2s';
+wrap.appendChild(video);
+const guide = document.createElement('div');
+guide.style.cssText = 'position:absolute;left:12%;right:12%;top:38%;height:24%;border:3px solid #10b981;border-radius:12px;pointer-events:none';
+guide.innerHTML = '<div style="position:absolute;left:4%;right:4%;top:50%;height:2px;background:#f43f5e"></div>';
+wrap.appendChild(guide);
+const ring = document.createElement('div');
+ring.style.cssText = 'position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid #facc15;border-radius:50%;pointer-events:none;display:none';
+wrap.appendChild(ring);
+const bar = document.createElement('div');
+bar.style.cssText = 'position:absolute;left:8px;bottom:8px;display:flex;gap:8px';
+const mkB = (t) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.style.cssText = 'padding:7px 14px;border-radius:999px;background:#fff;color:#0f172a;font-size:13px;font-weight:700'; return x; };
+const bFlash = mkB('⚡ Flash'), bZoom = mkB('2x Zoom');
+bar.appendChild(bFlash); bar.appendChild(bZoom); wrap.appendChild(bar);
+const hint = document.createElement('div');
+hint.style.cssText = 'position:absolute;right:10px;top:8px;font-size:11px;color:#cbd5e1;pointer-events:none';
+hint.textContent = 'Focus ke liye tap karo'; wrap.appendChild(hint);
+qrReader.appendChild(wrap);
+let listEl = null, seen = [];
+if (continuous) { listEl = document.createElement('div'); listEl.style.cssText = 'margin-top:8px;max-height:140px;overflow:auto;font-size:12px;color:#334155;text-align:left'; qrReader.appendChild(listEl); }
+let track = null, caps = {}, torchOn = false, zoomed = false, softZoom = false;
+const setStatus = (t, kind) => { statusEl.textContent = t; statusEl.style.cssText = kind === 'ok' ? 'background:#ecfdf5;border-color:#10b981;color:#047857;font-weight:600' : kind === 'warn' ? 'background:#fffbeb;border-color:#f59e0b;color:#92400e' : ''; };
+const focusCont = () => { if (track && (caps.focusMode || []).includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); };
+wrap.addEventListener('click', (e) => {
+if (e.target.tagName === 'BUTTON') return;
+const r = wrap.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+ring.style.left = (x * 100) + '%'; ring.style.top = (y * 100) + '%'; ring.style.display = 'block';
+setTimeout(() => { ring.style.display = 'none'; }, 900);
+if (!track) return;
+const fm = caps.focusMode || [];
+const c = {}; if (fm.includes('single-shot')) c.focusMode = 'single-shot'; else if (fm.includes('continuous')) c.focusMode = 'continuous';
+if ('pointsOfInterest' in (track.getSettings ? track.getSettings() : {}) || caps.pointsOfInterest !== undefined) c.pointsOfInterest = [{ x, y }];
+const go = () => track.applyConstraints({ advanced: [c] }).catch(() => track.applyConstraints({ advanced: [{ focusMode: 'manual' }] }).then(() => track.applyConstraints({ advanced: [{ focusMode: c.focusMode || 'continuous' }] })).catch(() => {}));
+go(); setTimeout(focusCont, 2500);
+});
+bFlash.onclick = () => {
+if (!track || !caps.torch) { setStatus('Is camera mein flash control nahi hai', 'warn'); return; }
+torchOn = !torchOn; track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(() => {});
+bFlash.style.background = torchOn ? '#facc15' : '#fff';
+};
+bZoom.onclick = () => {
+zoomed = !zoomed; bZoom.style.background = zoomed ? '#10b981' : '#fff'; bZoom.style.color = zoomed ? '#fff' : '#0f172a';
+if (track && caps.zoom && caps.zoom.max > 1) { const z = zoomed ? Math.min(2, caps.zoom.max) : (caps.zoom.min || 1); track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {}); softZoom = false; video.style.transform = ''; }
+else { softZoom = zoomed; video.style.transform = zoomed ? 'scale(2)' : ''; }
+};
+const canvas = document.createElement('canvas'); const ctx2 = canvas.getContext('2d', { willReadFrequently: true });
+const start = (cons) => navigator.mediaDevices.getUserMedia({ video: cons });
+start({ facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] })
+.catch(() => start({ facingMode: 'environment' }))
 .then((stream) => {
-camStream = stream;
+camStream = stream; track = stream.getVideoTracks()[0];
+try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) { caps = {}; }
+if (!caps.torch) bFlash.style.opacity = '0.5';
+focusCont();
 video.srcObject = stream;
 return video.play();
 })
 .then(() => {
-if (!('BarcodeDetector' in window)) {
-statusEl.textContent = 'Camera open, but auto-barcode scan needs Chrome/Android BarcodeDetector. Please type IMEI manually.';
-return;
-}
-const detector = new BarcodeDetector({ formats: ['code_128', 'ean_13', 'ean_8', 'itf', 'qr_code', 'code_39'] });
-statusEl.textContent = continuous
-? 'Camera active — scan multiple IMEIs one by one.'
-: 'Camera active — point at IMEI barcode.';
+if (!('BarcodeDetector' in window)) { setStatus('Camera khula, par auto-scan is phone pe nahi chalta. IMEI type karo.', 'warn'); return; }
+const detector = new BarcodeDetector({ formats: ['code_128', 'ean_13', 'ean_8', 'itf', 'qr_code', 'code_39', 'data_matrix'] });
+setStatus(imeiOnly ? (continuous ? 'IMEI barcode hare dabbe mein rakho, ek ek karke scan karo' : 'IMEI barcode hare dabbe mein rakho') : 'Barcode camera ke saamne rakho');
+let lastWarn = 0;
 const scanFrame = async () => {
 if (!camStream) return;
 try {
 if (video.readyState >= 2) {
-const codes = await detector.detect(video);
+let src = video;
+if (softZoom && video.videoWidth) { const w = video.videoWidth / 2, h = video.videoHeight / 2; canvas.width = w * 2; canvas.height = h * 2; ctx2.drawImage(video, w / 2, h / 2, w, h, 0, 0, w * 2, h * 2); src = canvas; }
+const codes = await detector.detect(src);
 if (codes.length > 0) {
-const code = (codes[0].rawValue || '').trim();
+let code = '';
+if (imeiOnly) {
+const cw = (src.videoWidth || src.width) / 2, ch = (src.videoHeight || src.height) / 2;
+const valid = codes.map((c) => ({ v: imeiFrom(c.rawValue), b: c.boundingBox })).filter((c) => c.v);
+valid.sort((p, q) => { const d = (o) => o.b ? Math.hypot(o.b.x + o.b.width / 2 - cw, o.b.y + o.b.height / 2 - ch) : 0; return d(p) - d(q); });
+code = valid.length ? valid[0].v : '';
+if (!code && Date.now() - lastWarn > 1500) { lastWarn = Date.now(); setStatus('Ye IMEI nahi hai (EAN/serial) — IMEI wala barcode dabbe mein rakho', 'warn'); }
+} else code = (codes[0].rawValue || '').trim();
 const now = Date.now();
 if (code && (code !== lastScannedCode || now - lastScanTime >= 2000)) {
-lastScannedCode = code;
-lastScanTime = now;
-playBeep();
-statusEl.textContent = `Scanned: ${code}`;
+lastScannedCode = code; lastScanTime = now;
+playBeep(); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
+setStatus('✓ Scan hua: ' + code, 'ok');
+if (listEl && !seen.includes(code)) { seen.unshift(code); listEl.innerHTML = '<b>Is baar scan hue (' + seen.length + ')</b><br>' + seen.map((m) => '<span style="font-family:monospace">' + m + '</span>').join('<br>'); }
 onScan(code);
-if (!continuous) {
-setTimeout(stopCameraScanner, 350);
-return;
-}
+if (!continuous) { setTimeout(stopCameraScanner, 350); return; }
 }
 }
 }
@@ -3430,7 +3488,7 @@ camRaf = requestAnimationFrame(scanFrame);
 camRaf = requestAnimationFrame(scanFrame);
 })
 .catch((err) => {
-statusEl.textContent = 'Camera unavailable or permission denied (' + (err?.message || err) + '). You can type IMEI manually.';
+setStatus('Camera nahi khula (' + (err?.message || err) + '). IMEI type kar sakte ho.', 'warn');
 });
 }
 document.getElementById('btn-close-scanner').addEventListener('click', stopCameraScanner);
