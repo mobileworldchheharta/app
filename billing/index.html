@@ -6300,6 +6300,55 @@ ${S.mode === 'add' ? `<label class="block text-xs text-slate-500">Purchase Price
   };
 })();
 
+// ---------------- ANDROID BACK BUTTON: back = pichli screen, home pe 2 baar = band (2026-12-09) ----------------
+(function backNavInit() {
+  if (window.__mwBack) return; window.__mwBack = true;
+  const stack = []; let nav = false, armed = 0, cur = activeTab;
+  const osw = switchTab;
+  switchTab = function (t) {
+    if (!nav && t !== cur) { if (t === 'home') stack.length = 0; else { const i = stack.lastIndexOf(t); if (i >= 0) stack.length = i; else stack.push(cur); } }
+    cur = t; return osw.apply(this, arguments);
+  };
+  const vis = (el) => { if (!el || !el.isConnected) return false; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const r = el.getBoundingClientRect(); return r.width > 50 && r.height > 50; };
+  function topOverlay() {
+    const C = [];
+    document.querySelectorAll('body > *').forEach((el, i) => {
+      if (!vis(el)) return; const cs = getComputedStyle(el); if (cs.position !== 'fixed') return;
+      const r = el.getBoundingClientRect(); if (r.height < innerHeight * 0.6 || r.width < innerWidth * 0.6) return;
+      C.push({ el, z: parseInt(cs.zIndex, 10) || 0, i });
+    });
+    C.sort((a, b) => b.z - a.z || b.i - a.i); return C.length ? C[0].el : null;
+  }
+  function closeOverlay(o) {
+    const id = o.id;
+    const known = { 'form-modal': () => o.classList.add('hidden'), 'confirm-modal': () => o.classList.add('hidden'), 'preview-modal': () => document.getElementById('btn-close-preview').click(), 'scanner-modal': () => document.getElementById('btn-close-scanner').click(), 'ais-sheet': () => (typeof aisClose === 'function' ? aisClose() : o.remove()), 'pk-sheet': () => { o.remove(); document.body.classList.remove('mw-lock'); } };
+    if (known[id]) { known[id](); return; }
+    const btn = o.querySelector('[data-back]') || o.querySelector('#ni-back') || [...o.querySelectorAll('button')].find((b) => vis(b) && (/^\s*(←|×|✕|✖)\s*$/.test(b.textContent) || b.querySelector('.lucide-arrow-left,.lucide-x,[data-lucide="arrow-left"],[data-lucide="x"]')));
+    if (btn) { btn.click(); if (vis(o) && topOverlay() === o && !o.querySelector('[data-back]')) o.style.display = 'none'; return; }
+    if (/^pb-/.test(id)) o.style.display = 'none'; else o.remove();
+    document.body.style.overflow = ''; document.body.classList.remove('mw-lock');
+  }
+  function handleBack() {
+    const o = topOverlay();
+    if (o) { closeOverlay(o); return true; }
+    if (cur === 'reports') { const rb = document.getElementById('rp-back'); if (rb && vis(rb)) { const h = document.getElementById('tab-reports'); const before = h ? h.innerHTML.length : 0; nav = true; try { rb.click(); } finally { nav = false; } if (cur !== 'reports') { stack.length = Math.max(0, stack.lastIndexOf(cur)); } return true; } }
+    if (stack.length) { const t = stack.pop(); nav = true; try { switchTab(t); } finally { nav = false; } return true; }
+    if (cur !== 'home') { nav = true; try { switchTab('home'); } finally { nav = false; } return true; }
+    return false;
+  }
+  const guard = () => { try { history.pushState({ mw: 'guard' }, ''); } catch (e) {} };
+  try { history.replaceState({ mw: 'base' }, ''); } catch (e) {}
+  guard();
+  window.addEventListener('popstate', (ev) => {
+    if (ev.state && ev.state.mw === 'guard') return;
+    if (handleBack()) { armed = 0; guard(); return; }
+    // home page, kuch khula nahi: pehli baar warning, 2 sec mein dobara back = app band
+    armed = Date.now();
+    try { showToast('Band karne ke liye dobara Back dabao', 'info'); } catch (e) {}
+    setTimeout(() => { if (armed && Date.now() - armed >= 1900) { armed = 0; guard(); } }, 2000);
+  });
+})();
+
 })();
 </script>
 </body>
