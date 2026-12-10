@@ -5300,7 +5300,7 @@ ${g.items.map((m, i) => `<div style="border:1px solid #e2e8f0;border-radius:10px
   f.querySelector('[data-back]').onclick = () => f.remove();
   f.querySelector('#pe-save').onclick = () => {
     const sup = f.querySelector('#pe-sup').value.trim() || g.sup; const d = f.querySelector('#pe-date').value || g.d;
-    let renamed = 0;
+    let renamed = 0; const oldNames = [];
     const prodFor = (nm, from) => { let p = state.products.find((x) => x.name.toLowerCase() === nm.toLowerCase()); if (!p && from) { p = JSON.parse(JSON.stringify(from)); p.id = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000); p.name = nm; p.stockIn = []; delete p.stock; delete p.openingStock; state.products.push(p); } return p; };
     g.items.forEach((m, i) => {
       const nn = (f.querySelector(`[data-pen="${i}"]`).value || '').trim();
@@ -5313,8 +5313,9 @@ ${g.items.map((m, i) => `<div style="border:1px solid #e2e8f0;border-radius:10px
       } else {
         g.ins.forEach((o) => { if (o.p.name !== m.name) return; const np = prodFor(nn, o.p); if (!np || np === o.p) return; o.p.stockIn = (o.p.stockIn || []).filter((y) => y !== o.e); np.stockIn = (np.stockIn || []).concat([o.e]); o.p = np; });
       }
-      m.name = nn;
+      oldNames.push(m.name); m.name = nn;
     });
+    oldNames.forEach((on) => { const k = on.toLowerCase(); const op = state.products.find((x) => x.name.toLowerCase() === k); if (!op) return; if ((state.imeiStock || []).some((x) => String(x.productName || '').toLowerCase() === k)) return; if ((op.stockIn || []).some((e) => Number(e.q) || 0)) return; if (stkOf(op) !== 0) return; state.products = state.products.filter((x) => x !== op); });
     g.items.forEach((m, i) => {
       const cs = f.querySelector(`[data-pec="${i}"]`), bs = f.querySelector(`[data-peb="${i}"]`); if (!cs || !bs) return;
       const cv = cs.value, bv = bs.value, old = peCB({ im: [], name: m.name });
