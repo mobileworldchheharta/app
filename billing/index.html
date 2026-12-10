@@ -5485,8 +5485,9 @@ function vdRender() {
     C(hd(`Payment Mode (${mName})`, 'id="vd-pm"') + (pmL.length ? two(box(esc(pmL[0][0]), fmtINR(pmL[0][1]), '#059669'), pmL[1] ? box(esc(pmL[1][0]), fmtINR(pmL[1][1]), '#059669') : box('—', fmtINR(0))) + `<div class="mt-2">${pmL.slice(2).map(([k, v]) => row(k, fmtINR(v))).join('')}</div>` : '<div class="text-sm text-slate-500">Is mahine koi sale nahi</div>')) +
     C(hd('Inventory', 'id="vd-inv"') + two(box('Stock Value', fmtINR(sv), '#059669'), box('No. of Items', L.length)) + `<button type="button" id="vd-low" class="w-full flex justify-between items-center mt-3 text-sm font-bold text-slate-700"><span>Low Stock Items (${low.length})</span><span>›</span></button>${low.slice(0, 5).map((r) => row(r.name, r.q, r.q < 0 ? '#e11d48' : '#64748b')).join('')}`) +
     C(hd('Loyalty', '') + row(`Loyalty Redeemed (${mName})`, fmtINR(loyM))) +
-    C('<div id="bs-card"></div>');
+    C('<div id="bs-card"></div>') + (STAFF_MODE ? '' : '<div id="sm-card"></div>');
   try { bsRender(); } catch (e) {}
+  if (!STAFF_MODE) { try { smRender(); smFetch(false); } catch (e) { console.error(e); } }
   const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
   on('vd-rep', () => { RP.view = 'list'; switchTab('reports'); });
   on('vd-due', () => switchTab('invoices'));
@@ -5496,6 +5497,93 @@ function vdRender() {
   on('vd-inv', () => { VS.view = 'sum'; VS.stk = 'All'; switchTab('stock'); });
   on('vd-low', () => { VS.view = 'sum'; VS.stk = 'Low'; VS.lim = 40; switchTab('stock'); });
   try { lucide.createIcons(); } catch (e) {}
+}
+// Stock Milao: Stock Tally vs Billing IMEI (phones) — Rohit 2026-12-10
+const SM_API = 'https://script.google.com/macros/s/AKfycbzDw7XMX7mnqMQ4TmPR17k3dhA7KvMt2ql4CfXSfQGJmfgsyhWgqiX_ncMc1E68Ag8zmg/exec';
+const SM = { data: null, at: 0, busy: false, err: '', open: false, tab: 'farak' };
+const SM_SEED = { 'itel|p806/128': 'itel|power806/128', 'lava|evo6/128': 'lava|evobolt6/128', 'lava|a1tejas': 'lava|tejas', 'lava|gempower+': 'lava|gempower', 'tecno|sparkgo34/64': 'tecno|sparkgo3', 'vivo|v70e8/256': 'vivo|v70fe8/256', 'vivo|s2demo': 'vivo|s2demo8/256', 'infinix|smart204/64demo': 'infinix|smart204/64', 'samsung|a176/128ta': 'samsung|a17ta6/128' };
+function smPin() { return localStorage.getItem('mw_tally_pin') || localStorage.getItem('mwst_pin') || ''; }
+function smBr(b) { b = String(b || '').toLowerCase().replace(/\s+/g, ' ').trim(); if (/redmi|xiaomi|poco/.test(b)) return 'redmi'; if (/^i ?kall$|^i$/.test(b)) return 'ikall'; if (/boltt/.test(b)) return 'lava'; if (/one ?plus|^one$/.test(b)) return 'oneplus'; if (/ai\+/.test(b)) return 'ai+'; if (/nok/.test(b)) return 'nokia'; return b; }
+const SM_STOP = new Set(['5g', '4g', 'moto', 'phone', 'nokai', 'nokia', 'redmi', 'poco', 'xiaomi', 'samsung', 'vivo', 'oppo', 'infinix', 'itel', 'jio', 'lava', 'motorola', 'realme', 'tecno', 'hmd', 'iqoo', 'nothing', 'caul', 'ai+', 'oneplus', 'bharat', 'kall', 'ikall', 'barphone', 'boltt', 'apple', 'iphone']);
+function smKey(brand, txt) {
+  let t = String(txt || '').toLowerCase().replace(/one\s*plus/g, 'oneplus').replace(/(\d+)\s*gb/g, '$1').replace(/\bplus\b/g, '+').replace(/[()]/g, ' ');
+  const ws = t.split(/\s+/).filter((w) => w && !SM_STOP.has(w) && !(w === 'i' || w === 'one'));
+  return smBr(brand) + '|' + ws.join('').replace(/[^a-z0-9+\/]/g, '');
+}
+function smLinks() { const s = state.settings || {}; return Object.assign({}, SM_SEED, s.tallyLinks || {}); }
+async function smFetch(force) {
+  if (SM.busy) return; if (!force && SM.data && Date.now() - SM.at < 120000) return;
+  const pin = smPin(); if (!pin) { SM.err = 'pin'; smRender(); return; }
+  SM.busy = true; SM.err = ''; smRender();
+  try {
+    const r = await fetch(SM_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, action: 'state' }) });
+    const d = await r.json();
+    if (!d.ok) { if (d.pinError) { localStorage.removeItem('mw_tally_pin'); SM.err = 'badpin'; } else SM.err = d.error || 'Error'; }
+    else { SM.data = d.state.stock || []; SM.at = Date.now(); }
+  } catch (e) { SM.err = 'net'; }
+  SM.busy = false; smRender();
+}
+function smCalc() {
+  const T = {}, B = {}, TN = {}, BN = {}, links = smLinks();
+  (SM.data || []).forEach((s) => {
+    if (s.hidden || !/^(mobiles|keypad phone|smartphone)$/i.test(String(s.category || '').trim())) return;
+    const q = Object.values(s.colors || {}).reduce((a, v) => a + (Number(v) || 0), 0);
+    const k = smKey(s.brand, (s.model || '') + ' ' + (s.variant || ''));
+    T[k] = (T[k] || 0) + q; if (q > 0 || !TN[k]) TN[k] = [s.brand, s.model, s.variant].filter(Boolean).join(' ');
+  });
+  (state.imeiStock || []).forEach((x) => {
+    if (x.status !== 'In Stock' || !/^(smartphone|keypad phone|mobiles)$/i.test(String(x.category || '').trim())) return;
+    let k = smKey(x.brand, x.productName); if (links[k]) k = links[k];
+    B[k] = (B[k] || 0) + 1; BN[k] = BN[k] || x.productName;
+  });
+  const keys = [...new Set([...Object.keys(T), ...Object.keys(B)])];
+  const rows = keys.map((k) => ({ k, t: T[k] || 0, b: B[k] || 0, n: TN[k] || BN[k] || k })).filter((r) => r.t || r.b);
+  const tt = rows.reduce((a, r) => a + r.t, 0), bt = rows.reduce((a, r) => a + r.b, 0);
+  const far = rows.filter((r) => r.t !== r.b).sort((a, b) => Math.abs(b.t - b.b) - Math.abs(a.t - a.b) || a.n.localeCompare(b.n));
+  const mat = rows.filter((r) => r.t === r.b).sort((a, b) => a.n.localeCompare(b.n));
+  return { tt, bt, far, mat, TN, BN };
+}
+function smRender() {
+  const el = document.getElementById('sm-card'); if (!el) return;
+  const head = (st) => `<div class="flex items-center justify-between mb-2"><div class="font-bold text-slate-900">Stock Milao</div><button type="button" id="sm-ref" class="text-xs font-bold" style="color:#2563eb">${st}</button></div>`;
+  if (SM.err === 'pin' || SM.err === 'badpin') {
+    el.innerHTML = head('') + `<div class="text-xs text-slate-500 mb-2">${SM.err === 'badpin' ? '<span style="color:#e11d48;font-weight:700">Galat PIN.</span> ' : ''}Stock Tally app ka Shop PIN ek baar daalo (sirf is phone me save hoga).</div>
+<div style="display:flex;gap:8px"><input id="sm-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Stock Tally PIN" style="flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:14px"><button type="button" id="sm-pin-ok" style="background:#e11d48;color:#fff;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px">Save</button></div>`;
+    const b = document.getElementById('sm-pin-ok'); if (b) b.onclick = () => { const v = (document.getElementById('sm-pin').value || '').trim(); if (!/^\d{4}$/.test(v)) { try { showToast('4 digit PIN daalo'); } catch (e) {} return; } localStorage.setItem('mw_tally_pin', v); SM.err = ''; smFetch(true); };
+    return;
+  }
+  if (!SM.data) { el.innerHTML = head(SM.busy ? '' : '↻') + `<div class="text-sm text-slate-500">${SM.busy ? 'Stock Tally se data aa raha hai...' : SM.err === 'net' ? 'Net nahi mila, ↻ dabao' : esc(SM.err || 'Loading...')}</div>`; const r = document.getElementById('sm-ref'); if (r) r.onclick = () => smFetch(true); return; }
+  const c = smCalc(), d = c.bt - c.tt, ok = c.far.length === 0;
+  const t = new Date(SM.at); const tm = t.toTimeString().slice(0, 5);
+  const box = (l, v, col) => `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px"><div class="text-[11px] text-slate-500">${l}</div><div style="font-size:20px;font-weight:800;color:${col || '#0f172a'}">${v}</div></div>`;
+  const sg = (n) => (n > 0 ? '+' : '') + n;
+  let h = `<div style="background:${ok ? '#f0fdf4' : '#fff1f2'};border:2px solid ${ok ? '#16a34a' : '#e11d48'};border-radius:14px;padding:12px">` + head(SM.busy ? '...' : '↻ ' + tm) +
+    `<div class="text-xs text-slate-500 mb-2">Smartphone + Keypad (Stock Tally vs Billing IMEI)</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${box('Stock Tally', c.tt)}${box('Billing IMEI', c.bt)}${box('Farak', sg(d), ok ? '#16a34a' : '#e11d48')}</div>`;
+  if (ok) h += `<div class="text-sm font-bold mt-2" style="color:#15803d">✓ Sab match hai</div>`;
+  else {
+    h += `<div class="text-sm font-bold mt-3" style="color:#be123c">${c.far.length} model me farak hai</div>`;
+    const list = SM.open ? c.far : c.far.slice(0, 5);
+    h += list.map((r) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #fecdd3"><div style="min-width:0;padding-right:8px"><div class="text-sm font-semibold text-slate-900 truncate">${esc(r.n)}</div><div class="text-[11px] text-slate-500">Tally ${r.t} · Billing ${r.b}</div></div><div style="font-weight:800;color:#e11d48;white-space:nowrap">${sg(r.b - r.t)}</div></div>`).join('');
+    if (SM.open) {
+      const tOnly = c.far.filter((r) => r.b === 0 && r.t > 0), bOnly = c.far.filter((r) => r.t === 0 && r.b > 0);
+      if (tOnly.length && bOnly.length) {
+        h += `<div class="text-sm font-bold mt-3 text-slate-900">Naam jodo (agar same model hai)</div><div class="text-[11px] text-slate-500 mb-1">Billing wala naam Tally ke kis model jaisa hai?</div>` +
+          bOnly.map((r) => `<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><div class="text-xs font-semibold text-slate-800" style="flex:1;min-width:0">${esc(r.n)}</div><select data-smlink="${esc(r.k)}" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:4px;font-size:12px"><option value="">Same hai?</option>${tOnly.map((x) => `<option value="${esc(x.k)}">${esc(x.n)}</option>`).join('')}</select></div>`).join('');
+      }
+      h += `<div class="text-xs text-slate-500 mt-3">Match: ${c.mat.length} model</div>`;
+    }
+    h += `<button type="button" id="sm-more" style="margin-top:10px;width:100%;background:#e11d48;color:#fff;border-radius:999px;padding:9px;font-weight:700;font-size:14px">${SM.open ? 'Kam dikhao' : 'Poori list dekho ›'}</button>`;
+  }
+  h += `</div>`;
+  el.innerHTML = h;
+  const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
+  on('sm-ref', () => smFetch(true)); on('sm-more', () => { SM.open = !SM.open; smRender(); });
+  el.querySelectorAll('[data-smlink]').forEach((s) => s.onchange = () => {
+    if (!s.value) return; state.settings = state.settings || {}; state.settings.tallyLinks = Object.assign({}, state.settings.tallyLinks || {}, { [s.getAttribute('data-smlink')]: s.value });
+    try { saveState(); } catch (e) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); scheduleSync(); } catch (e2) {} }
+    smRender();
+  });
 }
 // Brand Wise Share (pie: volume + value) — Rohit 2026-12-10
 const BS = { from: '', to: '', seg: 'all', brand: 'all', fin: 'all' };
