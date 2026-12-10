@@ -5517,9 +5517,9 @@ function vdRender() {
     C(hd(`Payment Mode (${mName})`, 'id="vd-pm"') + (pmL.length ? two(box(esc(pmL[0][0]), fmtINR(pmL[0][1]), '#059669'), pmL[1] ? box(esc(pmL[1][0]), fmtINR(pmL[1][1]), '#059669') : box('—', fmtINR(0))) + `<div class="mt-2">${pmL.slice(2).map(([k, v]) => row(k, fmtINR(v))).join('')}</div>` : '<div class="text-sm text-slate-500">Is mahine koi sale nahi</div>')) +
     C(hd('Inventory', 'id="vd-inv"') + two(box('Stock Value', fmtINR(sv), '#059669'), box('No. of Items', L.length)) + `<button type="button" id="vd-low" class="w-full flex justify-between items-center mt-3 text-sm font-bold text-slate-700"><span>Low Stock Items (${low.length})</span><span>›</span></button>${low.slice(0, 5).map((r) => row(r.name, r.q, r.q < 0 ? '#e11d48' : '#64748b')).join('')}`) +
     C(hd('Loyalty', '') + row(`Loyalty Redeemed (${mName})`, fmtINR(loyM))) +
-    C('<div id="bs-card"></div>') + (STAFF_MODE ? '' : '<div id="sm-card"></div>');
+    C('<div id="bs-card"></div>') + (STAFF_MODE ? '' : '<div id="ps-card"></div><div id="sm-card"></div>');
   try { bsRender(); } catch (e) {}
-  if (!STAFF_MODE) { try { smRender(); smFetch(false); } catch (e) { console.error(e); } }
+  if (!STAFF_MODE) { try { psRender(); } catch (e) { console.error(e); } try { smRender(); smFetch(false); } catch (e) { console.error(e); } }
   const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
   on('vd-rep', () => { RP.view = 'list'; switchTab('reports'); });
   on('vd-due', () => switchTab('invoices'));
@@ -5532,6 +5532,35 @@ function vdRender() {
 }
 // Stock Milao: Stock Tally vs Billing IMEI (phones) — Rohit 2026-12-10
 const SM_API = 'https://script.google.com/macros/s/AKfycbzDw7XMX7mnqMQ4TmPR17k3dhA7KvMt2ql4CfXSfQGJmfgsyhWgqiX_ncMc1E68Ag8zmg/exec';
+// Purana Stock (owner only): In Stock IMEIs older than N days
+const PS = { min: 30, open: false, sel: '' };
+function psDays(d) { const t = new Date(String(d || '').slice(0, 10) + 'T00:00:00'); if (isNaN(t)) return 0; const n = new Date(); n.setHours(0, 0, 0, 0); return Math.max(0, Math.round((n - t) / 86400000)); }
+function psCalc(min) {
+  const m = {};
+  (state.imeiStock || []).forEach((x) => { if (x.status !== 'In Stock') return; const dd = psDays(x.purchaseDate); if (dd < min) return; const k = x.productName || '-'; (m[k] = m[k] || { n: k, list: [], val: 0, old: 0 }).list.push({ x, dd }); m[k].val += Number(x.purchasePrice) || 0; m[k].old = Math.max(m[k].old, dd); });
+  const rows = Object.values(m).sort((a, b) => b.old - a.old || b.val - a.val); rows.forEach((r) => r.list.sort((a, b) => b.dd - a.dd));
+  return { rows, pcs: rows.reduce((a, r) => a + r.list.length, 0), val: rows.reduce((a, r) => a + r.val, 0), old: rows.length ? rows[0].old : 0 };
+}
+function psINR(n) { return fmtINR(Math.round(Number(n) || 0)).replace(/\.00$/, ''); }
+function psRender() {
+  const el = document.getElementById('ps-card'); if (!el) return;
+  const c = psCalc(PS.min);
+  const chip = (v) => `<button type="button" data-psmin="${v}" style="border:2px solid #f59e0b;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;background:${PS.min === v ? '#f59e0b' : '#fff'};color:${PS.min === v ? '#fff' : '#b45309'}">${v}+ din</button>`;
+  const box = (l, v) => `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px;min-width:0"><div class="text-[11px] text-slate-500">${l}</div><div style="font-size:17px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div></div>`;
+  let h = `<div style="background:#fffbeb;border:2px solid #f59e0b;border-radius:14px;padding:12px"><div class="font-bold text-slate-900">Purana Stock</div><div class="text-xs text-slate-500 mb-2">Jo phone itne din se bike nahi</div><div style="display:flex;gap:8px;margin-bottom:10px">${chip(30)}${chip(60)}${chip(90)}</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${box('Phone', c.pcs)}${box('Paisa phasa', psINR(c.val))}${box('Sabse purana', c.old + ' din')}</div>`;
+  if (!c.rows.length) h += `<div class="text-sm font-bold mt-3" style="color:#15803d">✓ ${PS.min}+ din purana koi phone nahi</div>`;
+  else {
+    const list = PS.open ? c.rows : c.rows.slice(0, 6);
+    h += '<div style="margin-top:6px">' + list.map((r) => { const op = PS.sel === r.n; return `<div style="border-bottom:1px solid #fde68a"><button type="button" data-psm="${esc(r.n)}" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 0;text-align:left;background:none;border:0"><div style="min-width:0;padding-right:8px"><div class="text-sm font-semibold text-slate-900 truncate">${esc(r.n)}</div><div class="text-[11px] text-slate-500">${r.list.length} pc · sabse purana ${r.old} din</div></div><div style="text-align:right;white-space:nowrap"><div style="font-weight:800;color:#b45309;font-size:14px">${psINR(r.val)}</div><div style="color:#94a3b8">${op ? '▾' : '›'}</div></div></button>${op ? '<div style="background:#fff;border:1px solid #fde68a;border-radius:10px;padding:4px 10px;margin-bottom:8px">' + r.list.map(({ x, dd }) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #fde68a;font-size:12px"><div style="min-width:0"><div style="font-weight:700;color:#0f172a;font-family:monospace">${esc(x.imei || '-')}</div><div style="color:#64748b">${esc(x.purchaseDate || '-')} · ${esc(x.supplier || '-')}</div></div><div style="text-align:right;white-space:nowrap"><div style="font-weight:700;color:#b45309">${dd} din</div><div style="color:#64748b">${psINR(Number(x.purchasePrice) || 0)}</div></div></div>`).join('') + '</div>' : ''}</div>`; }).join('') + '</div>';
+    if (c.rows.length > 6) h += `<button type="button" id="ps-more" style="width:100%;margin-top:8px;color:#2563eb;font-weight:700;font-size:14px;background:none;border:0">${PS.open ? 'Kam dikhao ▴' : 'Poori list dekho (' + c.rows.length + ') ▾'}</button>`;
+  }
+  h += `<div class="text-[11px] text-slate-500 mt-2">Model tap karo, uske IMEI dikhenge. Vyapar wale phone 8 Dec 2026 se gine.</div></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-psmin]').forEach((b) => { b.onclick = () => { PS.min = Number(b.getAttribute('data-psmin')); PS.sel = ''; psRender(); }; });
+  el.querySelectorAll('[data-psm]').forEach((b) => { b.onclick = () => { const n = b.getAttribute('data-psm'); PS.sel = PS.sel === n ? '' : n; psRender(); }; });
+  const mb = document.getElementById('ps-more'); if (mb) mb.onclick = () => { PS.open = !PS.open; psRender(); };
+}
 const SM = { data: null, at: 0, busy: false, err: '', open: false, tab: 'farak' };
 const SM_SEED = { 'itel|p806/128': 'itel|power806/128', 'lava|evo6/128': 'lava|evobolt6/128', 'lava|a1tejas': 'lava|tejas', 'lava|gempower+': 'lava|gempower', 'tecno|sparkgo34/64': 'tecno|sparkgo3', 'vivo|v70e8/256': 'vivo|v70fe8/256', 'vivo|s2demo': 'vivo|s2demo8/256', 'infinix|smart204/64demo': 'infinix|smart204/64', 'samsung|a176/128ta': 'samsung|a17ta6/128' };
 function smPin() { return localStorage.getItem('mw_tally_pin') || localStorage.getItem('mwst_pin') || ''; }
