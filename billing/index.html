@@ -1036,6 +1036,7 @@ class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none"
 <span class="text-slate-400">to</span>
 <input id="cust-to-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none w-full" />
 <button id="btn-cust-clear-dates" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium shrink-0">Clear</button>
+<button id="btn-cust-xls" type="button" title="Excel Download" aria-label="Excel Download" style="background:#047857;color:#fff;border-radius:8px;padding:5px 7px;flex-shrink:0;line-height:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></button>
 </div>
 </div>
 </div>
@@ -2729,6 +2730,44 @@ document.getElementById('btn-cust-clear-dates').addEventListener('click', () => 
 document.getElementById('cust-from-date').value = '';
 document.getElementById('cust-to-date').value = '';
 renderCustomers();
+});
+// 2026-12-10: Customers segment-wise Excel (current filters)
+document.getElementById('btn-cust-xls').addEventListener('click', async () => {
+try {
+const cFrom = document.getElementById('cust-from-date').value, cTo = document.getElementById('cust-to-date').value;
+const brandVal = document.getElementById('cust-brand-filter').value;
+const inR = (p) => (!cFrom || p.date >= cFrom) && (!cTo || p.date <= cTo) && (custSegmentFilter === 'all' || p.seg === custSegmentFilter) && (brandVal === 'all' || p.brand === brandVal);
+const custs = getFilteredCustomers();
+const sales = [], CL = [], SG = {};
+custs.forEach((c) => {
+  const ps = c.purchases.filter(inR); if (!ps.length) return;
+  let tot = 0, last = ps[0];
+  ps.forEach((p) => {
+    const amt = Math.round((Number(p.amount) || 0) * 100) / 100; tot += amt; if (p.date >= last.date) last = p;
+    sales.push([p.date, p.invNo, c.name, c.phone || '', p.model, p.brand || '', p.seg || '', amt]);
+    const g = SG[p.seg || '-'] || (SG[p.seg || '-'] = { c: new Set(), n: 0, a: 0 }); g.c.add(c.name.toLowerCase()); g.n++; g.a += amt;
+  });
+  CL.push([c.name, c.phone || '', ps.length, Math.round(tot * 100) / 100, last.model, last.date]);
+});
+if (!sales.length) { showToast('Is filter mein koi sale nahi', 'error'); return; }
+sales.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)); CL.sort((a, b) => b[3] - a[3]);
+const order = ['Below 10k', '10-20k', '20-30k', '30-50k', '50k Above', '-'];
+const SR = order.filter((k) => SG[k]).map((k) => [k, SG[k].c.size, SG[k].n, Math.round(SG[k].a * 100) / 100]);
+SR.push(['Total', CL.length, sales.length, Math.round(sales.reduce((t, r) => t + r[7], 0) * 100) / 100]);
+const range = (cFrom || 'Shuru') + ' se ' + (cTo || todayStr());
+const head = (t) => [[t + '  |  ' + range + (custSegmentFilter !== 'all' ? '  |  Segment: ' + custSegmentFilter : '') + (brandVal !== 'all' ? '  |  Brand: ' + brandVal : '')], []];
+const A1 = head('Sale List').concat([['Date', 'Bill No', 'Customer', 'Mobile', 'Model', 'Brand', 'Segment', 'Amount']], sales);
+const A2 = head('Customer List').concat([['Customer', 'Mobile', 'Phones', 'Total', 'Last Model', 'Last Date']], CL);
+const A3 = head('Segment Summary').concat([['Segment', 'Customers', 'Phones', 'Sale Amount']], SR);
+const name = 'Customers_Segment_' + (cFrom || 'all') + '_to_' + (cTo || todayStr()) + '.xlsx';
+if (!window.XLSX) await waLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+const wb = XLSX.utils.book_new();
+[[A1, 'Sale List', [12, 14, 22, 14, 30, 14, 12, 12]], [A2, 'Customer List', [22, 14, 8, 12, 30, 12]], [A3, 'Segment Summary', [14, 12, 10, 14]]].forEach(([A, n, w]) => { const ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = w.map((x) => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, n); });
+const blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+if (window.MWAndroid && MWAndroid.openFile) { mwXlOpen(blob, name); return; }
+const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+showToast(name + ' save ho gayi (Downloads)');
+} catch (e) { showToast('Excel nahi bani, internet check karo', 'error'); }
 });
 document.getElementById('btn-copy-wa-numbers').addEventListener('click', () => {
 const nums = getFilteredCustomers()
