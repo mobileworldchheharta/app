@@ -5549,8 +5549,9 @@ function smCalc() {
     T[k] = (T[k] || 0) + q; if (q > 0 || !TN[k]) TN[k] = [s.brand, s.model, s.variant].filter(Boolean).join(' ');
   });
   (state.imeiStock || []).forEach((x) => {
-    if (x.status !== 'In Stock' || !/^(smartphone|keypad phone|mobiles)$/i.test(String(x.category || '').trim())) return;
+    if (x.status !== 'In Stock') return;
     let k = smKey(x.brand, x.productName); if (links[k]) k = links[k];
+    if (!/^(smartphone|keypad phone|mobiles)$/i.test(String(x.category || '').trim()) && !(k in T)) return;
     B[k] = (B[k] || 0) + 1; BN[k] = BN[k] || x.productName;
   });
   const keys = [...new Set([...Object.keys(T), ...Object.keys(B)])];
