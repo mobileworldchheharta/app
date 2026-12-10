@@ -1380,6 +1380,7 @@ if (!Array.isArray(parsed.categories)) parsed.categories = defaultState().catego
 if (!Array.isArray(parsed.returns)) parsed.returns = [];
 if (!Array.isArray(parsed.staff)) parsed.staff = [];
 if (!parsed.nextRetSeq) parsed.nextRetSeq = 1;
+try { mwFixBrands(parsed); } catch (e) {}
 return parsed;
 }
 }
@@ -4785,11 +4786,29 @@ ${Number(it.discount) ? `<div class="flex justify-between text-amber-600"><span>
   aisRenderCards();
 })();
 // ---------------- BRAND (sub-category) ----------------
-function brandOfImei(x) { const p = state.products.find((q) => stkKey(q.name) === stkKey(x.productName)); return (x.brand || (p && p.brand) || brandGuess(x.productName) || 'Other').trim(); }
-function brandOfProd(p) { return (p.brand || brandGuess(p.name) || 'Other').trim(); }
+function normBrand(b) {
+  const t = String(b || '').trim(); const l = t.toLowerCase().replace(/\s+/g, ' ');
+  if (!l) return t;
+  if (/^(one|one ?plus|one ?\+|1 ?\+|nord)$/.test(l)) return 'OnePlus';
+  if (/^(nokai|nokia|noika)$/.test(l)) return 'Nokia';
+  if (/^(reliance )?jio/.test(l)) return 'Jio';
+  const C = ['Apple', 'Samsung', 'Vivo', 'Oppo', 'Realme', 'Xiaomi / Redmi', 'OnePlus', 'Motorola', 'Nokia', 'Infinix', 'Tecno', 'Itel', 'Lava', 'boAt', 'Noise', 'Portronics', 'AI+', 'Nothing', 'HMD', 'Jio', 'iQOO', 'Boltt', 'LG', 'Google'];
+  return C.find((c) => c.toLowerCase() === l) || t;
+}
+function mwFixBrands(st) {
+  (st.products || []).forEach((p) => { if (p.brand) p.brand = normBrand(p.brand); });
+  (st.imeiStock || []).forEach((x) => { if (x.brand) x.brand = normBrand(x.brand); });
+  if (Array.isArray(st.brands)) st.brands = Array.from(new Set(st.brands.map(normBrand).filter(Boolean)));
+  const fc = (c) => { const l = String(c || '').trim().toLowerCase(); return l === 'nokai' ? 'Nokia' : l === 'one' ? 'OnePlus' : /^jio/.test(l) && l !== 'jio' ? 'Jio' : c; };
+  (st.products || []).forEach((p) => { if (p.category) p.category = fc(p.category); });
+  (st.imeiStock || []).forEach((x) => { if (x.category) x.category = fc(x.category); });
+  if (Array.isArray(st.categories)) st.categories = Array.from(new Set(st.categories.map(fc).filter(Boolean)));
+}
+function brandOfImei(x) { const p = state.products.find((q) => stkKey(q.name) === stkKey(x.productName)); return normBrand(x.brand || (p && p.brand) || brandGuess(x.productName) || 'Other'); }
+function brandOfProd(p) { return normBrand(p.brand || brandGuess(p.name) || 'Other'); }
 function brandGuess(n) {
   const l = String(n || '').trim().toLowerCase();
-  const AL = [['one plus', 'OnePlus'], ['oneplus', 'OnePlus'], ['nokai', 'Nokia'], ['i kall', 'I Kall'], ['ikall', 'I Kall'], ['poco', 'Xiaomi / Redmi'], ['mi ', 'Xiaomi / Redmi'], ['moto', 'Motorola'], ['iphone', 'Apple'], ['pixel', 'Google']];
+  const AL = [['one plus', 'OnePlus'], ['oneplus', 'OnePlus'], ['nokai', 'Nokia'], ['one ', 'OnePlus'], ['nord', 'OnePlus'], ['jio', 'Jio'], ['i kall', 'I Kall'], ['ikall', 'I Kall'], ['poco', 'Xiaomi / Redmi'], ['mi ', 'Xiaomi / Redmi'], ['moto', 'Motorola'], ['iphone', 'Apple'], ['pixel', 'Google']];
   for (const [k, v] of AL) if (l.startsWith(k)) return v;
   const L = brandList();
   const g = detectBrand(n); const hit = g && L.find((b) => b.toLowerCase() === String(g).toLowerCase());
@@ -4798,9 +4817,9 @@ function brandGuess(n) {
 }
 function brandList() {
   const s = new Set(['Apple', 'Samsung', 'Vivo', 'Oppo', 'Realme', 'Xiaomi / Redmi', 'OnePlus', 'Motorola', 'Nokia', 'Infinix', 'Tecno', 'Itel', 'Lava', 'boAt', 'Noise', 'Portronics', 'AI+', 'Nothing', 'HMD', 'Jio', 'iQOO', 'Boltt', 'LG', 'Caul', 'I Kall', 'Google']);
-  (state.brands || []).forEach((b) => s.add(b));
-  state.products.forEach((p) => { if (p.brand) s.add(p.brand); });
-  state.imeiStock.forEach((x) => { if (x.brand) s.add(x.brand); });
+  (state.brands || []).forEach((b) => s.add(normBrand(b)));
+  state.products.forEach((p) => { if (p.brand) s.add(normBrand(p.brand)); });
+  state.imeiStock.forEach((x) => { if (x.brand) s.add(normBrand(x.brand)); });
   return [...s].sort((a, b) => a.localeCompare(b));
 }
 function brandFillList() { const dl = document.getElementById('pur-brand-list'); if (dl) dl.innerHTML = brandList().map((b) => `<option value="${esc(b)}"></option>`).join(''); }
