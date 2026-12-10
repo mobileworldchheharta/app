@@ -847,7 +847,7 @@ class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono foc
 <section id="tab-stock" class="tab-panel hidden space-y-3 max-w-3xl mx-auto">
 <div class="flex gap-2"><button type="button" data-sv="items" class="vs-tab flex-1 py-2 rounded-full text-sm font-semibold border">Items</button><button type="button" data-sv="sum" class="vs-tab flex-1 py-2 rounded-full text-sm font-semibold border">Stock Summary</button></div>
 <div id="vs-head"></div>
-<div class="flex gap-2 items-center"><div class="relative flex-1"><input id="vs-q" placeholder="Item ya brand search karo" class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" /></div><button type="button" id="vs-pdf" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">PDF</button><button type="button" id="vs-xls" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">XLS</button></div>
+<div class="flex gap-2 items-center"><div class="relative flex-1" style="min-width:0"><input id="vs-q" placeholder="Item / brand search" class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" /></div><button type="button" id="vs-pdf" class="shrink-0 px-2 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">PDF</button><button type="button" id="vs-xls" class="shrink-0 px-2 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">XLS</button></div>
 <div class="flex gap-2 items-center"><select id="vs-brand" class="shrink-0 px-2 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700" style="max-width:118px"></select><div id="vs-chips" class="flex gap-2 overflow-x-auto pb-1 text-xs" style="flex:1;min-width:0"></div></div>
 <div id="vs-list" class="space-y-2"></div>
 <button type="button" id="vs-more" class="w-full py-2 text-sm font-semibold text-indigo-600 hidden">Aur dikhao</button>
@@ -6130,8 +6130,8 @@ function vxMore() {
   const pb = document.getElementById('vs-pdf'); const nb = pb.cloneNode(true); pb.parentNode.replaceChild(nb, pb); nb.addEventListener('click', vxPdfAsk); { const xb = document.getElementById('vs-xls'); const xn = xb.cloneNode(true); xb.parentNode.replaceChild(xn, xb); xn.addEventListener('click', vxXlsAsk); }
   const mk = (id, html, cls, f) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = cls; b.innerHTML = html; b.addEventListener('click', f); return b; };
   const q = document.getElementById('vs-q').parentNode;
-  q.insertAdjacentElement('afterend', mk('vs-scan', '📷', 'px-3 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 text-xs font-bold', vxScan));
-  document.getElementById('vs-xls').insertAdjacentElement('afterend', mk('vs-moreopt', '⋮', 'px-3 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 text-sm font-bold', vxMore));
+  // camera (vs-scan) removed from Items screen on Rohit's ask 2026-12-10
+  document.getElementById('vs-xls').insertAdjacentElement('afterend', mk('vs-moreopt', '⋮', 'shrink-0 px-2 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 text-sm font-bold', vxMore));
   document.getElementById('vs-list').addEventListener('click', (e) => {
     const sh = e.target.closest('[data-vxs]'); if (sh) { e.stopPropagation(); vxShare(sh.dataset.vxs); return; }
     const c = e.target.closest('[data-vxk]'); if (c) vxDetail(c.dataset.vxk);
@@ -7229,7 +7229,7 @@ ${S.mode === 'add' ? `<label class="block text-xs text-slate-500">Purchase Price
   window.mwAdjPick = pick;
   // Stock tab button
   const pdf = $('vs-pdf');
-  if (pdf && !$('vs-adj')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'vs-adj'; b.className = 'px-3 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold whitespace-nowrap'; b.textContent = 'Adjust Stock'; b.onclick = pick; pdf.parentElement.insertBefore(b, pdf); }
+  if (pdf && !$('vs-adj')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'vs-adj'; b.className = 'shrink-0 px-2.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold whitespace-nowrap'; b.textContent = 'Adjust Stock'; b.onclick = pick; pdf.parentElement.insertBefore(b, pdf); }
   // Menu entry
   const ovm = vmRender; vmRender = function () {
     const res = ovm.apply(this, arguments);
