@@ -4825,6 +4825,7 @@ function mwFixBrands(st) {
       if (!used(o) || o.trackQty === false) st.products.splice(st.products.indexOf(o), 1);
     });
     if (!/nokia/i.test(keep.brand || '')) keep.brand = 'Nokia';
+    (st.imeiStock || []).forEach((x) => { if (kk(x.productName) === k && /^(nokia|nokai)$/i.test(String(x.category || '').trim()) && keep.category) x.category = keep.category; });
   });
   if (!hadNk && Array.isArray(st.categories) && !(st.products || []).some((p) => /^nokia$/i.test(String(p.category || '').trim())) && !(st.imeiStock || []).some((x) => /^nokia$/i.test(String(x.category || '').trim()))) st.categories = st.categories.filter((c) => !/^nokia$/i.test(String(c).trim()));
 }
