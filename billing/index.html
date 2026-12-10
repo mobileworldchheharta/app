@@ -5468,6 +5468,7 @@ function bsBrand(n) {
   if (/\bitel\b/.test(m)) return 'Itel';
   if (/honor/.test(m)) return 'Honor';
   if (/boltt/.test(m)) return 'Boltt';
+  if (/one\s*\+|one\s*plus|^\s*one\b|\bnord\b/.test(m)) return 'OnePlus';
   return detectBrand(n);
 }
 function bsFy() { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-04-01'; }
