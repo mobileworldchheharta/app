@@ -1947,6 +1947,7 @@ const imeiClean = (it.imei || '').trim();
 if (!imeiClean) return;
 const rec = state.imeiStock.find((x) => x.imei === imeiClean);
 if (rec) {
+if (editingInvoiceId && it.name && rec.productName !== it.name) { rec.productName = it.name; const np = state.products.find((x) => x.name.toLowerCase() === it.name.toLowerCase()); if (np && np.category) rec.category = np.category; }
 rec.status = 'Sold';
 rec.salePrice = Number((it.lineTotal / (Number(it.qty) || 1)).toFixed(2));
 rec.saleDate = payload.date;
@@ -4756,7 +4757,7 @@ function aisRenderCards() {
   let q = 0; live.forEach((x) => { q += Number(x.it.qty) || 0; });
   box.innerHTML = live.length ? `<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold"><span>Billed Items</span><span>${draft.taxInclusive ? 'Rate incl. tax' : 'Rate excl. tax'}</span></div>` + live.map(({ it, i, c }, n) => `
 <div class="ais-card rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1" data-i="${i}">
-<div class="flex items-start justify-between gap-2"><div class="font-bold text-sm text-slate-900 min-w-0"><span class="text-[10px] text-slate-400 mr-1">#${n + 1}</span>${esc(it.name)}</div><div class="flex items-center gap-2"><b class="text-sm tabular-nums">${fmtINR(c.lineTotal)}</b><button type="button" data-del="${i}" class="ais-del text-rose-500 text-lg leading-none px-1">×</button></div></div>
+<div class="flex items-start justify-between gap-2"><div class="font-bold text-sm text-slate-900 min-w-0"><span class="text-[10px] text-slate-400 mr-1">#${n + 1}</span>${esc(it.name)}</div><div class="flex items-center gap-2"><b class="text-sm tabular-nums">${fmtINR(c.lineTotal)}</b><button type="button" class="ais-edit" style="border:1px solid #c7d2fe;background:#fff;color:#4338ca;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px">✎ Edit</button><button type="button" data-del="${i}" class="ais-del text-rose-500 text-lg leading-none px-1">×</button></div></div>
 ${it.imei ? `<div class="font-mono text-slate-500">IMEI: ${esc(it.imei)}</div>` : ''}
 <div class="flex justify-between text-slate-600"><span>Item Subtotal</span><span class="tabular-nums">${it.qty} x ${fmtINR(c.taxable / (Number(it.qty) || 1) / (1 - (Number(it.discount) || 0) / 100 || 1))} = ${fmtINR(c.taxable / (1 - (Number(it.discount) || 0) / 100 || 1))}</span></div>
 ${Number(it.discount) ? `<div class="flex justify-between text-amber-600"><span>Discount (%): ${+Number(it.discount).toFixed(2)}</span><span>${fmtINR(c.taxable / (1 - it.discount / 100) - c.taxable)}</span></div>` : ''}
@@ -5283,13 +5284,29 @@ function purEditForm(g, host) {
 <label style="font-size:12px;color:#64748b">Supplier / Bill</label><input id="pe-sup" style="${inp}" value="${esc(g.sup)}">
 <label style="font-size:12px;color:#64748b;display:block;margin-top:8px">Date</label><input id="pe-date" type="date" style="${inp}" value="${esc(g.d)}">
 <div style="font-size:12px;font-weight:700;color:#1e40af;margin-top:12px">Purchase rate (per pc)</div>
-${g.items.map((m, i) => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1;font-size:13px">${esc(m.name)} <span style="color:#64748b">(${m.q} pc)</span></div><input data-pe="${i}" type="number" inputmode="decimal" style="${inp};width:120px" value="${m.rate}"></div>`).join('')}
-<div style="font-size:11px;color:#64748b;margin-top:8px">Model ya IMEI badalna ho toh Purchase / IMEI Stock mein karo.</div>
+<datalist id="pe-models">${(state.products || []).map((p) => `<option value="${esc(p.name)}">`).join('')}</datalist>
+${g.items.map((m, i) => `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin-top:8px"><div style="font-size:11px;color:#64748b">Model <span>(${m.q} pc)</span></div><div style="display:flex;align-items:center;gap:8px;margin-top:3px"><input data-pen="${i}" list="pe-models" style="${inp};flex:1;min-width:0" value="${esc(m.name)}"><input data-pe="${i}" type="number" inputmode="decimal" style="${inp};width:110px" value="${m.rate}"></div></div>`).join('')}
+<div style="font-size:11px;color:#64748b;margin-top:8px">Model ka naam badloge toh stock bhi naye model mein chala jayega. Purane sale bill nahi badlenge.</div>
 <button type="button" id="pe-save" style="width:100%;margin-top:12px;padding:13px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px">Save</button></div>`;
   document.body.appendChild(f);
   f.querySelector('[data-back]').onclick = () => f.remove();
   f.querySelector('#pe-save').onclick = () => {
     const sup = f.querySelector('#pe-sup').value.trim() || g.sup; const d = f.querySelector('#pe-date').value || g.d;
+    let renamed = 0;
+    const prodFor = (nm, from) => { let p = state.products.find((x) => x.name.toLowerCase() === nm.toLowerCase()); if (!p && from) { p = JSON.parse(JSON.stringify(from)); p.id = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000); p.name = nm; p.stockIn = []; delete p.stock; delete p.openingStock; state.products.push(p); } return p; };
+    g.items.forEach((m, i) => {
+      const nn = (f.querySelector(`[data-pen="${i}"]`).value || '').trim();
+      if (!nn || nn === m.name) return;
+      renamed++;
+      if (m.im.length) {
+        const op = state.products.find((x) => x.name.toLowerCase() === m.name.toLowerCase());
+        const np = prodFor(nn, op);
+        g.rows.forEach((x) => { if (x.productName === m.name) { x.productName = nn; if (np && np.category) x.category = np.category; if (np && np.brand) x.brand = np.brand; } });
+      } else {
+        g.ins.forEach((o) => { if (o.p.name !== m.name) return; const np = prodFor(nn, o.p); if (!np || np === o.p) return; o.p.stockIn = (o.p.stockIn || []).filter((y) => y !== o.e); np.stockIn = (np.stockIn || []).concat([o.e]); o.p = np; });
+      }
+      m.name = nn;
+    });
     g.items.forEach((m, i) => {
       const r = Math.max(0, Number(f.querySelector(`[data-pe="${i}"]`).value) || 0);
       if (m.im.length) g.rows.forEach((x) => { if (x.productName === m.name) x.purchasePrice = r; });
@@ -5300,7 +5317,7 @@ ${g.items.map((m, i) => `<div style="display:flex;align-items:center;gap:8px;mar
     saveState(); try { renderImeiStock(); } catch (e) {} try { vhRender(); } catch (e) {}
     f.remove(); if (host) host.remove();
     const ng = vhPurGroups()[d + '|' + sup]; if (ng) openPurDetail(ng);
-    showToast('Purchase update ho gaya');
+    showToast(renamed ? `Purchase update: ${renamed} model badla` : 'Purchase update ho gaya');
   };
 }
 function openRetDetail(r) {
