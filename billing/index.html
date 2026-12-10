@@ -848,7 +848,7 @@ class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono foc
 <div class="flex gap-2"><button type="button" data-sv="items" class="vs-tab flex-1 py-2 rounded-full text-sm font-semibold border">Items</button><button type="button" data-sv="sum" class="vs-tab flex-1 py-2 rounded-full text-sm font-semibold border">Stock Summary</button></div>
 <div id="vs-head"></div>
 <div class="flex gap-2 items-center"><div class="relative flex-1"><input id="vs-q" placeholder="Item ya brand search karo" class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" /></div><button type="button" id="vs-pdf" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">PDF</button><button type="button" id="vs-xls" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">XLS</button></div>
-<div id="vs-chips" class="flex gap-2 overflow-x-auto pb-1 text-xs"></div>
+<div class="flex gap-2 items-center"><select id="vs-brand" class="shrink-0 px-2 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700" style="max-width:118px"></select><div id="vs-chips" class="flex gap-2 overflow-x-auto pb-1 text-xs" style="flex:1;min-width:0"></div></div>
 <div id="vs-list" class="space-y-2"></div>
 <button type="button" id="vs-more" class="w-full py-2 text-sm font-semibold text-indigo-600 hidden">Aur dikhao</button>
 <div style="height:64px"></div><button type="button" id="vs-add" style="position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:40" class="px-5 py-3 rounded-full bg-rose-600 text-white text-sm font-bold shadow-lg">+ Add New Item</button>
@@ -5086,7 +5086,8 @@ function vsData() {
 }
 function vsFilter(L) {
   const q = (document.getElementById('vs-q').value || '').trim().toLowerCase();
-  return L.filter((r) => ((VS.act === 'I') === !!r.off) && (VS.cat === 'All' || r.cat === VS.cat) && (VS.stk === 'All' || (VS.stk === 'In' ? r.q > 0 : VS.stk === 'Low' ? r.q <= (r.min || 0) : r.q < 0)) && (!q || r.name.toLowerCase().includes(q) || r.brand.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q)));
+  const vb = VS.brand || 'all';
+  return L.filter((r) => ((VS.act === 'I') === !!r.off) && (vb === 'all' || bsBrand(r.name) === vb) && (VS.cat === 'All' || r.cat === VS.cat) && (VS.stk === 'All' || (VS.stk === 'In' ? r.q > 0 : VS.stk === 'Low' ? r.q <= (r.min || 0) : r.q < 0)) && (!q || r.name.toLowerCase().includes(q) || r.brand.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q)));
 }
 const vsQty = (q) => (Math.round(q * 100) / 100).toFixed(1);
 function vsRender() {
@@ -5103,6 +5104,8 @@ function vsRender() {
   document.querySelectorAll('#vs-chips [data-act]').forEach((b) => b.onclick = () => { VS.act = b.dataset.act; VS.lim = 40; vsRender(); });
   document.querySelectorAll('#vs-chips [data-stk]').forEach((b) => b.onclick = () => { VS.stk = b.dataset.stk; VS.lim = 40; vsRender(); });
   document.querySelectorAll('#vs-chips [data-cat]').forEach((b) => b.onclick = () => { VS.cat = b.dataset.cat; VS.lim = 40; vsRender(); });
+  const vbs = document.getElementById('vs-brand');
+  if (vbs) { const ex = Array.from(new Set(L0.filter((r) => /phone/i.test(r.cat)).map((r) => bsBrand(r.name)))).filter((x) => x && !BS_PH.includes(x) && !/^\d/.test(x)).sort(); const opts = ['all'].concat(BS_PH, ex); vbs.innerHTML = opts.map((o) => `<option value="${esc(o)}" ${o === (VS.brand || 'all') ? 'selected' : ''}>${o === 'all' ? 'Brand - All' : esc(o)}</option>`).join(''); vbs.style.borderColor = (VS.brand || 'all') === 'all' ? '' : '#818cf8'; vbs.style.color = (VS.brand || 'all') === 'all' ? '' : '#4338ca'; vbs.onchange = () => { VS.brand = vbs.value; VS.lim = 40; vsRender(); }; }
   const S = F.slice(0, VS.lim);
   const tag = (r) => `<span class="shrink-0 flex items-center gap-2">${r.min > 0 && r.q <= r.min ? '<span class="text-[10px] font-bold bg-rose-100 text-rose-600 rounded px-2 py-0.5">Maal mangao</span>' : ''}<span class="text-[10px] font-semibold tracking-wide uppercase bg-slate-100 text-slate-500 rounded px-2 py-0.5">${esc(r.cat)}</span><button type="button" data-vxs="${esc(stkKey(r.name))}" class="text-emerald-600 text-base leading-none px-1" title="WhatsApp share">↗</button></span>`;
   const qc = (q) => q > 0 ? 'text-emerald-600' : q < 0 ? 'text-rose-600' : 'text-slate-400';
@@ -5451,7 +5454,7 @@ function vdRender() {
 }
 // Brand Wise Share (pie: volume + value) — Rohit 2026-12-10
 const BS = { from: '', to: '', seg: 'all', brand: 'all', fin: 'all' };
-const BS_PH = ['Vivo', 'Oppo', 'Samsung', 'Xiaomi / Redmi', 'Realme', 'Motorola', 'OnePlus', 'Apple', 'Tecno', 'AI+', 'iQOO', 'Infinix', 'Nothing', 'Google Pixel', 'Lava', 'Nokia', 'Itel', 'Honor'];
+const BS_PH = ['Vivo', 'Oppo', 'Samsung', 'Xiaomi / Redmi', 'Realme', 'Motorola', 'OnePlus', 'Apple', 'Tecno', 'AI+', 'iQOO', 'Infinix', 'Nothing', 'Google Pixel', 'Lava', 'Nokia', 'Itel', 'Honor', 'Boltt'];
 const BS_FIN = ['Bajaj Finance', 'IDFC Finance', 'AXIO Finance', 'DMI Finance', 'Chola Finance', 'Poonawalla Finance'];
 function bsBrand(n) {
   const m = ' ' + String(n || '').toLowerCase() + ' ';
@@ -5464,6 +5467,7 @@ function bsBrand(n) {
   if (/\blava\b/.test(m)) return 'Lava';
   if (/\bitel\b/.test(m)) return 'Itel';
   if (/honor/.test(m)) return 'Honor';
+  if (/boltt/.test(m)) return 'Boltt';
   return detectBrand(n);
 }
 function bsFy() { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-04-01'; }
