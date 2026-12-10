@@ -5436,7 +5436,9 @@ function vdRender() {
     two(`<button type="button" id="vd-pur" class="text-left bg-white border border-slate-200 rounded-2xl p-3 shadow-sm"><div class="text-[11px] text-slate-500">Purchases (${mName})</div><div class="text-sm font-bold text-slate-900">${fmtINR(purM)}</div></button>`, `<button type="button" id="vd-ret" class="text-left bg-white border border-slate-200 rounded-2xl p-3 shadow-sm"><div class="text-[11px] text-slate-500">Sale Returns (${mName})</div><div class="text-sm font-bold text-slate-900">${fmtINR(retM)}</div></button>`) +
     C(hd(`Payment Mode (${mName})`, 'id="vd-pm"') + (pmL.length ? two(box(esc(pmL[0][0]), fmtINR(pmL[0][1]), '#059669'), pmL[1] ? box(esc(pmL[1][0]), fmtINR(pmL[1][1]), '#059669') : box('—', fmtINR(0))) + `<div class="mt-2">${pmL.slice(2).map(([k, v]) => row(k, fmtINR(v))).join('')}</div>` : '<div class="text-sm text-slate-500">Is mahine koi sale nahi</div>')) +
     C(hd('Inventory', 'id="vd-inv"') + two(box('Stock Value', fmtINR(sv), '#059669'), box('No. of Items', L.length)) + `<button type="button" id="vd-low" class="w-full flex justify-between items-center mt-3 text-sm font-bold text-slate-700"><span>Low Stock Items (${low.length})</span><span>›</span></button>${low.slice(0, 5).map((r) => row(r.name, r.q, r.q < 0 ? '#e11d48' : '#64748b')).join('')}`) +
-    C(hd('Loyalty', '') + row(`Loyalty Redeemed (${mName})`, fmtINR(loyM)));
+    C(hd('Loyalty', '') + row(`Loyalty Redeemed (${mName})`, fmtINR(loyM))) +
+    C('<div id="bs-card"></div>');
+  try { bsRender(); } catch (e) {}
   const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
   on('vd-rep', () => { RP.view = 'list'; switchTab('reports'); });
   on('vd-due', () => switchTab('invoices'));
@@ -5446,6 +5448,62 @@ function vdRender() {
   on('vd-inv', () => { VS.view = 'sum'; VS.stk = 'All'; switchTab('stock'); });
   on('vd-low', () => { VS.view = 'sum'; VS.stk = 'Low'; VS.lim = 40; switchTab('stock'); });
   try { lucide.createIcons(); } catch (e) {}
+}
+// Brand Wise Share (pie: volume + value) — Rohit 2026-12-10
+const BS = { from: '', to: '', seg: 'all', brand: 'all' };
+const BS_PH = ['Apple', 'Samsung', 'OnePlus', 'Xiaomi / Redmi', 'Vivo', 'Oppo', 'Realme', 'Motorola', 'Nokia'];
+function bsFy() { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-04-01'; }
+function bsPie(L, tot) {
+  let a = -Math.PI / 2; const R = 50, c = 55;
+  if (!tot) return '<svg viewBox="0 0 110 110" style="width:100%;max-width:120px"><circle cx="55" cy="55" r="50" fill="#e2e8f0"/></svg>';
+  const nz = L.filter((x) => x.v > 0);
+  if (nz.length === 1) return `<svg viewBox="0 0 110 110" style="width:100%;max-width:120px"><circle cx="55" cy="55" r="50" fill="${nz[0].c}"/></svg>`;
+  return '<svg viewBox="0 0 110 110" style="width:100%;max-width:120px">' + nz.map((x) => {
+    const e = a + 2 * Math.PI * x.v / tot; const big = e - a > Math.PI ? 1 : 0;
+    const p = `<path d="M${c},${c} L${(c + R * Math.cos(a)).toFixed(2)},${(c + R * Math.sin(a)).toFixed(2)} A${R},${R} 0 ${big} 1 ${(c + R * Math.cos(e)).toFixed(2)},${(c + R * Math.sin(e)).toFixed(2)} Z" fill="${x.c}" stroke="#fff" stroke-width="1"/>`;
+    a = e; return p;
+  }).join('') + '</svg>';
+}
+function bsRender() {
+  const el = document.getElementById('bs-card'); if (!el) return;
+  if (!BS.from) BS.from = bsFy(); if (!BS.to) BS.to = todayStr();
+  const SEGS = ['Below 10k', '10-20k', '20-30k', '30-50k', '50k Above'];
+  const rows = [];
+  (state.invoices || []).forEach((inv) => {
+    const dt = String(inv.date || ''); if ((BS.from && dt < BS.from) || (BS.to && dt > BS.to)) return;
+    calcInvoiceTotals(inv).items.forEach((it) => {
+      const br = detectBrand(it.name);
+      if (!(it.imei || String(it.hsn || '').startsWith('8517') || BS_PH.includes(br))) return;
+      const q = Math.max(1, Number(it.qty) || 1), v = Number(it.lineTotal) || 0; if (v <= 0) return;
+      rows.push({ b: br, s: getPriceSegment(v / q), q, v });
+    });
+  });
+  const brands = Array.from(new Set(rows.map((r) => r.b))).sort();
+  const R = rows.filter((r) => (BS.seg === 'all' || r.s === BS.seg) && (BS.brand === 'all' || r.b === BS.brand));
+  const key = BS.brand === 'all' ? 'b' : 's';
+  const G = {}; R.forEach((r) => { const g = G[r[key]] || (G[r[key]] = { n: r[key], q: 0, v: 0 }); g.q += r.q; g.v += r.v; });
+  let L = Object.values(G).sort((a, b) => b.v - a.v);
+  if (key === 's') L = SEGS.map((k) => G[k]).filter(Boolean);
+  else if (L.length > 7) { const o = L.slice(6).reduce((a, x) => ({ n: 'Others', q: a.q + x.q, v: a.v + x.v }), { n: 'Others', q: 0, v: 0 }); L = L.slice(0, 6).concat([o]); }
+  const COL = ['#6366f1', '#f43f5e', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#94a3b8'];
+  L.forEach((x, i) => { x.c = COL[i % COL.length]; });
+  const tq = L.reduce((a, x) => a + x.q, 0), tv = L.reduce((a, x) => a + x.v, 0);
+  const pc = (a, t) => (t ? Math.round(a * 1000 / t) / 10 : 0) + '%';
+  const sel = (id, opts, cur) => `<select id="${id}" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const inp = 'class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs"';
+  el.innerHTML = `<div class="font-bold text-slate-900 mb-2">Brand Wise Share</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+<input id="bs-from" type="date" value="${BS.from}" ${inp}><input id="bs-to" type="date" value="${BS.to}" ${inp}>
+${sel('bs-seg', [['all', 'All Price']].concat(SEGS.map((k) => [k, k])), BS.seg)}${sel('bs-brand', [['all', 'All Brands']].concat(brands.map((b) => [b, b])), BS.brand)}
+</div>
+${L.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;text-align:center">
+<div><div class="text-[11px] font-bold text-slate-600 mb-1">Volume (${tq} pcs)</div>${bsPie(L.map((x) => ({ v: x.q, c: x.c })), tq)}</div>
+<div><div class="text-[11px] font-bold text-slate-600 mb-1">Value (${fmtINR(Math.round(tv)).replace(/\.00$/, '')})</div>${bsPie(L.map((x) => ({ v: x.v, c: x.c })), tv)}</div></div>
+<table style="width:100%;margin-top:8px;font-size:11px;border-collapse:collapse"><tr style="color:#64748b"><th style="text-align:left;padding:2px">${key === 'b' ? 'Brand' : 'Price'}</th><th style="text-align:right;padding:2px">Pcs</th><th style="text-align:right;padding:2px">Vol %</th><th style="text-align:right;padding:2px">Value ₹</th><th style="text-align:right;padding:2px">Value %</th></tr>
+${L.map((x) => `<tr style="border-top:1px solid #f1f5f9"><td style="padding:3px 2px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${x.c};margin-right:5px"></span>${esc(x.n)}</td><td style="text-align:right;padding:3px 2px">${x.q}</td><td style="text-align:right;padding:3px 2px">${pc(x.q, tq)}</td><td style="text-align:right;padding:3px 2px;white-space:nowrap">${fmtINR(Math.round(x.v)).replace(/\.00$/, '')}</td><td style="text-align:right;padding:3px 2px">${pc(x.v, tv)}</td></tr>`).join('')}</table>`
+  : '<div class="text-xs text-slate-400 text-center py-4">Is filter mein koi phone sale nahi</div>'}`;
+  const on = (id, k) => { const e = document.getElementById(id); if (e) e.onchange = () => { BS[k] = e.value; bsRender(); }; };
+  on('bs-from', 'from'); on('bs-to', 'to'); on('bs-seg', 'seg'); on('bs-brand', 'brand');
 }
 function vmRender() {
   const G = [
