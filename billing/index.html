@@ -2544,7 +2544,7 @@ function detectBrand(modelName) {
 const m = (modelName || '').toLowerCase();
 if (m.includes('iphone') || m.includes('apple')) return 'Apple';
 if (m.includes('samsung') || m.includes('galaxy')) return 'Samsung';
-if (m.includes('oneplus')) return 'OnePlus';
+if (/oneplus|one\s*\+|one\s*plus|^\s*one\s|\bnord\b/.test(m)) return 'OnePlus';
 if (m.includes('redmi') || m.includes('xiaomi') || m.includes('poco')) return 'Xiaomi / Redmi';
 if (m.includes('vivo')) return 'Vivo';
 if (m.includes('oppo')) return 'Oppo';
@@ -2552,6 +2552,7 @@ if (m.includes('realme')) return 'Realme';
 if (m.includes('motorola') || m.includes('moto')) return 'Motorola';
 if (m.includes('nokia') || m.includes('nokai')) return 'Nokia';
 if (m.includes('jio')) return 'Jio';
+if (/^\s*i\s|i\s*-?\s*kall/.test(m)) return 'I Kall';
 const first = (modelName || '').trim().split(/\s+/)[0];
 return first ? first : 'Other';
 }
@@ -4792,6 +4793,7 @@ function normBrand(b) {
   if (/^(one|one ?plus|one ?\+|1 ?\+|nord)$/.test(l)) return 'OnePlus';
   if (/^(nokai|nokia|noika)$/.test(l)) return 'Nokia';
   if (/^(reliance )?jio/.test(l)) return 'Jio';
+  if (/^(i|i ?-?kall|i ?-?call)$/.test(l)) return 'I Kall';
   const C = ['Apple', 'Samsung', 'Vivo', 'Oppo', 'Realme', 'Xiaomi / Redmi', 'OnePlus', 'Motorola', 'Nokia', 'Infinix', 'Tecno', 'Itel', 'Lava', 'boAt', 'Noise', 'Portronics', 'AI+', 'Nothing', 'HMD', 'Jio', 'iQOO', 'Boltt', 'LG', 'Google'];
   return C.find((c) => c.toLowerCase() === l) || t;
 }
@@ -4808,7 +4810,7 @@ function brandOfImei(x) { const p = state.products.find((q) => stkKey(q.name) ==
 function brandOfProd(p) { return normBrand(p.brand || brandGuess(p.name) || 'Other'); }
 function brandGuess(n) {
   const l = String(n || '').trim().toLowerCase();
-  const AL = [['one plus', 'OnePlus'], ['oneplus', 'OnePlus'], ['nokai', 'Nokia'], ['one ', 'OnePlus'], ['nord', 'OnePlus'], ['jio', 'Jio'], ['i kall', 'I Kall'], ['ikall', 'I Kall'], ['poco', 'Xiaomi / Redmi'], ['mi ', 'Xiaomi / Redmi'], ['moto', 'Motorola'], ['iphone', 'Apple'], ['pixel', 'Google']];
+  const AL = [['one plus', 'OnePlus'], ['oneplus', 'OnePlus'], ['nokai', 'Nokia'], ['one ', 'OnePlus'], ['nord', 'OnePlus'], ['jio', 'Jio'], ['i kall', 'I Kall'], ['ikall', 'I Kall'], ['i ', 'I Kall'], ['poco', 'Xiaomi / Redmi'], ['mi ', 'Xiaomi / Redmi'], ['moto', 'Motorola'], ['iphone', 'Apple'], ['pixel', 'Google']];
   for (const [k, v] of AL) if (l.startsWith(k)) return v;
   const L = brandList();
   const g = detectBrand(n); const hit = g && L.find((b) => b.toLowerCase() === String(g).toLowerCase());
@@ -5489,6 +5491,7 @@ function bsBrand(n) {
   if (/honor/.test(m)) return 'Honor';
   if (/boltt/.test(m)) return 'Boltt';
   if (/jio|reliance/.test(m)) return 'Jio';
+  if (/^\s*i\s|i\s*-?\s*kall/.test(m)) return 'I Kall';
   if (/noki?ai?|nokia/.test(m)) return 'Nokia';
   if (/one\s*\+|one\s*plus|^\s*one\b|\bnord\b/.test(m)) return 'OnePlus';
   return detectBrand(n);
