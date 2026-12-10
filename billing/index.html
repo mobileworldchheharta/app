@@ -5451,7 +5451,21 @@ function vdRender() {
 }
 // Brand Wise Share (pie: volume + value) — Rohit 2026-12-10
 const BS = { from: '', to: '', seg: 'all', brand: 'all', fin: 'all' };
-const BS_PH = ['Apple', 'Samsung', 'OnePlus', 'Xiaomi / Redmi', 'Vivo', 'Oppo', 'Realme', 'Motorola', 'Nokia'];
+const BS_PH = ['Vivo', 'Oppo', 'Samsung', 'Xiaomi / Redmi', 'Realme', 'Motorola', 'OnePlus', 'Apple', 'Tecno', 'AI+', 'iQOO', 'Infinix', 'Nothing', 'Google Pixel', 'Lava', 'Nokia', 'Itel', 'Honor'];
+const BS_FIN = ['Bajaj Finance', 'IDFC Finance', 'AXIO Finance', 'DMI Finance', 'Chola Finance', 'Poonawalla Finance'];
+function bsBrand(n) {
+  const m = ' ' + String(n || '').toLowerCase() + ' ';
+  if (/iqoo/.test(m)) return 'iQOO';
+  if (/tecno|techno/.test(m)) return 'Tecno';
+  if (/\bai\s*\+|\bai\s*plus\b|\bai\+/.test(m)) return 'AI+';
+  if (/infinix/.test(m)) return 'Infinix';
+  if (/nothing|\bcmf\b/.test(m)) return 'Nothing';
+  if (/pixel|google/.test(m)) return 'Google Pixel';
+  if (/\blava\b/.test(m)) return 'Lava';
+  if (/\bitel\b/.test(m)) return 'Itel';
+  if (/honor/.test(m)) return 'Honor';
+  return detectBrand(n);
+}
 function bsFy() { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-04-01'; }
 function bsPie(L, tot) {
   let a = -Math.PI / 2; const R = 50, c = 55;
@@ -5472,22 +5486,21 @@ function bsRender() {
   (state.invoices || []).forEach((inv) => {
     const dt = String(inv.date || ''); if ((BS.from && dt < BS.from) || (BS.to && dt > BS.to)) return;
     calcInvoiceTotals(inv).items.forEach((it) => {
-      const br = detectBrand(it.name);
+      const br = bsBrand(it.name);
       if (!(it.imei || String(it.hsn || '').startsWith('8517') || BS_PH.includes(br))) return;
       const q = Math.max(1, Number(it.qty) || 1), v = Number(it.lineTotal) || 0; if (v <= 0) return;
       rows.push({ b: br, s: getPriceSegment(v / q), q, v, f: inv.saleType === 'finance' && inv.financeBy ? String(inv.financeBy) : 'Cash' });
     });
   });
-  const brands = Array.from(new Set(rows.map((r) => r.b))).sort();
-  const fins = Array.from(new Set(rows.map((r) => r.f).filter((f) => f !== 'Cash'))).sort();
-  const finOk = (r) => BS.fin === 'all' || (BS.fin === '__fin' ? r.f !== 'Cash' : r.f === BS.fin);
+  const brands = BS_PH.concat(Array.from(new Set(rows.map((r) => r.b))).filter((b) => !BS_PH.includes(b)).sort());
+  const fins = BS_FIN.slice(); (state.finCos || []).concat((state.invoices || []).map((i) => i && i.saleType === 'finance' && i.financeBy)).forEach((c) => { if (c && !fins.some((y) => y.toLowerCase() === String(c).toLowerCase())) fins.push(String(c)); });
+  const finOk = (r) => BS.fin === 'all' || (BS.fin === '__fin' ? r.f !== 'Cash' : r.f.toLowerCase() === BS.fin.toLowerCase());
   const R = rows.filter((r) => (BS.seg === 'all' || r.s === BS.seg) && (BS.brand === 'all' || r.b === BS.brand) && finOk(r));
   const key = BS.brand === 'all' ? 'b' : 's';
   const G = {}; R.forEach((r) => { const g = G[r[key]] || (G[r[key]] = { n: r[key], q: 0, v: 0 }); g.q += r.q; g.v += r.v; });
   let L = Object.values(G).sort((a, b) => b.v - a.v);
   if (key === 's') L = SEGS.map((k) => G[k]).filter(Boolean);
-  else if (L.length > 7) { const o = L.slice(6).reduce((a, x) => ({ n: 'Others', q: a.q + x.q, v: a.v + x.v }), { n: 'Others', q: 0, v: 0 }); L = L.slice(0, 6).concat([o]); }
-  const COL = ['#6366f1', '#f43f5e', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#94a3b8'];
+  const COL = ['#6366f1', '#f43f5e', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#84cc16', '#a855f7', '#06b6d4', '#ef4444', '#eab308', '#22c55e', '#3b82f6', '#d946ef', '#64748b', '#94a3b8'];
   L.forEach((x, i) => { x.c = COL[i % COL.length]; });
   const tq = L.reduce((a, x) => a + x.q, 0), tv = L.reduce((a, x) => a + x.v, 0);
   const FG = {}; R.filter((r) => r.f !== 'Cash').forEach((r) => { const g = FG[r.f] || (FG[r.f] = { n: r.f, q: 0, v: 0 }); g.q += r.q; g.v += r.v; });
