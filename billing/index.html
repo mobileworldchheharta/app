@@ -2476,6 +2476,7 @@ lucide.createIcons();
 }
 document.getElementById('prod-search').addEventListener('input', renderProducts);
 document.getElementById('btn-add-product').addEventListener('click', () => openProductModal(null));
+function catBrOpts(list, v) { const L = [...new Set(list.filter(Boolean))]; if (v && !L.includes(v)) L.unshift(v); return '<option value="">—</option>' + L.map((x) => `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
 function openProductModal(prod) {
 document.getElementById('form-modal-title').textContent = prod ? 'Edit Product' : 'Add Product';
 document.getElementById('form-modal-body').innerHTML = `
@@ -2483,6 +2484,10 @@ document.getElementById('form-modal-body').innerHTML = `
 <div>
 <label class="block text-xs font-medium text-slate-600 mb-1">Product / Service Name *</label>
 <input id="mp-name" type="text" required value="${esc(prod?.name || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div><label class="block text-xs font-medium text-slate-600 mb-1">Category</label><select id="mp-cat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${catBrOpts([...(state.categories || [])], prod?.category || '')}</select></div>
+<div><label class="block text-xs font-medium text-slate-600 mb-1">Sub Category</label><select id="mp-brand" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${catBrOpts(pkBrands(), prod?.brand || '')}</select></div>
 </div>
 <div class="grid grid-cols-2 gap-3">
 <div>
@@ -2525,6 +2530,8 @@ unit: document.getElementById('mp-unit').value.trim() || 'pcs',
 price: Number(document.getElementById('mp-price').value) || 0,
 gst: Number(document.getElementById('mp-gst').value) || 0
 };
+{ const cv = document.getElementById('mp-cat').value, bv = document.getElementById('mp-brand').value; item.category = cv; item.brand = bv;
+  if (prod) (state.imeiStock || []).forEach((x) => { if (String(x.productName || '').toLowerCase() === String(prod.name || '').toLowerCase()) { x.category = cv; x.brand = bv; if (item.name && item.name !== prod.name) x.productName = item.name; } }); }
 item.trackQty = document.getElementById('mp-track').checked;
 const mpo = document.getElementById('mp-open');
 if (mpo && mpo.value !== '' && item.trackQty) item.stockIn = [stkOpening(item.name, Math.max(0, Math.round(Number(mpo.value) || 0)))];
@@ -5275,6 +5282,7 @@ ${m.sold ? `<div style="font-size:11px;color:#b45309;margin-top:3px">${m.sold} p
   const ed = el.querySelector('#bd-edit');
   if (ed) ed.onclick = () => purEditForm(g, el);
 }
+function peCB(m) { const r = m.im.length ? (state.imeiStock || []).find((x) => x.imei === m.im[0]) : null; const p = (state.products || []).find((x) => x.name.toLowerCase() === String(m.name).toLowerCase()); return { c: (r && r.category) || (p && p.category) || '', b: (r && r.brand) || (p && p.brand) || '' }; }
 function purEditForm(g, host) {
   const inp = 'width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff';
   const f = document.createElement('div'); f.id = 'bd-edit-form';
@@ -5285,8 +5293,8 @@ function purEditForm(g, host) {
 <label style="font-size:12px;color:#64748b;display:block;margin-top:8px">Date</label><input id="pe-date" type="date" style="${inp}" value="${esc(g.d)}">
 <div style="font-size:12px;font-weight:700;color:#1e40af;margin-top:12px">Purchase rate (per pc)</div>
 <datalist id="pe-models">${(state.products || []).map((p) => `<option value="${esc(p.name)}">`).join('')}</datalist>
-${g.items.map((m, i) => `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin-top:8px"><div style="font-size:11px;color:#64748b">Model <span>(${m.q} pc)</span></div><div style="display:flex;align-items:center;gap:8px;margin-top:3px"><input data-pen="${i}" list="pe-models" style="${inp};flex:1;min-width:0" value="${esc(m.name)}"><input data-pe="${i}" type="number" inputmode="decimal" style="${inp};width:110px" value="${m.rate}"></div></div>`).join('')}
-<div style="font-size:11px;color:#64748b;margin-top:8px">Model ka naam badloge toh stock bhi naye model mein chala jayega. Purane sale bill nahi badlenge.</div>
+${g.items.map((m, i) => `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin-top:8px"><div style="font-size:11px;color:#64748b">Model <span>(${m.q} pc)</span></div><div style="display:flex;align-items:center;gap:8px;margin-top:3px"><input data-pen="${i}" list="pe-models" style="${inp};flex:1;min-width:0" value="${esc(m.name)}"><input data-pe="${i}" type="number" inputmode="decimal" style="${inp};width:110px" value="${m.rate}"></div>${(() => { const cb = peCB(m); return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px"><div><div style="font-size:11px;color:#64748b">Category</div><select data-pec="${i}" style="${inp}">${catBrOpts([...(state.categories || [])], cb.c)}</select></div><div><div style="font-size:11px;color:#64748b">Sub Category</div><select data-peb="${i}" style="${inp}">${catBrOpts(pkBrands(), cb.b)}</select></div></div>`; })()}</div>`).join('')}
+<div style="font-size:11px;color:#64748b;margin-top:8px">Model / Category / Brand badloge toh is item ke saare IMEI bhi naye mein chale jayenge. Purane sale bill nahi badlenge.</div>
 <button type="button" id="pe-save" style="width:100%;margin-top:12px;padding:13px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px">Save</button></div>`;
   document.body.appendChild(f);
   f.querySelector('[data-back]').onclick = () => f.remove();
@@ -5306,6 +5314,13 @@ ${g.items.map((m, i) => `<div style="border:1px solid #e2e8f0;border-radius:10px
         g.ins.forEach((o) => { if (o.p.name !== m.name) return; const np = prodFor(nn, o.p); if (!np || np === o.p) return; o.p.stockIn = (o.p.stockIn || []).filter((y) => y !== o.e); np.stockIn = (np.stockIn || []).concat([o.e]); o.p = np; });
       }
       m.name = nn;
+    });
+    g.items.forEach((m, i) => {
+      const cs = f.querySelector(`[data-pec="${i}"]`), bs = f.querySelector(`[data-peb="${i}"]`); if (!cs || !bs) return;
+      const cv = cs.value, bv = bs.value, old = peCB({ im: [], name: m.name });
+      const p = state.products.find((x) => x.name.toLowerCase() === String(m.name).toLowerCase());
+      if (m.im.length) g.rows.forEach((x) => { if (x.productName === m.name) { if (cv) x.category = cv; x.brand = bv; } });
+      if (p && (cv !== old.c || bv !== old.b || m.im.length)) { if (cv) p.category = cv; p.brand = bv; }
     });
     g.items.forEach((m, i) => {
       const r = Math.max(0, Number(f.querySelector(`[data-pe="${i}"]`).value) || 0);
