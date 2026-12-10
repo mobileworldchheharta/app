@@ -1394,6 +1394,7 @@ localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 try { if (typeof scheduleSync === 'function') scheduleSync(); } catch (e) {}
 }
 let state = loadState();
+try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 let activeTab = 'billing';
 let invoiceFilter = 'all';
 let imeiFilter = 'all';
@@ -4804,7 +4805,28 @@ function mwFixBrands(st) {
   const fc = (c) => { const l = String(c || '').trim().toLowerCase(); return l === 'nokai' ? 'Nokia' : l === 'one' ? 'OnePlus' : /^jio/.test(l) && l !== 'jio' ? 'Jio' : c; };
   (st.products || []).forEach((p) => { if (p.category) p.category = fc(p.category); });
   (st.imeiStock || []).forEach((x) => { if (x.category) x.category = fc(x.category); });
+  const hadNk = Array.isArray(st.categories) && st.categories.some((c) => /^nokia$/i.test(String(c).trim()));
   if (Array.isArray(st.categories)) st.categories = Array.from(new Set(st.categories.map(fc).filter(Boolean)));
+  // Nokai -> Nokia model names; merge with same Nokia model, drop the empty duplicate
+  const rn = (n) => String(n || '').replace(/^\s*nokai\b/i, 'Nokia');
+  const kk = (n) => String(n || '').trim().toLowerCase();
+  const hit = new Set();
+  (st.products || []).forEach((p) => { if (/^\s*nokai\b/i.test(p.name || '')) { p.name = rn(p.name); hit.add(kk(p.name)); } });
+  (st.imeiStock || []).forEach((x) => { if (/^\s*nokai\b/i.test(x.productName || '')) { x.productName = rn(x.productName); hit.add(kk(x.productName)); } });
+  hit.forEach((k) => {
+    const G = (st.products || []).filter((p) => kk(p.name) === k); if (G.length < 2) return;
+    const used = (p) => (p.stockIn || []).length > 0 || (p.trackQty === false && (st.imeiStock || []).some((x) => kk(x.productName) === k));
+    const keep = G.find((p) => (p.stockIn || []).length) || G.find((p) => p.trackQty === false) || G[0];
+    G.forEach((o) => {
+      if (o === keep) return;
+      if (/^(nokia|nokai)$/i.test(String(keep.category || '').trim()) && o.category) keep.category = o.category;
+      if (!(Number(keep.price) > 0) && Number(o.price) > 0) keep.price = o.price;
+      ['hsn', 'gst', 'unit', 'minQty'].forEach((f) => { if (keep[f] == null || keep[f] === '') keep[f] = o[f]; });
+      if (!used(o) || o.trackQty === false) st.products.splice(st.products.indexOf(o), 1);
+    });
+    if (!/nokia/i.test(keep.brand || '')) keep.brand = 'Nokia';
+  });
+  if (!hadNk && Array.isArray(st.categories) && !(st.products || []).some((p) => /^nokia$/i.test(String(p.category || '').trim())) && !(st.imeiStock || []).some((x) => /^nokia$/i.test(String(x.category || '').trim()))) st.categories = st.categories.filter((c) => !/^nokia$/i.test(String(c).trim()));
 }
 function brandOfImei(x) { const p = state.products.find((q) => stkKey(q.name) === stkKey(x.productName)); return normBrand(x.brand || (p && p.brand) || brandGuess(x.productName) || 'Other'); }
 function brandOfProd(p) { return normBrand(p.brand || brandGuess(p.name) || 'Other'); }
