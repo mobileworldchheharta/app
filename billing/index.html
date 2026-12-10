@@ -2550,6 +2550,7 @@ if (m.includes('oppo')) return 'Oppo';
 if (m.includes('realme')) return 'Realme';
 if (m.includes('motorola') || m.includes('moto')) return 'Motorola';
 if (m.includes('nokia') || m.includes('nokai')) return 'Nokia';
+if (m.includes('jio')) return 'Jio';
 const first = (modelName || '').trim().split(/\s+/)[0];
 return first ? first : 'Other';
 }
