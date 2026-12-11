@@ -3986,7 +3986,8 @@ function singleRecords() {
     'meta|categories': { list: state.categories },
     'meta|brands': { list: Array.isArray(state.brands) ? state.brands : [] },
     'meta|units': { list: Array.isArray(state.units) ? state.units : [] },
-    'meta|fincos': { list: Array.isArray(state.finCos) ? state.finCos : [] }
+    'meta|fincos': { list: Array.isArray(state.finCos) ? state.finCos : [] },
+    ...(!STAFF_MODE && Object.keys(upAll()).length ? { 'meta|updone': { map: upAll() } } : {})
   };
 }
 function collectChanges() {
@@ -4042,6 +4043,16 @@ function applyRemote(records) {
         const m = r.data.list.slice(); mine.forEach((v) => { if (!m.some((y) => String(y).toLowerCase() === String(v).toLowerCase())) m.push(v); });
         state[k] = m; syncMeta.base[key] = JSON.stringify({ list: r.data.list }); changed = true;
         if (m.length !== r.data.list.length) setTimeout(scheduleSync, 500);
+      }
+      return;
+    }
+    if (r.coll === 'meta' && r.id === 'updone') {
+      if (STAFF_MODE) return;
+      if (r.data && r.data.map) {
+        const R = r.data.map, L = upAll(), M = Object.assign({}, R); let extra = false;
+        Object.keys(L).forEach((m) => { if (!R[m] || (L[m].t || 0) > (R[m].t || 0)) { M[m] = L[m]; extra = true; } });
+        state.upDone = M; syncMeta.base[key] = JSON.stringify({ map: R }); changed = true;
+        if (extra) setTimeout(scheduleSync, 500);
       }
       return;
     }
@@ -8114,7 +8125,15 @@ ${r.imei ? `<div style="font-family:monospace;font-size:13px;color:#334155;margi
 // ---------------- UPGRADE LIST (owner only, Menu > Dukaan ke Apps) — Rohit 2026-12-11 ----------------
 const UP = { m: 18, lim: 40, pts: {} };
 const UP_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function upDone() { try { return JSON.parse(localStorage.getItem('mw_up_done') || '{}'); } catch (e) { return {}; } }
+// "Baat ho gayi" ab Sheet me sync hota hai (meta|updone). Purana phone wala data ek baar state me aa jata hai.
+function upAll() {
+  if (!state.upDone || typeof state.upDone !== 'object') {
+    state.upDone = {};
+    try { const o = JSON.parse(localStorage.getItem('mw_up_done') || '{}'); Object.keys(o).forEach((m) => { state.upDone[m] = Object.assign({ t: 1 }, o[m]); }); } catch (e) {}
+  }
+  return state.upDone;
+}
+function upDone() { const A = upAll(), D = {}; Object.keys(A).forEach((m) => { if (A[m] && !A[m].off) D[m] = A[m]; }); return D; }
 function upMonths(d) { const a = new Date(d + 'T00:00:00'), b = new Date(); let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()); if (b.getDate() < a.getDate()) m--; return m; }
 function upMonLbl(d) { const x = String(d || '').split('-'); return x.length === 3 ? UP_MON[Number(x[1]) - 1] + ' ' + x[0] : d; }
 function upCalc() {
@@ -8184,7 +8203,7 @@ function upRender() {
   ov.querySelector('#up-back').onclick = upClose;
   ov.querySelectorAll('[data-upm]').forEach((b) => { b.onclick = () => { UP.m = Number(b.dataset.upm); UP.lim = 40; upRender(); }; });
   ov.querySelectorAll('[data-upw]').forEach((b) => { b.onclick = async () => { b.disabled = true; b.textContent = '...'; try { await upWa(M[b.dataset.upw]); } finally { upRender(); } }; });
-  ov.querySelectorAll('[data-upd]').forEach((b) => { b.onclick = () => { const c = M[b.dataset.upd], D = upDone(); if (c.done) delete D[c.mob]; else D[c.mob] = { k: c.phone.key, d: todayStr().split('-').reverse().join('-') }; localStorage.setItem('mw_up_done', JSON.stringify(D)); upRender(); }; });
+  ov.querySelectorAll('[data-upd]').forEach((b) => { b.onclick = () => { const c = M[b.dataset.upd], A = upAll(); A[c.mob] = c.done ? { off: true, t: Date.now() } : { k: c.phone.key, d: todayStr().split('-').reverse().join('-'), t: Date.now() }; saveState(); scheduleSync(); upRender(); }; });
   const mb = ov.querySelector('#up-more'); if (mb) mb.onclick = () => { UP.lim += 60; upRender(); };
   // points dheere dheere (dikh rahe customers ke)
   (async () => { for (const c of R.slice(0, UP.lim)) { if (UP.pts[c.mob] != null || !document.getElementById('up-ov')) continue; const v = await upPts(c.mob); const el = document.querySelector(`#up-ov [data-upp="${c.mob}"]`); if (el && v != null) el.textContent = v + ' pts'; } })();
