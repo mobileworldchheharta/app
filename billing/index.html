@@ -3987,7 +3987,8 @@ function singleRecords() {
     'meta|brands': { list: Array.isArray(state.brands) ? state.brands : [] },
     'meta|units': { list: Array.isArray(state.units) ? state.units : [] },
     'meta|fincos': { list: Array.isArray(state.finCos) ? state.finCos : [] },
-    ...(!STAFF_MODE && Object.keys(upAll()).length ? { 'meta|updone': { map: upAll() } } : {})
+    ...(!STAFF_MODE && Object.keys(upAll()).length ? { 'meta|updone': { map: upAll() } } : {}),
+    ...(!STAFF_MODE && Object.keys(emiSentAll()).length ? { 'meta|emisent': { map: emiSentAll() } } : {})
   };
 }
 function collectChanges() {
@@ -4043,6 +4044,16 @@ function applyRemote(records) {
         const m = r.data.list.slice(); mine.forEach((v) => { if (!m.some((y) => String(y).toLowerCase() === String(v).toLowerCase())) m.push(v); });
         state[k] = m; syncMeta.base[key] = JSON.stringify({ list: r.data.list }); changed = true;
         if (m.length !== r.data.list.length) setTimeout(scheduleSync, 500);
+      }
+      return;
+    }
+    if (r.coll === 'meta' && r.id === 'emisent') {
+      if (STAFF_MODE) return;
+      if (r.data && r.data.map) {
+        const R = r.data.map, L = emiSentAll(), M = Object.assign({}, R); let extra = false;
+        Object.keys(L).forEach((m) => { if (!R[m] || (L[m].t || 0) > (R[m].t || 0)) { M[m] = L[m]; extra = true; } });
+        state.emiSent = M; syncMeta.base[key] = JSON.stringify({ map: R }); changed = true;
+        if (extra) setTimeout(scheduleSync, 500);
       }
       return;
     }
@@ -5844,11 +5855,11 @@ function vmRender() {
     ['Sale', [['file-plus-2', 'Naya Bill (Sale Invoice)', 'billing'], ['receipt', 'Sale History / Invoices', 'invoices'], ['undo-2', 'Sale Return / Purchase Return', 'returns']]],
     ['Purchase & Stock', [['shopping-bag', 'Purchase / IMEI Stock', 'imei'], ['box', 'Items / Stock Summary', 'stock']]],
     ['Customers', [['users', 'Customers & Loyalty', 'customers']]],
-    ['Dukaan ke Apps', [['star', 'Loyalty Points', 'loyalty'], ['file-text', 'Cash Memo', '../cash-memo/'], ['smartphone', 'Second Hand Devices', '../second-hand-devices/'], ['clipboard-check', 'Stock Tally', STAFF_MODE ? '../stock-tally/' : '../stock-tally/dealer/']].concat(STAFF_MODE ? [] : [['repeat', 'Upgrade List', 'upgrade']])],
+    ['Dukaan ke Apps', [['star', 'Loyalty Points', 'loyalty'], ['file-text', 'Cash Memo', '../cash-memo/'], ['smartphone', 'Second Hand Devices', '../second-hand-devices/'], ['clipboard-check', 'Stock Tally', STAFF_MODE ? '../stock-tally/' : '../stock-tally/dealer/']].concat(STAFF_MODE ? [] : [['repeat', 'Upgrade List', 'upgrade'], ['indian-rupee', 'EMI Reminder', 'emi']])],
     ['Others', [['settings', 'Settings / Backup', 'settings']]],
   ];
   document.getElementById('vm-body').innerHTML = G.map(([h, L]) => `<div class="bg-white border border-slate-200 rounded-2xl shadow-sm"><div class="px-4 pt-3 pb-1 text-xs font-bold text-slate-500 uppercase tracking-wide">${h}</div>${L.map(([ic, t, go]) => go.startsWith('../') ? `<a href="${go}" style="text-decoration:none" class="flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></a>` : `<button type="button" data-go="${go}" class="w-full text-left flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></button>`).join('')}</div>`).join('');
-  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => (b.dataset.go === 'upgrade' ? upOpen() : switchTab(b.dataset.go)));
+  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => (b.dataset.go === 'upgrade' ? upOpen() : b.dataset.go === 'emi' ? emiOpen() : switchTab(b.dataset.go)));
   try { lucide.createIcons(); } catch (e) {}
 }
 function bnSync(tab) {
@@ -5946,6 +5957,69 @@ function bnSync(tab) {
   const ou = updateSummaryUI;
   updateSummaryUI = function () { const r = ou.apply(this, arguments); try { paint(); } catch (e) {} return r; };
   fillSel(); paint();
+})();
+
+// ---------------- EMI REMINDER box on bill (finance only, owner + staff) — Rohit 2026-12-12 ----------------
+const EMI_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function emiYM(d) { return String(d || todayStr()).slice(0, 7); }
+function emiAdd(ym, k) { const p = String(ym).split('-'); const n = Number(p[0]) * 12 + Number(p[1]) - 1 + k; return Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0'); }
+function emiDiff(a, b) { const x = String(a).split('-'), y = String(b).split('-'); return (Number(y[0]) * 12 + Number(y[1])) - (Number(x[0]) * 12 + Number(x[1])); }
+function emiLbl(ym) { const p = String(ym || '').split('-'); return p.length >= 2 ? EMI_MON[Number(p[1]) - 1] + ' ' + p[0] : ym; }
+(function emiBoxInit() {
+  const fin = document.getElementById('cf-fin'); if (!fin) return;
+  const w = document.createElement('div'); w.id = 'emi-box';
+  w.style.cssText = 'margin-top:6px;border-top:1px dashed #a5b4fc;padding-top:8px';
+  const inp = 'width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;font-weight:700;background:#fff;box-sizing:border-box';
+  const lab = 'display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px';
+  w.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div><div style="font-size:14px;font-weight:800;color:#3730a3">EMI Reminder</div><div style="font-size:11px;color:#6366f1">Har mahine 25 se 1 tareekh tak WhatsApp reminder</div></div>
+<button type="button" id="emi-tg" style="border:0;border-radius:999px;padding:6px 14px;font-weight:800;font-size:13px"></button></div>
+<div id="emi-f" style="display:none;margin-top:8px">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<div><label style="${lab}">Downpayment (₹)</label><input id="emi-dp" type="number" min="0" inputmode="numeric" style="${inp}" /></div>
+<div><label style="${lab}">EMI har mahine (₹)</label><input id="emi-amt" type="number" min="0" inputmode="numeric" style="${inp}" /></div>
+<div><label style="${lab}">Tenure (mahine)</label><input id="emi-ten" type="number" min="1" max="60" inputmode="numeric" style="${inp}" /></div>
+<div><label style="${lab}">Pehli EMI kis mahine</label><select id="emi-st" style="${inp}"></select></div></div>
+<div id="emi-end" style="margin-top:8px;background:#fff;border-radius:10px;padding:8px 10px;font-size:12px;color:#475569"></div></div>`;
+  fin.appendChild(w);
+  const $ = (id) => w.querySelector('#' + id);
+  const fillMon = () => {
+    const base = emiYM(draft.date), cur = draft.emi && draft.emi.start;
+    const L = []; for (let k = -3; k <= 6; k++) L.push(emiAdd(base, k));
+    if (cur && !L.includes(cur)) L.unshift(cur);
+    $('emi-st').innerHTML = L.map((m) => `<option value="${m}">${emiLbl(m)}</option>`).join('');
+    $('emi-st').value = cur || emiAdd(base, 1);
+  };
+  const paint = () => {
+    const on = draft.saleType === 'finance' && !!draft.financeBy;
+    w.style.display = on ? 'block' : 'none';
+    const E = draft.emi && draft.emi.on ? draft.emi : null;
+    const tg = $('emi-tg'); tg.textContent = E ? 'ON' : 'OFF'; tg.style.background = E ? '#4f46e5' : '#e2e8f0'; tg.style.color = E ? '#fff' : '#475569';
+    $('emi-f').style.display = E ? 'block' : 'none';
+    if (!E) return;
+    const act = document.activeElement;
+    [['emi-dp', 'dp'], ['emi-amt', 'amt'], ['emi-ten', 'ten']].forEach(([id, k]) => { const el = $(id); if (el !== act) el.value = E[k] || ''; });
+    if ($('emi-st').value !== E.start || !$('emi-st').options.length) fillMon();
+    const ten = Number(E.ten) || 0;
+    $('emi-end').innerHTML = ten > 0 && E.start ? `<b style="color:#16a34a">Aakhri EMI: ${emiLbl(emiAdd(E.start, ten - 1))}</b><br>Uske baad customer list se apne aap hat jayega` : 'EMI aur tenure bharo';
+  };
+  $('emi-tg').addEventListener('click', () => {
+    if (draft.emi && draft.emi.on) draft.emi.on = false;
+    else { draft.emi = Object.assign({ dp: '', amt: '', ten: '', start: emiAdd(emiYM(draft.date), 1) }, draft.emi || {}, { on: true }); if (!draft.emi.start) draft.emi.start = emiAdd(emiYM(draft.date), 1); }
+    fillMon(); paint();
+  });
+  [['emi-dp', 'dp'], ['emi-amt', 'amt'], ['emi-ten', 'ten']].forEach(([id, k]) => $(id).addEventListener('input', (e) => { if (!draft.emi) return; draft.emi[k] = e.target.value === '' ? '' : Math.max(0, Math.round(Number(e.target.value) || 0)); paint(); }));
+  $('emi-st').addEventListener('change', (e) => { if (draft.emi) { draft.emi.start = e.target.value; paint(); } });
+  const cs = document.getElementById('cf-sel'); if (cs) cs.addEventListener('change', () => paint());
+  const cv = document.getElementById('cf-save'); if (cv) cv.addEventListener('click', () => paint());
+  // save se pehle check (finance nahi to EMI hata do)
+  document.getElementById('btn-save-bill').addEventListener('click', (e) => {
+    if (draft.saleType !== 'finance' || !draft.financeBy) { if (draft.emi) delete draft.emi; return; }
+    const E = draft.emi; if (!E || !E.on) return;
+    if (!(Number(E.amt) > 0) || !(Number(E.ten) > 0) || !E.start) { e.stopImmediatePropagation(); e.preventDefault(); showToast('EMI Reminder: EMI aur tenure bharo (ya OFF karo)', 'error'); }
+  }, true);
+  const ou = updateSummaryUI;
+  updateSummaryUI = function () { const r = ou.apply(this, arguments); try { paint(); } catch (e) {} return r; };
+  paint();
 })();
 
 // ---------------- LOYALTY POINTS LIST (Vyapar style) ----------------
@@ -8215,6 +8289,69 @@ function upOpen() {
   ov.style.display = 'block'; document.body.style.overflow = 'hidden'; UP.lim = 40; upRender();
 }
 function upClose() { const ov = document.getElementById('up-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; }
+
+// ---------------- EMI REMINDER LIST (owner only, Menu > Dukaan ke Apps) — Rohit 2026-12-12 ----------------
+// Har mahine 25 se 1 tareekh: us mahine ki EMI ka reminder. Tenure poora hone par customer apne aap hat jata hai.
+const EMR = { lim: 40 };
+function emiSentAll() { if (!state.emiSent || typeof state.emiSent !== 'object') state.emiSent = {}; return state.emiSent; }
+function emiDueMonth() { const t = todayStr(), d = Number(t.slice(8, 10)); return d === 1 ? t.slice(0, 7) : emiAdd(t.slice(0, 7), 1); }
+function emiWindow() { const d = Number(todayStr().slice(8, 10)); return d >= 25 || d === 1; }
+function emiCalc() {
+  const due = emiDueMonth(), S = emiSentAll(), out = [];
+  (state.invoices || []).forEach((inv) => {
+    if (!inv || inv.saleType !== 'finance' || !inv.financeBy || !inv.emi || !inv.emi.on) return;
+    const E = inv.emi, ten = Number(E.ten) || 0, amt = Number(E.amt) || 0; if (!ten || !amt || !E.start) return;
+    const n = emiDiff(E.start, due) + 1; if (n < 1 || n > ten) return;
+    const its = (inv.items || []).filter((it) => String(it.name || '').trim());
+    const top = its.slice().sort((x, y) => (Number(y.rate) || 0) * (Number(y.qty) || 1) - (Number(x.rate) || 0) * (Number(x.qty) || 1))[0];
+    const s = S[inv.id]; const done = s && !s.off && s.m === due ? s.d : '';
+    out.push({ id: inv.id, inv, name: String((inv.customer && inv.customer.name) || '').trim(), mob: loyMob(inv.customer && inv.customer.phone), item: top ? top.name : '', co: inv.financeBy, amt, ten, n, due, done });
+  });
+  out.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.name.localeCompare(b.name));
+  return out;
+}
+function emiMsg(c) {
+  const L = [`Namaste${c.name ? ' ' + c.name + ' ji' : ''},`, `Mobile World Chheharta se. Aapki ${c.co} ki EMI ₹${c.amt.toLocaleString('en-IN')} (${c.n}/${c.ten}) aane wali hai. Kripya bank account me balance rakh lijiye, taaki bounce charge na lage.`, 'Dhanyavaad!', '📞 73473 42219'];
+  return L.join('\n');
+}
+function emiWa(c) {
+  const text = emiMsg(c), ph = '91' + c.mob;
+  if (window.MWAndroid) { window.location.href = `intent://send?phone=${ph}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`; return; }
+  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+function emiRender() {
+  const ov = document.getElementById('emi-ov'); if (!ov) return;
+  const R = emiCalc(), dn = R.filter((r) => r.done).length, due = emiDueMonth();
+  const prev = emiAdd(due, -1).split('-');
+  const win = emiWindow();
+  const box = (l, v) => `<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:8px;min-width:0"><div class="text-[11px] text-slate-500">${l}</div><div style="font-size:19px;font-weight:800;color:#0f172a">${v}</div></div>`;
+  let h = `<div style="max-width:720px;margin:0 auto;padding:14px 14px 90px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><button type="button" data-back="1" id="emi-back" style="font-size:24px;font-weight:800;background:none;border:0;color:#0f172a">←</button><div class="font-bold text-slate-900" style="font-size:19px">EMI Reminder</div></div>
+<div style="background:${win ? '#dcfce7' : '#fef3c7'};color:${win ? '#166534' : '#92400e'};border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;margin-bottom:10px">${emiLbl(due)} ki EMI · Reminder time: 25 ${EMI_MON[Number(prev[1]) - 1]} – 1 ${EMI_MON[Number(due.split('-')[1]) - 1]}${win ? ' (abhi chalu)' : ' (abhi time nahi aaya)'}</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px">${box('Chal rahi EMI', R.length)}${box('Bhejna baaki', R.length - dn)}${box('Bhej diya', dn)}</div>`;
+  if (!R.length) h += `<div class="text-sm text-slate-500 mt-4">Abhi koi chal rahi EMI nahi. Finance bill me "EMI Reminder" ON karke EMI aur tenure bharo, customer yahan aa jayega.</div>`;
+  h += R.slice(0, EMR.lim).map((c) => {
+    const last = c.n === c.ten;
+    const okNo = c.mob.length === 10;
+    return `<div style="border-top:1px solid #e2e8f0;padding:12px 0;${c.done ? 'opacity:.6' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><div class="font-bold text-slate-900" style="min-width:0">${esc(c.name || 'Customer')}</div><div style="font-weight:800;color:#4f46e5;white-space:nowrap">₹${c.amt.toLocaleString('en-IN')}</div></div>
+<div class="text-sm text-slate-600">${esc(c.item)}${okNo ? ' · ' + c.mob : ''}</div>
+<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;margin-top:2px"><span style="color:#64748b">${esc(c.co)}</span><span style="color:${last ? '#b45309' : '#64748b'}">EMI ${c.n} / ${c.ten}${last ? ' · aakhri' : ''}</span></div>
+<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-emw="${esc(c.id)}" ${okNo ? '' : 'disabled'} style="flex:1;background:${okNo ? '#16a34a' : '#cbd5e1'};color:#fff;border:0;border-radius:10px;padding:9px;font-weight:700;font-size:14px">${okNo ? 'WhatsApp reminder' : 'Mobile number nahi'}</button><button type="button" data-emd="${esc(c.id)}" style="flex:1;background:${c.done ? '#dcfce7' : '#fff'};color:${c.done ? '#166534' : '#334155'};border:2px solid ${c.done ? '#bbf7d0' : '#94a3b8'};border-radius:10px;padding:8px;font-weight:700;font-size:13px">${c.done ? '✓ Is mahine bhej diya' : '✓ Bhej diya'}</button></div></div>`;
+  }).join('');
+  if (R.length > EMR.lim) h += `<button type="button" id="emi-more" style="width:100%;margin-top:10px;color:#2563eb;font-weight:700;background:none;border:0">Aur dikhao (${R.length - EMR.lim}) ▾</button>`;
+  ov.innerHTML = h + '</div>';
+  const M = {}; R.forEach((c) => { M[c.id] = c; });
+  ov.querySelector('#emi-back').onclick = emiClose;
+  ov.querySelectorAll('[data-emw]').forEach((b) => { b.onclick = () => emiWa(M[b.dataset.emw]); });
+  ov.querySelectorAll('[data-emd]').forEach((b) => { b.onclick = () => { const c = M[b.dataset.emd], S = emiSentAll(); S[c.id] = c.done ? { off: true, t: Date.now() } : { m: c.due, d: todayStr().split('-').reverse().join('-'), t: Date.now() }; saveState(); scheduleSync(); emiRender(); }; });
+  const mb = ov.querySelector('#emi-more'); if (mb) mb.onclick = () => { EMR.lim += 60; emiRender(); };
+}
+function emiOpen() {
+  if (STAFF_MODE) return;
+  let ov = document.getElementById('emi-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'emi-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#fff;overflow-y:auto'; document.body.appendChild(ov); }
+  ov.style.display = 'block'; document.body.style.overflow = 'hidden'; EMR.lim = 40; emiRender();
+}
+function emiClose() { const ov = document.getElementById('emi-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; }
 
 // ---------------- ANDROID BACK BUTTON: back = pichli screen, home pe 2 baar = band (2026-12-09) ----------------
 (function backNavInit() {
