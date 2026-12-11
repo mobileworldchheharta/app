@@ -5833,11 +5833,11 @@ function vmRender() {
     ['Sale', [['file-plus-2', 'Naya Bill (Sale Invoice)', 'billing'], ['receipt', 'Sale History / Invoices', 'invoices'], ['undo-2', 'Sale Return / Purchase Return', 'returns']]],
     ['Purchase & Stock', [['shopping-bag', 'Purchase / IMEI Stock', 'imei'], ['box', 'Items / Stock Summary', 'stock']]],
     ['Customers', [['users', 'Customers & Loyalty', 'customers']]],
-    ['Dukaan ke Apps', [['star', 'Loyalty Points', 'loyalty'], ['file-text', 'Cash Memo', '../cash-memo/'], ['smartphone', 'Second Hand Devices', '../second-hand-devices/'], ['clipboard-check', 'Stock Tally', STAFF_MODE ? '../stock-tally/' : '../stock-tally/dealer/']]],
+    ['Dukaan ke Apps', [['star', 'Loyalty Points', 'loyalty'], ['file-text', 'Cash Memo', '../cash-memo/'], ['smartphone', 'Second Hand Devices', '../second-hand-devices/'], ['clipboard-check', 'Stock Tally', STAFF_MODE ? '../stock-tally/' : '../stock-tally/dealer/']].concat(STAFF_MODE ? [] : [['repeat', 'Upgrade List', 'upgrade']])],
     ['Others', [['settings', 'Settings / Backup', 'settings']]],
   ];
   document.getElementById('vm-body').innerHTML = G.map(([h, L]) => `<div class="bg-white border border-slate-200 rounded-2xl shadow-sm"><div class="px-4 pt-3 pb-1 text-xs font-bold text-slate-500 uppercase tracking-wide">${h}</div>${L.map(([ic, t, go]) => go.startsWith('../') ? `<a href="${go}" style="text-decoration:none" class="flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></a>` : `<button type="button" data-go="${go}" class="w-full text-left flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></button>`).join('')}</div>`).join('');
-  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => switchTab(b.dataset.go));
+  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => (b.dataset.go === 'upgrade' ? upOpen() : switchTab(b.dataset.go)));
   try { lucide.createIcons(); } catch (e) {}
 }
 function bnSync(tab) {
@@ -8110,6 +8110,92 @@ ${r.imei ? `<div style="font-family:monospace;font-size:13px;color:#334155;margi
     return r;
   };
 })();
+
+// ---------------- UPGRADE LIST (owner only, Menu > Dukaan ke Apps) — Rohit 2026-12-11 ----------------
+const UP = { m: 18, lim: 40, pts: {} };
+const UP_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function upDone() { try { return JSON.parse(localStorage.getItem('mw_up_done') || '{}'); } catch (e) { return {}; } }
+function upMonths(d) { const a = new Date(d + 'T00:00:00'), b = new Date(); let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()); if (b.getDate() < a.getDate()) m--; return m; }
+function upMonLbl(d) { const x = String(d || '').split('-'); return x.length === 3 ? UP_MON[Number(x[1]) - 1] + ' ' + x[0] : d; }
+function upCalc() {
+  const C = {};
+  (state.invoices || []).forEach((inv) => {
+    const mob = loyMob(inv.customer && inv.customer.phone); if (mob.length !== 10 || !inv.date) return;
+    const its = (inv.items || []).filter((it) => String(it.name || '').trim());
+    if (!its.length) return;
+    const c = C[mob] || (C[mob] = { mob, name: '', phone: null, last: null });
+    const ph = its.find((it) => imeiFrom(it.imei));
+    const key = inv.date + '|' + String(inv.number || '');
+    if (ph && (!c.phone || key > c.phone.key)) c.phone = { key, inv, item: ph, date: inv.date };
+    if (!c.last || key > c.last.key) { const top = its.slice().sort((x, y) => (Number(y.rate) || 0) * (Number(y.qty) || 1) - (Number(x.rate) || 0) * (Number(x.qty) || 1))[0]; c.last = { key, inv, item: top, date: inv.date, phone: !!ph }; c.name = String(inv.customer.name || '').trim(); }
+  });
+  const D = upDone(), out = [];
+  Object.values(C).forEach((c) => {
+    if (!c.phone) return; const mo = upMonths(c.phone.date); if (mo < UP.m) return;
+    const done = D[c.mob] && D[c.mob].k === c.phone.key ? D[c.mob].d : '';
+    out.push(Object.assign(c, { mo, done, same: c.last.key === c.phone.key }));
+  });
+  out.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || b.mo - a.mo);
+  return out;
+}
+function upGreet() { const h = new Date().getHours(); return h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening'; }
+function upMsg(c, pts) {
+  const nm = (c.name || '').split(/\s+/)[0];
+  const L = [`${upGreet()}${nm ? ' ' + nm + ' ji' : ''} 🙏`];
+  if (c.same) L.push(`Aapka ${c.phone.item.name} aapne Mobile World se ${c.mo} mahine pehle liya tha. Naye phone ka time ho gaya hai!`);
+  else L.push(`Umeed hai aapka ${c.last.item.name} badhiya chal raha hai. Aapka ${c.phone.item.name} bhi ab ${c.mo} mahine purana ho gaya hai, naye phone ka time aa gaya!`);
+  L.push('', '• Purane phone ka exchange me best rate');
+  if (pts > 0) L.push(`• Aapke ${pts} loyalty points = ₹${pts} ki chhoot (₹5,000+ ke bill pe)`);
+  L.push('• EMI / finance ki suvidha', '', 'Aaj hi dukaan aao ya is number pe reply karo.', 'Mobile World, Chheharta', '📞 73473 42219');
+  return L.join('\n');
+}
+async function upPts(mob) {
+  if (UP.pts[mob] != null) return UP.pts[mob];
+  try { const x = await loyCall({ action: 'billpeek', mobile: mob }); UP.pts[mob] = x.ok ? (x.found ? Math.max(0, Math.floor(Number(x.balance) || 0)) : 0) : null; } catch (e) { UP.pts[mob] = null; }
+  return UP.pts[mob];
+}
+async function upWa(c) {
+  let pts = await upPts(c.mob); pts = pts || 0;
+  const text = upMsg(c, pts), ph = '91' + c.mob;
+  if (window.MWAndroid) { window.location.href = `intent://send?phone=${ph}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`; return; }
+  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+function upRender() {
+  const ov = document.getElementById('up-ov'); if (!ov) return;
+  const R = upCalc(), dn = R.filter((r) => r.done).length;
+  const chip = (v) => `<button type="button" data-upm="${v}" style="border:2px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;background:${UP.m === v ? '#f59e0b' : '#fff'};color:${UP.m === v ? '#fff' : '#b45309'}">${v}+ mahine</button>`;
+  const box = (l, v) => `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px;min-width:0"><div class="text-[11px] text-slate-500">${l}</div><div style="font-size:19px;font-weight:800;color:#0f172a">${v}</div></div>`;
+  let h = `<div style="max-width:720px;margin:0 auto;padding:14px 14px 90px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><button type="button" data-back="1" id="up-back" style="font-size:24px;font-weight:800;background:none;border:0;color:#0f172a">←</button><div class="font-bold text-slate-900" style="font-size:19px">Upgrade List</div></div>
+<div class="text-xs text-slate-500 mb-2">Jinhone humse phone itne mahine pehle liya (har number ka sabse naya phone bill)</div>
+<div style="display:flex;gap:8px;margin-bottom:10px">${chip(12)}${chip(18)}${chip(24)}</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px">${box('Customer', R.length)}${box('Baat baaki', R.length - dn)}${box('Baat ho gayi', dn)}</div>`;
+  if (!R.length) h += `<div class="text-sm font-bold mt-4" style="color:#15803d">${UP.m}+ mahine purana phone wala koi customer nahi mila.</div>`;
+  h += R.slice(0, UP.lim).map((c) => {
+    const p = UP.pts[c.mob];
+    const lastTxt = c.same ? 'Wahi phone (uske baad kuch nahi liya)' : `${esc(c.last.item.name)} · ${upMonLbl(c.last.date)}`;
+    return `<div style="border-top:1px solid #e2e8f0;padding:12px 0;${c.done ? 'opacity:.55' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><div class="font-bold text-slate-900" style="min-width:0">${esc(c.name || 'Customer')}</div><div data-upp="${c.mob}" style="font-weight:800;color:#e11d48;font-size:13px;white-space:nowrap">${p == null ? '' : p + ' pts'}</div></div>
+<div class="text-sm text-slate-600">${esc(c.phone.item.name)} · ${c.mob}</div><div class="text-xs text-slate-400">${upMonLbl(c.phone.date)} · ${c.mo} mahine</div>
+<div style="background:#eff6ff;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:12px;font-weight:700;color:#1d4ed8">Aakhri khareed: ${lastTxt}</div>
+<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-upw="${c.mob}" style="flex:1;background:#16a34a;color:#fff;border:0;border-radius:10px;padding:9px;font-weight:700;font-size:14px">WhatsApp offer</button><button type="button" data-upd="${c.mob}" style="flex:1;background:#fff;color:#334155;border:2px solid #94a3b8;border-radius:10px;padding:8px;font-weight:700;font-size:14px">${c.done ? '↺ Ho gayi ' + esc(c.done) : '✓ Baat ho gayi'}</button></div></div>`;
+  }).join('');
+  if (R.length > UP.lim) h += `<button type="button" id="up-more" style="width:100%;margin-top:10px;color:#2563eb;font-weight:700;background:none;border:0">Aur dikhao (${R.length - UP.lim}) ▾</button>`;
+  ov.innerHTML = h + '</div>';
+  const M = {}; R.forEach((c) => { M[c.mob] = c; });
+  ov.querySelector('#up-back').onclick = upClose;
+  ov.querySelectorAll('[data-upm]').forEach((b) => { b.onclick = () => { UP.m = Number(b.dataset.upm); UP.lim = 40; upRender(); }; });
+  ov.querySelectorAll('[data-upw]').forEach((b) => { b.onclick = async () => { b.disabled = true; b.textContent = '...'; try { await upWa(M[b.dataset.upw]); } finally { upRender(); } }; });
+  ov.querySelectorAll('[data-upd]').forEach((b) => { b.onclick = () => { const c = M[b.dataset.upd], D = upDone(); if (c.done) delete D[c.mob]; else D[c.mob] = { k: c.phone.key, d: todayStr().split('-').reverse().join('-') }; localStorage.setItem('mw_up_done', JSON.stringify(D)); upRender(); }; });
+  const mb = ov.querySelector('#up-more'); if (mb) mb.onclick = () => { UP.lim += 60; upRender(); };
+  // points dheere dheere (dikh rahe customers ke)
+  (async () => { for (const c of R.slice(0, UP.lim)) { if (UP.pts[c.mob] != null || !document.getElementById('up-ov')) continue; const v = await upPts(c.mob); const el = document.querySelector(`#up-ov [data-upp="${c.mob}"]`); if (el && v != null) el.textContent = v + ' pts'; } })();
+}
+function upOpen() {
+  if (STAFF_MODE) return;
+  let ov = document.getElementById('up-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'up-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#fff;overflow-y:auto'; document.body.appendChild(ov); }
+  ov.style.display = 'block'; document.body.style.overflow = 'hidden'; UP.lim = 40; upRender();
+}
+function upClose() { const ov = document.getElementById('up-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; }
 
 // ---------------- ANDROID BACK BUTTON: back = pichli screen, home pe 2 baar = band (2026-12-09) ----------------
 (function backNavInit() {
