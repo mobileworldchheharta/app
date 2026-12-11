@@ -1976,6 +1976,7 @@ saveState();
 editingInvoiceId = null;
 draft = createEmptyDraft();
 switchTab('invoices');
+try { spAfterSave(savedId); } catch (e) {}
 });
 let currentPreviewInvoice = null;
 // Print Preview (Busy Accounting Software A4 Tax Invoice Format)
@@ -4536,6 +4537,52 @@ function waSettings() {
   const cb = document.getElementById('wa-auto'); cb.checked = waAutoOn();
   cb.addEventListener('change', () => localStorage.setItem(WA_AUTO_KEY, cb.checked ? '1' : '0'));
 }
+// ---------------- SAVE KE BAAD PRINT SCREEN (Rohit 2026-12-11) ----------------
+const SP_KEY = 'mw_save_print';
+function spOn() { return localStorage.getItem(SP_KEY) !== '0'; }
+function spAfterSave(invId) {
+  if (STAFF_MODE || !spOn()) return;
+  const inv = state.invoices.find((i) => i.id === invId);
+  if (!inv) return;
+  openInvoicePreview(inv);
+  const m = document.getElementById('preview-modal');
+  let bar = document.getElementById('sp-bar');
+  if (bar) bar.remove();
+  bar = document.createElement('div'); bar.id = 'sp-bar'; bar.className = 'no-print';
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid #e2e8f0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:10px';
+  const ic = { p: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>', w: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.5 9.5c.3 1.8 1.7 3.6 3.6 4.4l1-1 1.6.8-.4 1.3c-2.9 0-6-3-6-6l1.3-.4.8 1.6z"/>', f: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><text x="12" y="17.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor" stroke="none" font-family="sans-serif">PDF</text>', n: '<path d="M12 5v14M5 12h14"/>' };
+  const btn = (k, c, aria) => `<button type="button" data-sp="${k}" aria-label="${aria}" title="${aria}" style="height:52px;border:2px solid ${c};border-radius:14px;background:#fff;color:${c};display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg></button>`;
+  bar.innerHTML = btn('p', '#e11d48', 'Print') + btn('w', '#16a34a', 'WhatsApp Greeting') + btn('f', '#dc2626', 'PDF Bhejo') + btn('n', '#334155', 'Naya Bill');
+  document.body.appendChild(bar);
+  m.style.paddingBottom = '90px';
+  const cur = () => state.invoices.find((i) => i.id === invId) || inv;
+  bar.querySelector('[data-sp="p"]').onclick = () => window.print();
+  bar.querySelector('[data-sp="w"]').onclick = () => waSend(cur(), true);
+  bar.querySelector('[data-sp="f"]').onclick = () => { waPdfShare(cur()).then(() => { if (!document.getElementById('sp-bar')) return; openInvoicePreview(cur()); }); };
+  bar.querySelector('[data-sp="n"]').onclick = () => { spClose(); document.getElementById('btn-close-preview').click(); switchTab('billing'); };
+  // preview band hote hi bar hatao
+  if (!m.dataset.spObs) {
+    m.dataset.spObs = '1';
+    new MutationObserver(() => { if (m.classList.contains('hidden') && !waPdfBusy) spClose(); }).observe(m, { attributes: true, attributeFilter: ['class'] });
+  }
+}
+function spClose() { const b = document.getElementById('sp-bar'); if (b) b.remove(); const m = document.getElementById('preview-modal'); if (m) m.style.paddingBottom = ''; }
+(function spInit() {
+  const add = () => {
+    if (STAFF_MODE) return;
+    const ls = document.getElementById('loy-settings');
+    if (!ls || document.getElementById('sp-auto')) return;
+    const d = document.createElement('label');
+    d.className = 'flex items-center gap-2 text-sm pt-2 border-t border-slate-100';
+    d.innerHTML = '<input id="sp-auto" type="checkbox" class="w-4 h-4" /> <span>Bill save hote hi Print screen kholo</span>';
+    ls.appendChild(d);
+    const cb = document.getElementById('sp-auto'); cb.checked = spOn();
+    cb.addEventListener('change', () => localStorage.setItem(SP_KEY, cb.checked ? '1' : '0'));
+  };
+  const os = renderSettings;
+  renderSettings = function () { const r = os.apply(this, arguments); add(); return r; };
+  add();
+})();
 // ---------------- PIECE STOCK (bina IMEI saman) ----------------
 function stkKey(n) { return String(n || '').trim().toLowerCase(); }
 function stkTracked(p) { if (p.trackQty != null) return !!p.trackQty; const k = stkKey(p.name); return !state.imeiStock.some((x) => stkKey(x.productName) === k); }
