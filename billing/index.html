@@ -5564,9 +5564,9 @@ function vdRender() {
     C(hd(`Payment Mode (${mName})`, 'id="vd-pm"') + (pmL.length ? two(box(esc(pmL[0][0]), fmtINR(pmL[0][1]), '#059669'), pmL[1] ? box(esc(pmL[1][0]), fmtINR(pmL[1][1]), '#059669') : box('—', fmtINR(0))) + `<div class="mt-2">${pmL.slice(2).map(([k, v]) => row(k, fmtINR(v))).join('')}</div>` : '<div class="text-sm text-slate-500">Is mahine koi sale nahi</div>')) +
     C(hd('Inventory', 'id="vd-inv"') + two(box('Stock Value', fmtINR(sv), '#059669'), box('No. of Items', L.length)) + `<button type="button" id="vd-low" class="w-full flex justify-between items-center mt-3 text-sm font-bold text-slate-700"><span>Low Stock Items (${low.length})</span><span>›</span></button>${low.slice(0, 5).map((r) => row(r.name, r.q, r.q < 0 ? '#e11d48' : '#64748b')).join('')}`) +
     C(hd('Loyalty', '') + row(`Loyalty Redeemed (${mName})`, fmtINR(loyM))) +
-    C('<div id="bs-card"></div>') + (STAFF_MODE ? '' : '<div id="ps-card"></div><div id="sm-card"></div>');
+    C('<div id="bs-card"></div>') + (STAFF_MODE ? '' : '<div id="ms-card"></div><div id="ps-card"></div><div id="sm-card"></div>');
   try { bsRender(); } catch (e) {}
-  if (!STAFF_MODE) { try { psRender(); } catch (e) { console.error(e); } try { smRender(); smFetch(false); } catch (e) { console.error(e); } }
+  if (!STAFF_MODE) { try { msRender(); } catch (e) { console.error(e); } try { psRender(); } catch (e) { console.error(e); } try { smRender(); smFetch(false); } catch (e) { console.error(e); } }
   const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
   on('vd-rep', () => { RP.view = 'list'; switchTab('reports'); });
   on('vd-due', () => switchTab('invoices'));
@@ -5607,6 +5607,33 @@ function psRender() {
   el.querySelectorAll('[data-psmin]').forEach((b) => { b.onclick = () => { PS.min = Number(b.getAttribute('data-psmin')); PS.sel = ''; psRender(); }; });
   el.querySelectorAll('[data-psm]').forEach((b) => { b.onclick = () => { const n = b.getAttribute('data-psm'); PS.sel = PS.sel === n ? '' : n; psRender(); }; });
   const mb = document.getElementById('ps-more'); if (mb) mb.onclick = () => { PS.open = !PS.open; psRender(); };
+}
+// Bina Stock Bika (Minus): IMEI phone bina stock + baaki items minus — Rohit 2026-12-11
+const MS = { open: false };
+function msCalc() {
+  const ph = peRows().filter((r) => r.x).map((r) => ({ n: r.name, imei: r.imei, inv: r.inv, date: r.date, by: r.by }));
+  const it = vsData().filter((r) => !r.imei && r.q < 0).map((r) => ({ n: r.name, cat: r.cat, q: r.q })).sort((a, b) => a.q - b.q);
+  return { ph, it };
+}
+function msRender() {
+  const el = document.getElementById('ms-card'); if (!el) return;
+  const c = msCalc(), tot = c.ph.length + c.it.length;
+  const box = (l, v) => `<div style="background:#fff;border:1px solid #fecdd3;border-radius:10px;padding:8px;min-width:0"><div class="text-[11px] text-slate-500">${l}</div><div style="font-size:17px;font-weight:800;color:${v ? '#e11d48' : '#15803d'}">${v}</div></div>`;
+  let h = `<div style="background:${tot ? '#fff1f2' : '#f0fdf4'};border:2px solid ${tot ? '#e11d48' : '#22c55e'};border-radius:14px;padding:12px"><div class="font-bold text-slate-900">Bina Stock Bika (Minus)</div><div class="text-xs text-slate-500 mb-2">Jo stock me nahi tha aur bill ho gaya</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${box('Phone (IMEI)', c.ph.length)}${box('Baaki items', c.it.length)}${box('Total', tot)}</div>`;
+  if (!tot) h += '<div class="text-sm font-bold mt-3" style="color:#15803d">✓ Sab theek, koi minus nahi</div>';
+  else {
+    const lim = MS.open ? 1e9 : 5;
+    const row = (attr, t, sub, q) => `<button type="button" ${attr} style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 0;text-align:left;background:none;border:0;border-bottom:1px solid #fecdd3"><div style="min-width:0;padding-right:8px"><div class="text-sm font-semibold text-slate-900">${esc(t)}</div><div class="text-[11px] text-slate-500">${sub}</div></div><div style="font-weight:800;color:#e11d48;white-space:nowrap">${q} ›</div></button>`;
+    if (c.ph.length) h += '<div class="text-[11px] font-bold mt-3" style="color:#be123c">PHONE (IMEI)</div>' + c.ph.slice(0, lim).map((r) => row('data-msp="1"', r.n, `IMEI ${esc(r.imei)}${r.inv ? ' · Bill ' + esc(r.inv) : ''}${r.date ? ' · ' + esc(r.date) : ''}${r.by ? ' · ' + esc(r.by) : ''}`, '-1')).join('');
+    if (c.it.length) h += '<div class="text-[11px] font-bold mt-3" style="color:#be123c">BAAKI ITEMS</div>' + c.it.slice(0, lim).map((r) => row('data-msi="1"', r.n, esc(r.cat || ''), r.q)).join('');
+    if (c.ph.length > 5 || c.it.length > 5) h += `<button type="button" id="ms-more" style="width:100%;margin-top:8px;color:#2563eb;font-weight:700;font-size:14px;background:none;border:0">${MS.open ? 'Kam dikhao ▴' : 'Poori list dekho (' + tot + ') ▾'}</button>`;
+    h += '<div class="text-[11px] text-slate-500 mt-2">Tap karo, purchase / stock entry daalo, list se hat jayega.</div>';
+  }
+  el.innerHTML = h + '</div>';
+  el.querySelectorAll('[data-msp]').forEach((b) => { b.onclick = () => { try { peOpen(); } catch (e) {} }; });
+  el.querySelectorAll('[data-msi]').forEach((b) => { b.onclick = () => { VS.view = 'sum'; VS.stk = 'Neg'; VS.act = 'A'; VS.lim = 40; switchTab('stock'); }; });
+  const mb = document.getElementById('ms-more'); if (mb) mb.onclick = () => { MS.open = !MS.open; msRender(); };
 }
 const SM = { data: null, at: 0, busy: false, err: '', open: false, tab: 'farak' };
 const SM_SEED = { 'itel|p806/128': 'itel|power806/128', 'lava|evo6/128': 'lava|evobolt6/128', 'lava|a1tejas': 'lava|tejas', 'lava|gempower+': 'lava|gempower', 'tecno|sparkgo34/64': 'tecno|sparkgo3', 'vivo|v70e8/256': 'vivo|v70fe8/256', 'vivo|s2demo': 'vivo|s2demo8/256', 'infinix|smart204/64demo': 'infinix|smart204/64', 'samsung|a176/128ta': 'samsung|a17ta6/128' };
