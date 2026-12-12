@@ -3988,7 +3988,8 @@ function singleRecords() {
     'meta|units': { list: Array.isArray(state.units) ? state.units : [] },
     'meta|fincos': { list: Array.isArray(state.finCos) ? state.finCos : [] },
     ...(!STAFF_MODE && Object.keys(upAll()).length ? { 'meta|updone': { map: upAll() } } : {}),
-    ...(!STAFF_MODE && Object.keys(emiSentAll()).length ? { 'meta|emisent': { map: emiSentAll() } } : {})
+    ...(!STAFF_MODE && Object.keys(emiSentAll()).length ? { 'meta|emisent': { map: emiSentAll() } } : {}),
+    ...(!STAFF_MODE && (svcSt().brands.length || Object.keys(svcSt().done).length) ? { 'meta|svc': { brands: svcSt().brands, bt: svcSt().bt || 0, done: svcSt().done } } : {})
   };
 }
 function collectChanges() {
@@ -4044,6 +4045,18 @@ function applyRemote(records) {
         const m = r.data.list.slice(); mine.forEach((v) => { if (!m.some((y) => String(y).toLowerCase() === String(v).toLowerCase())) m.push(v); });
         state[k] = m; syncMeta.base[key] = JSON.stringify({ list: r.data.list }); changed = true;
         if (m.length !== r.data.list.length) setTimeout(scheduleSync, 500);
+      }
+      return;
+    }
+    if (r.coll === 'meta' && r.id === 'svc') {
+      if (STAFF_MODE) return;
+      if (r.data) {
+        const L = svcSt(), R = r.data, RD = R.done || {}, D = Object.assign({}, RD); let extra = false;
+        Object.keys(L.done).forEach((k) => { if (!RD[k] || (L.done[k].t || 0) > (RD[k].t || 0)) { D[k] = L.done[k]; extra = true; } });
+        let br = Array.isArray(R.brands) ? R.brands : [], bt = R.bt || 0;
+        if ((L.bt || 0) > bt) { br = L.brands; bt = L.bt; extra = true; }
+        state.svc = { brands: br.slice(), bt, done: D }; syncMeta.base[key] = JSON.stringify(R); changed = true;
+        if (extra) setTimeout(scheduleSync, 500);
       }
       return;
     }
@@ -5855,11 +5868,11 @@ function vmRender() {
     ['Sale', [['file-plus-2', 'Naya Bill (Sale Invoice)', 'billing'], ['receipt', 'Sale History / Invoices', 'invoices'], ['undo-2', 'Sale Return / Purchase Return', 'returns']]],
     ['Purchase & Stock', [['shopping-bag', 'Purchase / IMEI Stock', 'imei'], ['box', 'Items / Stock Summary', 'stock']]],
     ['Customers', [['users', 'Customers & Loyalty', 'customers']]],
-    ['Dukaan ke Apps', [['star', 'Loyalty Points', 'loyalty'], ['file-text', 'Cash Memo', '../cash-memo/'], ['smartphone', 'Second Hand Devices', '../second-hand-devices/'], ['clipboard-check', 'Stock Tally', STAFF_MODE ? '../stock-tally/' : '../stock-tally/dealer/']].concat(STAFF_MODE ? [] : [['repeat', 'Upgrade List', 'upgrade'], ['indian-rupee', 'EMI Reminder', 'emi']])],
+    ['Dukaan ke Apps', [['star', 'Loyalty Points', 'loyalty'], ['file-text', 'Cash Memo', '../cash-memo/'], ['smartphone', 'Second Hand Devices', '../second-hand-devices/'], ['clipboard-check', 'Stock Tally', STAFF_MODE ? '../stock-tally/' : '../stock-tally/dealer/']].concat(STAFF_MODE ? [] : [['repeat', 'Upgrade List', 'upgrade'], ['indian-rupee', 'EMI Reminder', 'emi'], ['wrench', 'Service Reminder', 'svc']])],
     ['Others', [['settings', 'Settings / Backup', 'settings']]],
   ];
   document.getElementById('vm-body').innerHTML = G.map(([h, L]) => `<div class="bg-white border border-slate-200 rounded-2xl shadow-sm"><div class="px-4 pt-3 pb-1 text-xs font-bold text-slate-500 uppercase tracking-wide">${h}</div>${L.map(([ic, t, go]) => go.startsWith('../') ? `<a href="${go}" style="text-decoration:none" class="flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></a>` : `<button type="button" data-go="${go}" class="w-full text-left flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></button>`).join('')}</div>`).join('');
-  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => (b.dataset.go === 'upgrade' ? upOpen() : b.dataset.go === 'emi' ? emiOpen() : switchTab(b.dataset.go)));
+  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => (b.dataset.go === 'upgrade' ? upOpen() : b.dataset.go === 'emi' ? emiOpen() : b.dataset.go === 'svc' ? svcOpen() : switchTab(b.dataset.go)));
   try { lucide.createIcons(); } catch (e) {}
 }
 function bnSync(tab) {
@@ -8352,6 +8365,126 @@ function emiOpen() {
   ov.style.display = 'block'; document.body.style.overflow = 'hidden'; EMR.lim = 40; emiRender();
 }
 function emiClose() { const ov = document.getElementById('emi-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; }
+
+// ---------------- SERVICE REMINDER (owner only, Menu > Dukaan ke Apps) — Rohit 2026-12-12 ----------------
+// Bill me kuch nahi bharna. Phone: tick kiye brands, 11ve mahine extended warranty msg. AC / Washing: 6 aur 12 mahine free service msg.
+const SVC = { tab: 'w', page: 'list', lim: 40 };
+const SVC_DEF = ['Samsung', 'Vivo', 'Oppo', 'Realme', 'Xiaomi / Redmi', 'Motorola', 'OnePlus', 'iQOO', 'Nokia', 'Apple', 'Infinix', 'Tecno', 'Lava', 'Itel', 'Nothing', 'Google'];
+function svcSt() {
+  if (!state.svc || typeof state.svc !== 'object') state.svc = {};
+  if (!Array.isArray(state.svc.brands)) state.svc.brands = [];
+  if (!state.svc.done || typeof state.svc.done !== 'object') state.svc.done = {};
+  return state.svc;
+}
+function svcBrandList() {
+  const S = new Map(), add = (b) => { b = String(b || '').trim(); if (b && !S.has(b.toLowerCase())) S.set(b.toLowerCase(), b); };
+  SVC_DEF.forEach(add); (state.brands || []).forEach(add);
+  (state.products || []).forEach((p) => { if (/phone/i.test(p.category || '')) add(p.brand); });
+  svcSt().brands.forEach(add);
+  return [...S.values()];
+}
+function svcTok(b) { return String(b || '').toLowerCase().split('/').map((x) => x.trim()).filter(Boolean); }
+function svcItemBrand(it) {
+  const im = imeiFrom(it.imei);
+  const r = im && (state.imeiStock || []).find((x) => x.imei === im);
+  if (r && r.brand) return r.brand;
+  const p = (state.products || []).find((x) => String(x.name || '').toLowerCase() === String(it.name || '').toLowerCase());
+  if (p && p.brand) return p.brand;
+  const nm = ' ' + String(it.name || '').toLowerCase() + ' ';
+  const hit = svcBrandList().find((b) => svcTok(b).some((t) => nm.includes(' ' + t + ' ') || nm.startsWith(' ' + t)));
+  return hit || '';
+}
+function svcItemCat(it) {
+  const p = (state.products || []).find((x) => String(x.name || '').toLowerCase() === String(it.name || '').toLowerCase());
+  const c = String((p && p.category) || it.category || '').toLowerCase(), n = String(it.name || '').toLowerCase();
+  if (/washing|washer|w\/m/.test(c) || /washing|washer|\bw\/m\b|top ?load|front ?load|semi ?auto/.test(n)) return 'wm';
+  if (/\bac\b|air ?con|a\/c/.test(c) || /\bac\b|\ba\/c\b|\ba\.c\.?\b|air ?condition|split ac|window ac/.test(n)) return 'ac';
+  return '';
+}
+function svcCalc() {
+  const S = svcSt(), on = new Set(S.brands.flatMap(svcTok)), out = { w: [], ac: [], wm: [] };
+  (state.invoices || []).forEach((inv) => {
+    if (!inv || !inv.date) return;
+    const mo = upMonths(inv.date); if (mo < 6 || mo >= 14) return;
+    const mob = loyMob(inv.customer && inv.customer.phone), name = String((inv.customer && inv.customer.name) || '').trim();
+    (inv.items || []).forEach((it, i) => {
+      if (!String(it.name || '').trim()) return;
+      let tab = '', stage = '';
+      if (imeiFrom(it.imei)) {
+        if (mo !== 11 || !on.size) return;
+        const b = svcItemBrand(it); if (!b || !svcTok(b).some((t) => on.has(t))) return;
+        tab = 'w'; stage = 'w';
+      } else {
+        const c = svcItemCat(it); if (!c) return;
+        if (mo >= 6 && mo < 8) stage = '6'; else if (mo >= 12 && mo < 14) stage = '12'; else return;
+        tab = c;
+      }
+      const key = inv.id + '|' + i + '|' + stage, d = S.done[key];
+      out[tab].push({ key, inv, it, mob, name, mo, stage, date: inv.date, done: d && !d.off ? d.d : '' });
+    });
+  });
+  Object.values(out).forEach((L) => L.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.date.localeCompare(b.date)));
+  return out;
+}
+function svcMsg(c, tab) {
+  const nm = (c.name || '').split(/\s+/)[0], hi = `Namaste${nm ? ' ' + nm + ' ji' : ''} 🙏`, item0 = String(c.it.name || '').trim();
+  const item = tab === 'wm' && !/washing/i.test(item0) ? item0 + ' washing machine' : tab === 'ac' && !/\bac\b|air ?con/i.test(item0) ? item0 + ' AC' : item0;
+  const L = [hi];
+  if (tab === 'w') L.push(`Mobile World Chheharta se. Aapke ${item} ki company warranty agle mahine khatam ho rahi hai. Extended warranty lekar ek saal aur befikar rahiye. Dukaan aaiye ya is number pe reply karein.`);
+  else L.push(`Mobile World Chheharta se. ${tab === 'wm' ? 'Aapki' : 'Aapke'} ${item} ko ${c.stage} mahine ho gaye hain. Company ki free service ho sakti hai, zaroor avail kar lijiye. Booking me madad chahiye to is number pe reply karein.`);
+  L.push('📞 73473 42219');
+  return L.join('\n');
+}
+function svcWa(c, tab) {
+  const text = svcMsg(c, tab), ph = '91' + c.mob;
+  if (window.MWAndroid) { window.location.href = `intent://send?phone=${ph}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`; return; }
+  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+function svcRender() {
+  const ov = document.getElementById('svc-ov'); if (!ov) return;
+  const S = svcSt();
+  const head = (t, right) => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><button type="button" data-back="1" id="svc-back" style="font-size:24px;font-weight:800;background:none;border:0;color:#0f172a">←</button><div class="font-bold text-slate-900" style="font-size:19px;flex:1">${t}</div>${right || ''}</div>`;
+  let h = '<div style="max-width:720px;margin:0 auto;padding:14px 14px 90px">';
+  if (SVC.page === 'brands') {
+    const on = new Set(S.brands.map((b) => b.toLowerCase()));
+    h += head('Extended Warranty Brands') + `<div class="text-xs text-slate-500 mb-3">Ek baar tick karo. In brands ke phone wale customer 11ve mahine Warranty tab me aa jayenge.</div><div style="display:flex;flex-wrap:wrap;gap:8px">` +
+      svcBrandList().map((b) => { const y = on.has(b.toLowerCase()); return `<button type="button" data-svb="${esc(b)}" style="border:2px solid ${y ? '#e11d48' : '#cbd5e1'};background:${y ? '#e11d48' : '#fff'};color:${y ? '#fff' : '#475569'};border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px">${y ? '✓ ' : ''}${esc(b)}</button>`; }).join('') +
+      `</div><div style="margin-top:16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;font-size:13px;font-weight:700;color:#9a3412">AC aur Washing Machine ke liye kuch set nahi karna. Bill ki tareekh se 6 aur 12 mahine pe apne aap list me aa jayenge.</div></div>`;
+    ov.innerHTML = h;
+    ov.querySelector('#svc-back').onclick = () => { SVC.page = 'list'; svcRender(); };
+    ov.querySelectorAll('[data-svb]').forEach((b) => { b.onclick = () => { const v = b.dataset.svb, i = S.brands.findIndex((x) => x.toLowerCase() === v.toLowerCase()); if (i >= 0) S.brands.splice(i, 1); else S.brands.push(v); S.bt = Date.now(); saveState(); scheduleSync(); svcRender(); }; });
+    return;
+  }
+  const R = svcCalc(), L = R[SVC.tab];
+  const tab = (k, l) => `<button type="button" data-svt="${k}" style="flex:1;border:2px solid #e11d48;border-radius:999px;padding:7px 4px;font-size:13px;font-weight:700;background:${SVC.tab === k ? '#e11d48' : '#fff'};color:${SVC.tab === k ? '#fff' : '#be123c'}">${l} (${R[k].filter((x) => !x.done).length})</button>`;
+  h += head('Service Reminder', `<button type="button" id="svc-br" style="color:#2563eb;font-weight:700;background:none;border:0;font-size:14px">Brands ›</button>`);
+  h += `<div style="display:flex;gap:8px;margin-bottom:8px">${tab('w', 'Warranty')}${tab('ac', 'AC')}${tab('wm', 'Washing')}</div>`;
+  h += `<div class="text-xs text-slate-500 mb-1">${SVC.tab === 'w' ? 'Phone warranty agle mahine khatam (sirf tick kiye brands)' : 'Bill ko 6 ya 12 mahine ho gaye, free service ka reminder'}</div>`;
+  if (SVC.tab === 'w' && !S.brands.length) h += `<div class="text-sm font-bold mt-3" style="color:#b45309">Pehle "Brands ›" me extended warranty wale brands tick karo.</div>`;
+  else if (!L.length) h += `<div class="text-sm text-slate-500 mt-3">Abhi is tab me koi customer nahi.</div>`;
+  h += L.slice(0, SVC.lim).map((c) => {
+    const ok = c.mob.length === 10;
+    return `<div style="border-top:1px solid #e2e8f0;padding:12px 0;${c.done ? 'opacity:.6' : ''}"><div class="font-bold text-slate-900">${esc(c.name || 'Customer')}</div>
+<div class="text-sm text-slate-600">${esc(c.it.name)}${ok ? ' · ' + c.mob : ''}</div><div class="text-xs text-slate-400">${upMonLbl(c.date)} · ${c.stage === 'w' ? c.mo + ' mahine' : c.stage + ' mahine service'}</div>
+<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-svw="${esc(c.key)}" ${ok ? '' : 'disabled'} style="flex:1;background:${ok ? '#16a34a' : '#cbd5e1'};color:#fff;border:0;border-radius:10px;padding:9px;font-weight:700;font-size:14px">${ok ? 'WhatsApp' : 'Mobile number nahi'}</button><button type="button" data-svd="${esc(c.key)}" style="flex:1;background:${c.done ? '#dcfce7' : '#fff'};color:${c.done ? '#166534' : '#334155'};border:2px solid ${c.done ? '#bbf7d0' : '#94a3b8'};border-radius:10px;padding:8px;font-weight:700;font-size:13px">${c.done ? '✓ Ho gaya ' + esc(c.done) : '✓ Ho gaya'}</button></div></div>`;
+  }).join('');
+  if (L.length > SVC.lim) h += `<button type="button" id="svc-more" style="width:100%;margin-top:10px;color:#2563eb;font-weight:700;background:none;border:0">Aur dikhao (${L.length - SVC.lim}) ▾</button>`;
+  ov.innerHTML = h + '</div>';
+  const M = {}; L.forEach((c) => { M[c.key] = c; });
+  ov.querySelector('#svc-back').onclick = svcClose;
+  ov.querySelector('#svc-br').onclick = () => { SVC.page = 'brands'; svcRender(); };
+  ov.querySelectorAll('[data-svt]').forEach((b) => { b.onclick = () => { SVC.tab = b.dataset.svt; SVC.lim = 40; svcRender(); }; });
+  ov.querySelectorAll('[data-svw]').forEach((b) => { b.onclick = () => svcWa(M[b.dataset.svw], SVC.tab); });
+  ov.querySelectorAll('[data-svd]').forEach((b) => { b.onclick = () => { const c = M[b.dataset.svd]; S.done[c.key] = c.done ? { off: true, t: Date.now() } : { d: todayStr().split('-').reverse().join('-'), t: Date.now() }; saveState(); scheduleSync(); svcRender(); }; });
+  const mb = ov.querySelector('#svc-more'); if (mb) mb.onclick = () => { SVC.lim += 60; svcRender(); };
+}
+function svcOpen() {
+  if (STAFF_MODE) return;
+  let ov = document.getElementById('svc-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'svc-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#fff;overflow-y:auto'; document.body.appendChild(ov); }
+  ov.style.display = 'block'; document.body.style.overflow = 'hidden'; SVC.page = 'list'; SVC.lim = 40; svcRender();
+}
+function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; }
 
 // ---------------- ANDROID BACK BUTTON: back = pichli screen, home pe 2 baar = band (2026-12-09) ----------------
 (function backNavInit() {
