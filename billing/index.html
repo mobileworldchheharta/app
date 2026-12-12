@@ -2249,7 +2249,7 @@ window.open(url, '_blank', 'noopener');
 });
 document.getElementById('btn-preview-bill').addEventListener('click', () => openInvoicePreview(draft));
 document.getElementById('btn-close-preview').addEventListener('click', () => document.getElementById('preview-modal').classList.add('hidden'));
-document.getElementById('btn-print-now').addEventListener('click', () => window.print());
+document.getElementById('btn-print-now').addEventListener('click', () => { const v = (typeof currentPreviewInvoice !== 'undefined' && currentPreviewInvoice) || null; if (v && typeof loyPrintNow === 'function') loyPrintNow(v); else window.print(); });
 // Invoices Tab
 function staffTag(inv) { return inv && inv.staffName ? `<span class="stf-tag" style="display:inline-flex;align-items:center;gap:3px;margin-left:6px;vertical-align:middle;font-size:10px;font-weight:700;line-height:1;padding:3px 7px;border-radius:999px;background:#e0e7ff;color:#3730a3;white-space:nowrap"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="flex-shrink:0"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>${esc(inv.staffName)}</span>` : ''; }
 function renderInvoices() {
@@ -4343,6 +4343,26 @@ function loyPreviewPeek(inv) {
     if (currentPreviewInvoice && currentPreviewInvoice.id === inv.id && !document.getElementById('preview-modal').classList.contains('hidden')) openInvoicePreview(inv);
   }).catch(() => { delete inv._loyPeeking; });
 }
+// Print/PDF se pehle points aane ka intezaar (2026-12-12): Save ke turant baad print pe points box khali aa raha tha
+async function loyWaitPrint(inv) {
+  try {
+    if (!inv || !loyPin()) return inv;
+    if (loyMob(inv.customer && inv.customer.phone).length !== 10) return inv;
+    const fresh = () => (state.invoices || []).find((i) => i.id === inv.id) || inv;
+    let x = fresh();
+    if (loySummary(x)) return x;
+    loyPreviewPeek(x);
+    const busy = () => { const y = fresh(); return !loySummary(y) && ((y.loyalty && y.loyalty.status === 'pending') || y._loyPeeking); };
+    if (!busy()) return fresh();
+    showToast('⭐ Points aa rahe hain...');
+    const t0 = Date.now();
+    while (busy() && Date.now() - t0 < 12000) await new Promise((r) => setTimeout(r, 300));
+    x = fresh();
+    try { if (!document.getElementById('preview-modal').classList.contains('hidden')) { openInvoicePreview(x); await new Promise((r) => setTimeout(r, 250)); } } catch (e) {}
+    return x;
+  } catch (e) { return inv; }
+}
+async function loyPrintNow(inv) { await loyWaitPrint(inv); window.print(); }
 function loyMsgLine(inv) {
   const x = loySummary(inv);
   if (!x) return '';
@@ -4602,9 +4622,9 @@ function spAfterSave(invId) {
   document.body.appendChild(bar);
   m.style.paddingBottom = '90px';
   const cur = () => state.invoices.find((i) => i.id === invId) || inv;
-  bar.querySelector('[data-sp="p"]').onclick = () => window.print();
+  bar.querySelector('[data-sp="p"]').onclick = () => loyPrintNow(cur());
   bar.querySelector('[data-sp="w"]').onclick = () => waSend(cur(), true);
-  bar.querySelector('[data-sp="f"]').onclick = () => { waPdfShare(cur()).then(() => { if (!document.getElementById('sp-bar')) return; openInvoicePreview(cur()); }); };
+  bar.querySelector('[data-sp="f"]').onclick = () => { loyWaitPrint(cur()).then((v) => waPdfShare(v)).then(() => { if (!document.getElementById('sp-bar')) return; openInvoicePreview(cur()); }); };
   bar.querySelector('[data-sp="n"]').onclick = () => { spClose(); document.getElementById('btn-close-preview').click(); switchTab('billing'); };
   // preview band hote hi bar hatao
   if (!m.dataset.spObs) {
