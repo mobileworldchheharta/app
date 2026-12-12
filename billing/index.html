@@ -7056,6 +7056,50 @@ function tallyFit() { const pa = document.getElementById('print-area'); const pg
   };
 })();
 
+// ---------------- SALE: PURANE CUSTOMER NAAM SUGGESTION (2026-12-12) ----------------
+// Sirf naam bharta hai. Mobile no, balance kuch nahi.
+function custNames() {
+  const seen = new Set(), out = [];
+  (state.invoices || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).forEach((i) => {
+    const n = String((i && i.customer && i.customer.name) || '').trim().replace(/\s+/g, ' ');
+    if (!n || /^cash$/i.test(n)) return;
+    const k = n.toLowerCase(); if (seen.has(k)) { const j = out.findIndex((x) => x.toLowerCase() === k); if (j >= 0 && out[j] === k && n !== k) out[j] = n; return; } seen.add(k); out.push(n);
+  });
+  return out;
+}
+(function custSuggInit() {
+  const cn = document.getElementById('cust-name'); if (!cn) return;
+  cn.setAttribute('autocomplete', 'off');
+  const dd = document.createElement('div'); dd.id = 'cust-sdd'; dd.className = 'no-print';
+  dd.style.cssText = 'display:none;position:fixed;z-index:70;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.15);max-height:260px;overflow-y:auto';
+  document.body.appendChild(dd);
+  const hide = () => { dd.style.display = 'none'; };
+  const show = () => {
+    const q = cn.value.trim().toLowerCase();
+    if (!q) { hide(); return; }
+    const L = custNames().filter((n) => n.toLowerCase().includes(q) && n.toLowerCase() !== q);
+    L.sort((a, b) => (b.toLowerCase().startsWith(q) ? 1 : 0) - (a.toLowerCase().startsWith(q) ? 1 : 0));
+    const top = L.slice(0, 20);
+    if (!top.length) { hide(); return; }
+    dd.innerHTML = '<div style="padding:6px 12px;font-size:11px;color:#64748b">Pehle wale naam</div>' + top.map((n) => `<button type="button" data-n="${esc(n)}" style="display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-top:1px solid #f1f5f9;background:#fff;font-size:15px;color:#0f172a">${esc(n)}</button>`).join('');
+    const r = cn.getBoundingClientRect();
+    dd.style.left = Math.max(8, r.left) + 'px'; dd.style.width = Math.max(220, r.width) + 'px'; dd.style.top = (r.bottom + 4) + 'px';
+    dd.style.maxHeight = Math.max(120, Math.min(260, window.innerHeight - r.bottom - 16)) + 'px';
+    dd.style.display = '';
+  };
+  dd.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[data-n]'); if (!b) return;
+    e.preventDefault();
+    cn.value = b.dataset.n; if (typeof draft !== 'undefined' && draft) draft.customer.name = b.dataset.n;
+    hide();
+  });
+  cn.addEventListener('input', show);
+  cn.addEventListener('focus', show);
+  cn.addEventListener('blur', () => setTimeout(hide, 200));
+  const re = (e) => { if (e && e.target === dd) return; if (dd.style.display !== 'none') show(); };
+  window.addEventListener('scroll', re, true); window.addEventListener('resize', re);
+})();
+
 // ---------------- VYAPAR-STYLE PURCHASE BILLS (2026-12-09) ----------------
 const PB = { f: 'month', q: '', lim: 40, bill: null, it: null, editIdx: -1 };
 function pbSplitSup(s) { const m = String(s || '').match(/^(.*?)\s*\(([^()]*)\)\s*$/); return m ? { name: m[1].trim(), bill: m[2].trim() } : { name: String(s || '').trim(), bill: '' }; }
