@@ -366,6 +366,8 @@ background: white !important; font-size: 11px !important;
 </button>
 </nav>
 <div class="flex items-center gap-2">
+<button id="mw-bk-btn" type="button" title="Backup mail karo" aria-label="Backup" style="width:34px;height:34px;border-radius:10px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;border:0"><i data-lucide="cloud-upload" class="w-4 h-4"></i></button>
+<button id="mw-rs-btn" type="button" title="Last backup restore karo" aria-label="Restore" style="width:34px;height:34px;border-radius:10px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;border:0"><i data-lucide="cloud-download" class="w-4 h-4"></i></button>
 <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100" aria-label="Toggle Menu">
 <i data-lucide="menu" class="w-5 h-5"></i>
 </button>
@@ -1251,6 +1253,8 @@ var MW_SIGN = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARgAAADSCAYAAACRit/
 window.lucide = {
 createIcons: function () {
 const paths = {
+'cloud-upload': '<path d="M12 13v8"/><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="m8 17 4-4 4 4"/>',
+'cloud-download': '<path d="M12 13v8l-4-4"/><path d="m12 21 4-4"/><path d="M4.4 15.5A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/>',
 'star': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
 'home': '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
 'bar-chart-3': '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
@@ -7054,6 +7058,66 @@ function tallyFit() { const pa = document.getElementById('print-area'); const pg
       requestAnimationFrame(tallyFit);
     } else pa.classList.remove('tally-on');
   };
+})();
+
+// ---------------- 1-CLICK BACKUP (MAIL) / RESTORE (2026-12-12) ----------------
+// Owner only. Server (secondhanddata) Drive folder "MW Billing Backup" + mail. PIN wahi shop PIN.
+function mwBkExtras() {
+  const o = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || k === STORAGE_KEY || k === SYNC_KEY || /pin/i.test(k) || /^mw_staff/.test(k)) continue; o[k] = localStorage.getItem(k); } } catch (e) {}
+  return o;
+}
+async function mwBkCall(body) {
+  if (!shopPin && !askPin()) throw new Error('Pehle shop PIN daalo');
+  const r = await fetch(SYNC_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: shopPin }, body)) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Server error'); return j;
+}
+let mwBkBusy = false;
+async function mwBackupNow() {
+  if (mwBkBusy) return; mwBkBusy = true;
+  const btn = document.getElementById('mw-bk-btn'); if (btn) btn.style.opacity = '.5';
+  try {
+    showToast('Backup ban raha hai...', 'info');
+    const data = JSON.stringify({ app: 'mw-billing', v: 1, at: new Date().toISOString(), state, extras: mwBkExtras() });
+    const j = await mwBkCall({ action: 'mwbackup', data, bills: (state.invoices || []).length, items: (state.products || []).length, imeis: (state.imeiStock || []).length });
+    showToast('Backup mail ho gaya (' + String(j.at || '').replace('_', ' ').replace(/-(\d\d)$/, ':$1') + ')');
+  } catch (e) { showToast('Backup nahi hua: ' + (e.message || 'net check karo'), 'error'); }
+  finally { mwBkBusy = false; if (btn) btn.style.opacity = ''; }
+}
+function mwApplyBackup(obj) {
+  const st = obj && obj.state ? obj.state : obj;
+  if (!st || !st.settings || !Array.isArray(st.invoices) || !Array.isArray(st.imeiStock)) throw new Error('Backup file sahi nahi');
+  state = st;
+  if (!Array.isArray(state.categories)) state.categories = defaultState().categories;
+  if (obj && obj.extras) Object.keys(obj.extras).forEach((k) => { if (k === STORAGE_KEY || k === SYNC_KEY || /pin/i.test(k) || /^mw_staff/.test(k)) return; try { localStorage.setItem(k, obj.extras[k]); } catch (e) {} });
+  saveState();
+  editingInvoiceId = null; draft = createEmptyDraft();
+  try { renderSettings(); } catch (e) {} try { renderBilling(); } catch (e) {}
+  try { if (typeof switchTab === 'function') switchTab(activeTab); } catch (e) {}
+}
+async function mwRestoreNow() {
+  if (mwBkBusy) return; mwBkBusy = true;
+  try {
+    showToast('Last backup dhoond raha hai...', 'info');
+    const p = await mwBkCall({ action: 'mwrestore', peek: 1 });
+    mwBkBusy = false;
+    openConfirm('Restore karein?', 'Last backup: ' + p.at + '. Abhi ka sara data (bills, stock, items) is backup se badal jayega.', async () => {
+      mwBkBusy = true;
+      try {
+        showToast('Restore ho raha hai...', 'info');
+        const j = await mwBkCall({ action: 'mwrestore' });
+        mwApplyBackup(JSON.parse(j.data));
+        showToast('Restore ho gaya (' + j.at + ')');
+      } catch (e) { showToast('Restore nahi hua: ' + (e.message || 'net check karo'), 'error'); }
+      finally { mwBkBusy = false; }
+    });
+  } catch (e) { mwBkBusy = false; showToast('Restore nahi hua: ' + (e.message || 'net check karo'), 'error'); }
+}
+(function mwBkInit() {
+  const b = document.getElementById('mw-bk-btn'), r = document.getElementById('mw-rs-btn');
+  if (STAFF_MODE) { if (b) b.remove(); if (r) r.remove(); return; }
+  if (b) b.addEventListener('click', mwBackupNow);
+  if (r) r.addEventListener('click', mwRestoreNow);
 })();
 
 // ---------------- SALE: PURANE CUSTOMER NAAM SUGGESTION (2026-12-12) ----------------
