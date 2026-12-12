@@ -3375,6 +3375,12 @@ function purCommit(supplier, billNo, purchaseDate, it) {
     if (existingSet.has(imei)) {
       const np = state.imeiStock.find((x) => x.imei === imei && x.noPur);
       if (np) { Object.assign(np, { productName, brand: it.brand || np.brand || '', category, hsn, gst, purchaseDate, purchasePrice, supplier: sup }); delete np.noPur; added += 1; return; }
+      const old = state.imeiStock.find((x) => x.imei === imei && x.status !== 'In Stock');
+      if (old) { // 2026-12-12: bika / wapas gaya phone dobara purchase me aaye to stock me chadhe, purani sale history me rahe
+        (old.hist = old.hist || []).push({ status: old.status, purchaseDate: old.purchaseDate, purchasePrice: old.purchasePrice, supplier: old.supplier, saleDate: old.saleDate, salePrice: old.salePrice, customerName: old.customerName, invoiceNumber: old.invoiceNumber, invoiceId: old.invoiceId, returnNoteNo: old.returnNoteNo });
+        Object.assign(old, { productName, brand: it.brand || old.brand || '', category, hsn, gst, purchaseDate, purchasePrice, supplier: sup, status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '' });
+        delete old.returnNoteNo; delete old.noPur; added += 1; return;
+      }
       skipped += 1; return;
     }
     existingSet.add(imei);
@@ -4753,7 +4759,7 @@ function aisPickImei() {
     const c = pane.querySelector(`input[value="${CSS.escape(v)}"]`);
     if (c) { c.checked = true; } else {
       const rec = state.imeiStock.find((x) => x.imei === v);
-      if (rec && rec.status === 'Sold' && !(editingInvoiceId && rec.invoiceId === editingInvoiceId)) { showToast('Ye IMEI pehle bill ' + (rec.invoiceNumber || '') + ' mein bik chuka hai', 'error'); return false; }
+      if (rec && rec.status === 'Sold' && !(editingInvoiceId && rec.invoiceId === editingInvoiceId)) { showToast('Ye IMEI pehle bill ' + (rec.invoiceNumber || '') + ' mein bik chuka hai. Wapas aaya hai to pehle Sale Return ya Purchase mein chadhao', 'error'); return false; }
       if (rec && rec.status !== 'In Stock' && rec.status !== 'Sold') showToast('IMEI stock mein ' + rec.status + ' tha, phir bhi bill mein jod diya', 'info'); // 2026-12-12: kuch chhootna nahi chahiye
       const l = document.createElement('label'); l.className = 'flex items-center gap-3 px-2 py-2 rounded-lg border border-slate-100';
       l.innerHTML = `<input type="checkbox" value="${esc(v)}" class="w-5 h-5" checked/><span class="font-mono text-sm">${esc(v)}</span>`;
