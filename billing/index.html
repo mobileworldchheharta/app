@@ -4749,18 +4749,20 @@ function aisPickImei() {
   const close = () => pane.classList.add('hidden');
   aisEl('ais-imei-back').onclick = close;
   aisEl('ais-imei-add').onclick = () => {
-    const v = aisEl('ais-imei-in').value.trim(); if (!v) return;
+    const v = aisEl('ais-imei-in').value.replace(/\s+/g, '').trim(); if (!v) return true;
     const c = pane.querySelector(`input[value="${CSS.escape(v)}"]`);
     if (c) { c.checked = true; } else {
       const rec = state.imeiStock.find((x) => x.imei === v);
-      if (rec && rec.status !== 'In Stock' && !(editingInvoiceId && rec.invoiceId === editingInvoiceId)) { showToast('Ye IMEI stock mein nahi (' + rec.status + ')', 'error'); return; }
+      if (rec && rec.status !== 'In Stock' && !(editingInvoiceId && rec.invoiceId === editingInvoiceId)) { showToast('Ye IMEI stock mein nahi (' + rec.status + ')', 'error'); return false; }
       const l = document.createElement('label'); l.className = 'flex items-center gap-3 px-2 py-2 rounded-lg border border-slate-100';
       l.innerHTML = `<input type="checkbox" value="${esc(v)}" class="w-5 h-5" checked/><span class="font-mono text-sm">${esc(v)}</span>`;
       aisEl('ais-imei-list').prepend(l); l.querySelector('input').addEventListener('change', cnt);
     }
-    aisEl('ais-imei-in').value = ''; cnt();
+    aisEl('ais-imei-in').value = ''; cnt(); return true;
   };
+  aisEl('ais-imei-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aisEl('ais-imei-add').onclick(); } });
   aisEl('ais-imei-done').onclick = () => {
+    if (aisEl('ais-imei-add').onclick() === false) return; // 2026-12-12: type kiya IMEI bina "Add" dabaye bhi jud jaye
     AIS.imeis = [...pane.querySelectorAll('input[type=checkbox]:checked')].map((c) => c.value);
     if (AIS.imeis.length) aisEl('ais-qty').value = AIS.imeis.length;
     if (AIS.imeis.length && !aisEl('ais-name').value.trim()) { const r = state.imeiStock.find((x) => x.imei === AIS.imeis[0]); if (r) aisEl('ais-name').value = r.productName; }
@@ -4822,6 +4824,8 @@ function aisOpen(idx) {
 }
 function aisClose() { const sh = aisEl('ais-sheet'); if (sh) sh.remove(); document.body.style.overflow = ''; renderLineItems(); updateSummaryUI(); }
 function aisCommit() {
+  const ip = aisEl('ais-imei-pane'), ii = aisEl('ais-imei-in');
+  if (ip && !ip.classList.contains('hidden') && ii && ii.value.trim()) { if (aisEl('ais-imei-done').onclick() === false) return false; }
   const name = aisEl('ais-name').value.trim();
   const n = aisNums();
   if (!name) { showToast('Item ka naam daalo', 'error'); return false; }
