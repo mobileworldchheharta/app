@@ -7085,11 +7085,23 @@ async function mwBackupNow() {
   finally { mwBkBusy = false; if (btn) btn.style.opacity = ''; }
 }
 function mwApplyBackup(obj) {
+  if (obj && obj.server) { // raat wala auto backup (server se)
+    const S = obj.server, st = JSON.parse(JSON.stringify(state)), C = S.colls || {};
+    SYNC_COLLS.forEach((c) => { if (Array.isArray(C[c])) st[c] = C[c]; else if (c !== 'staff') st[c] = []; });
+    if (S.settings) st.settings = Object.assign({}, st.settings, S.settings);
+    const M = S.meta || {};
+    if (M.brands && Array.isArray(M.brands.list)) st.brands = M.brands.list;
+    if (M.units && Array.isArray(M.units.list)) st.units = M.units.list;
+    if (M.fincos && Array.isArray(M.fincos.list)) st.finCos = M.fincos.list;
+    if (M.svc && !STAFF_MODE) st.svc = M.svc;
+    obj = { state: st };
+  }
   const st = obj && obj.state ? obj.state : obj;
   if (!st || !st.settings || !Array.isArray(st.invoices) || !Array.isArray(st.imeiStock)) throw new Error('Backup file sahi nahi');
   state = st;
   if (!Array.isArray(state.categories)) state.categories = defaultState().categories;
   if (obj && obj.extras) Object.keys(obj.extras).forEach((k) => { if (k === STORAGE_KEY || k === SYNC_KEY || /pin/i.test(k) || /^mw_staff/.test(k)) return; try { localStorage.setItem(k, obj.extras[k]); } catch (e) {} });
+  try { localStorage.setItem('mw_vy_import_v7', '1'); localStorage.setItem('mw_mw2pc_v2', '1'); } catch (e) {} // purane one-time import dobara na chalein
   saveState();
   editingInvoiceId = null; draft = createEmptyDraft();
   try { renderSettings(); } catch (e) {} try { renderBilling(); } catch (e) {}
