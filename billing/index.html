@@ -4305,6 +4305,7 @@ function loySummary(inv) {
     if (!earned && !used) return { prev: total, used: 0, earned: 0, total, est: false };
     return { prev: total - earned + used, used, earned, total, est: false };
   }
+  if (l && l.status === 'pending') return null; // 2026-12-12: server pe pehle se jud chuka ho sakta hai, andaza galat (590 ki jagah 920). Pakka jawab aane do.
   const m = loyMob(inv.customer && inv.customer.phone);
   if (!loyPin() || m.length !== 10 || !loyPeek || loyPeekMob !== m || loyPeek.error) return null;
   const prev = loyPeek.found ? loyPeek.balance + (Number(inv.loyaltyRedeem) && l && l.status === 'done' ? Number(inv.loyaltyRedeem) : 0) : 0;
@@ -4327,6 +4328,10 @@ ${x.est ? '<div class="text-[9px] text-slate-500">* Points system mein judne baa
 }
 function loyPreviewPeek(inv) {
   // Print/PDF pe points: bill ka status abhi 'done' nahi to customer ke points server se le ke bill dobara banao (2026-12-09)
+  if (inv && loyPin() && inv.loyalty && inv.loyalty.status === 'pending') { // billpost dobara bhejna safe hai (server same bill ko do baar nahi jodta)
+    if (!loyQ().some((j) => j.id === inv.id)) { const q = loyQ(); q.push({ kind: 'post', id: inv.id, t: Date.now() }); loySetQ(q); }
+    setTimeout(loyRun, 300); return;
+  }
   if (!inv || !loyPin() || loySummary(inv)) return;
   const m = loyMob(inv.customer && inv.customer.phone);
   if (m.length !== 10 || inv._loyPeeking) return;
