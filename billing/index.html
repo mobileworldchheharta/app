@@ -7142,11 +7142,11 @@ async function mwRestoreNow() {
   }
 })();
 function mwBkLastTxt(at) {
-  if (!at) return 'Backup: --';
-  const m = String(at).match(/(\d{4})-(\d\d)-(\d\d)[ _T](\d\d)[:-](\d\d)/); if (!m) return 'Backup: ' + at;
+  if (!at) return 'Last backup: --';
+  const m = String(at).match(/(\d{4})-(\d\d)-(\d\d)[ _T](\d\d)[:-](\d\d)/); if (!m) return 'Last backup: ' + at;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const d = m[1] + '-' + m[2] + '-' + m[3], tm = m[4] + ':' + m[5];
-  return 'Backup: ' + (d === today ? 'Aaj ' + tm : m[3] + '/' + m[2] + ' ' + tm);
+  return 'Last backup: ' + (d === today ? 'Aaj ' + tm : m[3] + '/' + m[2] + ' ' + tm);
 }
 function mwBkSetLast(at) { if (!at) return; try { localStorage.setItem('mw_bk_last', at); } catch (e) {} const t = document.getElementById('mw-bk-last'); if (t) t.textContent = mwBkLastTxt(at); }
 async function mwBkRefreshLast() { if (STAFF_MODE || !shopPin) return; try { const j = await mwBkCall({ action: 'mwrestore', peek: 1 }); mwBkSetLast(j.at); } catch (e) {} }
