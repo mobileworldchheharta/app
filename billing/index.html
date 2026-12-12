@@ -7081,6 +7081,7 @@ async function mwBackupNow() {
     const data = JSON.stringify({ app: 'mw-billing', v: 1, at: new Date().toISOString(), state, extras: mwBkExtras() });
     const j = await mwBkCall({ action: 'mwbackup', data, bills: (state.invoices || []).length, items: (state.products || []).length, imeis: (state.imeiStock || []).length });
     showToast('Backup mail ho gaya (' + String(j.at || '').replace('_', ' ').replace(/-(\d\d)$/, ':$1') + ')');
+    mwBkSetLast(String(j.at || '').replace('_', ' ').replace(/-(\d\d)$/, ':$1'));
   } catch (e) { showToast('Backup nahi hua: ' + (e.message || 'net check karo'), 'error'); }
   finally { mwBkBusy = false; if (btn) btn.style.opacity = ''; }
 }
@@ -7130,7 +7131,26 @@ async function mwRestoreNow() {
   if (STAFF_MODE) { if (b) b.remove(); if (r) r.remove(); return; }
   if (b) b.addEventListener('click', mwBackupNow);
   if (r) r.addEventListener('click', mwRestoreNow);
+  if (b && r) { // icons ke neeche: last backup kab hua
+    const col = document.createElement('div'); col.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:2px';
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px';
+    b.parentElement.insertBefore(col, b); row.appendChild(b); row.appendChild(r); col.appendChild(row);
+    const t = document.createElement('div'); t.id = 'mw-bk-last'; t.style.cssText = 'font-size:9px;line-height:1;color:#64748b;white-space:nowrap;font-weight:600';
+    t.textContent = mwBkLastTxt(localStorage.getItem('mw_bk_last') || ''); col.appendChild(t);
+    b.style.width = b.style.height = r.style.width = r.style.height = '30px';
+    setTimeout(mwBkRefreshLast, 4000);
+  }
 })();
+function mwBkLastTxt(at) {
+  if (!at) return 'Backup: --';
+  const m = String(at).match(/(\d{4})-(\d\d)-(\d\d)[ _T](\d\d)[:-](\d\d)/); if (!m) return 'Backup: ' + at;
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const d = m[1] + '-' + m[2] + '-' + m[3], tm = m[4] + ':' + m[5];
+  return 'Backup: ' + (d === today ? 'Aaj ' + tm : m[3] + '/' + m[2] + ' ' + tm);
+}
+function mwBkSetLast(at) { if (!at) return; try { localStorage.setItem('mw_bk_last', at); } catch (e) {} const t = document.getElementById('mw-bk-last'); if (t) t.textContent = mwBkLastTxt(at); }
+async function mwBkRefreshLast() { if (STAFF_MODE || !shopPin) return; try { const j = await mwBkCall({ action: 'mwrestore', peek: 1 }); mwBkSetLast(j.at); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) mwBkRefreshLast(); });
 
 // ---------------- SALE: PURANE CUSTOMER NAAM SUGGESTION (2026-12-12) ----------------
 // Sirf naam bharta hai. Mobile no, balance kuch nahi.
