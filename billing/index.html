@@ -4753,7 +4753,8 @@ function aisPickImei() {
     const c = pane.querySelector(`input[value="${CSS.escape(v)}"]`);
     if (c) { c.checked = true; } else {
       const rec = state.imeiStock.find((x) => x.imei === v);
-      if (rec && rec.status !== 'In Stock' && !(editingInvoiceId && rec.invoiceId === editingInvoiceId)) { showToast('Ye IMEI stock mein nahi (' + rec.status + ')', 'error'); return false; }
+      if (rec && rec.status === 'Sold' && !(editingInvoiceId && rec.invoiceId === editingInvoiceId)) { showToast('Ye IMEI pehle bill ' + (rec.invoiceNumber || '') + ' mein bik chuka hai', 'error'); return false; }
+      if (rec && rec.status !== 'In Stock' && rec.status !== 'Sold') showToast('IMEI stock mein ' + rec.status + ' tha, phir bhi bill mein jod diya', 'info'); // 2026-12-12: kuch chhootna nahi chahiye
       const l = document.createElement('label'); l.className = 'flex items-center gap-3 px-2 py-2 rounded-lg border border-slate-100';
       l.innerHTML = `<input type="checkbox" value="${esc(v)}" class="w-5 h-5" checked/><span class="font-mono text-sm">${esc(v)}</span>`;
       aisEl('ais-imei-list').prepend(l); l.querySelector('input').addEventListener('change', cnt);
@@ -4762,7 +4763,7 @@ function aisPickImei() {
   };
   aisEl('ais-imei-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aisEl('ais-imei-add').onclick(); } });
   aisEl('ais-imei-done').onclick = () => {
-    if (aisEl('ais-imei-add').onclick() === false) return; // 2026-12-12: type kiya IMEI bina "Add" dabaye bhi jud jaye
+    const ar = aisEl('ais-imei-add').onclick(); if (ar === false || (ar && typeof ar.then === 'function' && aisEl('ais-imei-in').value.trim())) return false; // 2026-12-12: type kiya IMEI bina "Add" dabaye bhi jud jaye
     AIS.imeis = [...pane.querySelectorAll('input[type=checkbox]:checked')].map((c) => c.value);
     if (AIS.imeis.length) aisEl('ais-qty').value = AIS.imeis.length;
     if (AIS.imeis.length && !aisEl('ais-name').value.trim()) { const r = state.imeiStock.find((x) => x.imei === AIS.imeis[0]); if (r) aisEl('ais-name').value = r.productName; }
@@ -7409,7 +7410,7 @@ pbNewItem = function (name) {
         aisEl('ais-wt').value = prodInclTax(p) ? 'with' : 'without';
         if (p.price) aisEl('ais-rate').value = p.price;
         AIS.imeis = []; aisImeiUI(); aisCalc();
-        if (!aisEl('ais-imei-btn').classList.contains('hidden')) showToast('Phone item: IMEI stock mein aane ke baad hi bikega', 'error');
+        if (!aisEl('ais-imei-btn').classList.contains('hidden')) showToast('Phone item: IMEI type karke daalo, stock mein na ho to bhi bik jayega', 'info');
         aisEl('ais-qty').focus();
       });
     }));
