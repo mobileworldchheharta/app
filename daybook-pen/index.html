@@ -1,0 +1,125 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MW Day Book (S Pen Demo)</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;margin:0;background:#57534e;font-family:system-ui,sans-serif;overscroll-behavior:none}
+.top{position:sticky;top:0;z-index:5;background:#292524;color:#fff;padding:6px 8px;display:flex;align-items:center;gap:6px}
+.top b{font-size:14px;flex:1;white-space:nowrap}.top .demo{font-size:10px;background:#fbbf24;color:#000;border-radius:6px;padding:2px 6px}
+.top button,.bar button{border:0;border-radius:8px;background:#44403c;color:#fff;font-size:13px;padding:6px 9px;white-space:nowrap;flex:none}
+.top input{font-size:13px;padding:4px;border-radius:8px;border:0;width:120px}
+.bar{position:sticky;top:42px;z-index:5;background:#1c1917;padding:6px 8px;display:flex;gap:6px;align-items:center;overflow-x:auto}
+.bar .sw{width:30px;height:30px;border-radius:50%;padding:0;border:3px solid transparent;flex:none}
+.bar .on{outline:3px solid #fbbf24;outline-offset:1px}
+.bar .sep{width:1px;height:26px;background:#57534e;flex:none}
+.tabs{display:flex;gap:6px;padding:8px 8px 0}
+.tabs button{flex:1;border:0;border-radius:10px 10px 0 0;padding:9px;font-weight:800;font-size:13px;background:#a8a29e;color:#292524}
+.tabs button.on{background:#fffdf5;color:#b91c1c}
+.wrap{padding:8px;overflow:auto;height:calc(100vh - 92px);-webkit-overflow-scrolling:touch}
+.page{position:relative;background:#fffdf5;box-shadow:0 3px 10px #0006}
+.page canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}
+.hint{color:#e7e5e4;font-size:12px;text-align:center;padding:8px 12px 30px;line-height:1.5}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;display:none;z-index:9}
+</style></head><body>
+<div class="top"><b>📒 Day Book</b><span class="demo">DEMO</span>
+ <button id="prev">◀</button><input type="date" id="dt"><button id="next">▶</button></div>
+<div class="bar">
+ <button class="sw on" data-c="#1e3a8a" style="background:#1e3a8a"></button>
+ <button class="sw" data-c="#111827" style="background:#111827"></button>
+ <button class="sw" data-c="#dc2626" style="background:#dc2626"></button>
+ <button class="sw" data-c="#15803d" style="background:#15803d"></button>
+ <span class="sep"></span>
+ <button id="thin">✎ Patla</button>
+ <button id="er">🧽 Rubber</button>
+ <span class="sep"></span>
+ <button id="undo">↶</button><button id="redo">↷</button>
+ <button id="finger">☝ Ungli: Scroll</button>
+ <button id="zo">－</button><button id="zi">＋</button><button id="clr">🗑</button>
+</div>
+<div class="wrap" id="wrap"><div class="page" id="page"><canvas id="bg"></canvas><canvas id="ink"></canvas></div></div>
+<div class="hint" style="display:none"><br>S Pen ka button daba ke likhoge to rubber chalega.<br>Har din ki copy apne aap save hoti hai.</div>
+<div class="toast" id="toast"></div>
+<script>
+const PW=1000,W=2000,H=1500,ROWH=46,TOP=190,PFX='mw_dbpen_';
+const bg=document.getElementById('bg'),ink=document.getElementById('ink'),page=document.getElementById('page');
+const bx=bg.getContext('2d'),ix=ink.getContext('2d');
+let zoom=1;
+let cur=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),side='L';
+let color='#1e3a8a',width=3.2,eraser=false,fingerDraw=false;
+let data={S:[]},redoStack=[],stroke=null,dpr=1;
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1500)}
+function size(){const wr=document.getElementById('wrap');const w=Math.round((wr.clientWidth-16)*zoom);page.style.width=w+'px';page.style.height=(w*H/W)+'px';dpr=Math.min(3,window.devicePixelRatio||1);
+ for(const c of [bg,ink]){c.width=Math.round(w*dpr);c.height=Math.round(w*H/W*dpr)}drawBg();redraw()}
+function sc(x){const s=bg.width/W;x.setTransform(s,0,0,s,0,0)}
+function drawBg(){sc(bx);bx.clearRect(0,0,W,H);
+ for(const sd of ['L','R']){const o=sd==='L'?0:PW;bx.save();bx.translate(o,0);
+ bx.fillStyle='#fffdf5';bx.fillRect(0,0,PW,H);
+ bx.fillStyle='#b91c1c';bx.font='bold 44px Georgia,serif';bx.textAlign='center';bx.fillText('DAY BOOK',PW/2,62);
+ bx.font='bold 22px system-ui';bx.fillStyle=sd==='L'?'#15803d':'#b91c1c';bx.fillText(sd==='L'?'SALE & INCOME (Jama)':'PURCHASE & EXPENSE (Naam)',PW/2,98);
+ if(sd==='L'){const d=cur.split('-');bx.textAlign='left';bx.fillStyle='#1e3a8a';bx.font='26px system-ui';bx.fillText(d[2]+'/'+d[1]+'/'+d[0].slice(2),20,140)}
+ bx.fillStyle='#b91c1c';bx.font='20px system-ui';bx.textAlign='left';
+ bx.fillText('Date',30,176);bx.fillText('Particulars',330,176);bx.fillText('Folio',655,176);bx.fillText('AMOUNT Rs.',760,176);bx.fillText('P',950,176);
+ bx.strokeStyle='#ef9a9a';bx.lineWidth=1.3;
+ for(let y=TOP;y<H;y+=ROWH){bx.beginPath();bx.moveTo(0,y);bx.lineTo(PW,y);bx.stroke()}
+ bx.strokeStyle='#e57373';bx.lineWidth=2;for(const x of [140,640,730,935]){bx.beginPath();bx.moveTo(x,150);bx.lineTo(x,H);bx.stroke()}
+ bx.strokeStyle='#b91c1c';bx.lineWidth=3;bx.beginPath();bx.moveTo(0,150);bx.lineTo(PW,150);bx.stroke();bx.beginPath();bx.moveTo(0,TOP);bx.lineTo(PW,TOP);bx.stroke();
+ bx.fillStyle='#9ca3af';bx.font='italic 18px system-ui';
+ if(sd==='L')bx.fillText('Cash b/f (kal ki closing)',150,TOP+30);else bx.fillText('Closing c/f neeche',150,H-14);
+ bx.restore()}
+ const g=bx.createLinearGradient(PW-14,0,PW+14,0);g.addColorStop(0,'#0000');g.addColorStop(.5,'#0003');g.addColorStop(1,'#0000');bx.fillStyle=g;bx.fillRect(PW-14,0,28,H);
+ bx.fillStyle='#78716c';bx.fillRect(PW-1,0,2,H)}
+function drawStroke(s){const p=s.p;if(!p.length)return;ix.strokeStyle=s.c;ix.fillStyle=s.c;ix.lineCap='round';ix.lineJoin='round';
+ if(p.length<6){ix.beginPath();ix.arc(p[0],p[1],s.w*0.6,0,7);ix.fill();return}
+ for(let i=3;i<p.length;i+=3){ix.lineWidth=s.w*(0.45+0.9*(p[i+2]/100));ix.beginPath();ix.moveTo(p[i-3],p[i-2]);ix.lineTo(p[i],p[i+1]);ix.stroke()}}
+function redraw(){sc(ix);ix.clearRect(0,0,W,H);data.S.forEach(drawStroke)}
+const key=()=>PFX+cur;
+function load(){try{data=JSON.parse(localStorage.getItem(key())||'null')||{S:[]};if(!data.S)data={S:[]}}catch(e){data={S:[]}}redoStack=[];document.getElementById('dt').value=cur;drawBg();redraw()}
+function save(){try{if(!data.S.length)localStorage.removeItem(key());else localStorage.setItem(key(),JSON.stringify(data))}catch(e){toast('Phone memory full')}}
+function pt(e){const r=ink.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function eraseAt(x,y){const r=18*Math.max(1,2/zoom),a=data.S,before=a.length;
+ data.S=a.filter(s=>{for(let i=0;i<s.p.length;i+=3){if(Math.abs(s.p[i]-x)<r&&Math.abs(s.p[i+1]-y)<r)return false}return true});
+ if(data.S.length!==before){(stroke.removed=stroke.removed||[]).push(...a.filter(s=>!data.S.includes(s)));redraw()}}
+let scrollY0=null,touches=new Map(),pinch=null;
+ink.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&!fingerDraw){touches.set(e.pointerId,[e.clientX,e.clientY]);const wr=document.getElementById('wrap');scrollY0=[e.clientX,e.clientY,wr.scrollLeft,wr.scrollTop,e.pointerId];if(touches.size===2){const v=[...touches.values()];pinch=[Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1]),zoom]}return}
+ ink.setPointerCapture(e.pointerId);e.preventDefault();
+ const er=eraser||(e.buttons&2)||(e.buttons&32)||e.button===5;
+ const [x,y]=pt(e);
+ if(er){stroke={erase:true,removed:[]};eraseAt(x,y);return}
+ stroke={c:color,w:width,p:[Math.round(x),Math.round(y),Math.round((e.pressure||0.5)*100)]};
+});
+ink.addEventListener('pointermove',e=>{
+ if(touches.has(e.pointerId)){touches.set(e.pointerId,[e.clientX,e.clientY]);if(pinch&&touches.size===2){const v=[...touches.values()];const d=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1]);const z=Math.round(pinch[1]*d/pinch[0]*4)/4;if(Math.abs(z-zoom)>=0.25)setZoom(z);return}if(scrollY0&&e.pointerId===scrollY0[4]){const wr=document.getElementById('wrap');wr.scrollLeft=scrollY0[2]-(e.clientX-scrollY0[0]);wr.scrollTop=scrollY0[3]-(e.clientY-scrollY0[1])}return}
+ if(!stroke)return;e.preventDefault();
+ const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+ for(const ev of evs){const [x,y]=pt(ev);
+  if(stroke.erase){eraseAt(x,y);continue}
+  const p=stroke.p,lx=p[p.length-3],ly=p[p.length-2];if(Math.abs(x-lx)+Math.abs(y-ly)<1.2)continue;
+  p.push(Math.round(x),Math.round(y),Math.round((ev.pressure||0.5)*100));
+  sc(ix);drawStroke({c:stroke.c,w:stroke.w,p:p.slice(-6)})}
+});
+function end(e){if(touches.has(e.pointerId)){touches.delete(e.pointerId);if(touches.size<2)pinch=null;if(!touches.size)scrollY0=null;return}
+ if(!stroke)return;
+ if(stroke.erase){if(stroke.removed.length){redoStack=[];undoLog.push({t:'e',side,s:stroke.removed})}}
+ else{data.S.push(stroke);undoLog.push({t:'a',side,s:[stroke]});redoStack=[];if(stroke.p.length<=6)redraw()}
+ stroke=null;save()}
+ink.addEventListener('pointerup',end);ink.addEventListener('pointercancel',end);
+let undoLog=[];
+document.getElementById('undo').onclick=()=>{const u=undoLog.pop();if(!u)return toast('Kuch undo karne ko nahi');
+ if(u.t==='a')data.S=data.S.filter(s=>!u.s.includes(s));else data.S.push(...u.s);redoStack.push(u);redraw();save()};
+document.getElementById('redo').onclick=()=>{const u=redoStack.pop();if(!u)return;
+ if(u.t==='a')data.S.push(...u.s);else data.S=data.S.filter(s=>!u.s.includes(s));undoLog.push(u);redraw();save()};
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));b.classList.add('on');color=b.dataset.c;eraser=false;er.classList.remove('on')});
+const thin=document.getElementById('thin');thin.onclick=()=>{width=width===3.2?5.5:width===5.5?2:3.2;thin.textContent=width===2?'✎ Bahut patla':width===3.2?'✎ Patla':'✎ Mota'};
+const er=document.getElementById('er');er.onclick=()=>{eraser=!eraser;er.classList.toggle('on',eraser)};
+const fg=document.getElementById('finger');fg.onclick=()=>{fingerDraw=!fingerDraw;fg.textContent=fingerDraw?'☝ Ungli: Likho':'☝ Ungli: Scroll'};
+document.getElementById('clr').onclick=()=>{if(!data.S.length)return;if(!confirm('Is din ki saari likhai mitani hai?'))return;undoLog.push({t:'e',side,s:data.S.slice()});data.S=[];redraw();save()};
+function setZoom(z){const wr=document.getElementById('wrap');const cx=(wr.scrollLeft+wr.clientWidth/2)/page.clientWidth,cy=(wr.scrollTop+wr.clientHeight/2)/page.clientHeight;
+ zoom=Math.max(1,Math.min(4,z));size();wr.scrollLeft=cx*page.clientWidth-wr.clientWidth/2;wr.scrollTop=cy*page.clientHeight-wr.clientHeight/2;toast('Zoom '+zoom.toFixed(1)+'x')}
+document.getElementById('zi').onclick=()=>setZoom(zoom+0.5);document.getElementById('zo').onclick=()=>setZoom(zoom-0.5);
+function mv(n){const d=new Date(cur+'T12:00:00');d.setDate(d.getDate()+n);cur=d.toISOString().slice(0,10);undoLog=[];load()}
+document.getElementById('prev').onclick=()=>mv(-1);document.getElementById('next').onclick=()=>mv(1);
+document.getElementById('dt').onchange=e=>{if(e.target.value){cur=e.target.value;undoLog=[];load()}};
+window.addEventListener('resize',size);toast('S Pen se likho · ungli se khiskao · 2 ungli se zoom');
+load();size();
+</script></body></html>
