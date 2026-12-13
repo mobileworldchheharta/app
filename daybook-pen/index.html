@@ -34,13 +34,13 @@ html,body{height:100%;overflow:hidden;margin:0;background:#57534e;font-family:sy
  <span class="sep"></span>
  <button id="undo">↶</button><button id="redo">↷</button>
  <button id="finger">☝ Ungli: Scroll</button>
- <button id="zo">－</button><button id="zi">＋</button><button id="clr">🗑</button>
+ <button id="zo">－</button><button id="zi">＋</button><button id="more">⬇ Aur lines</button><button id="clr">🗑</button>
 </div>
 <div class="wrap" id="wrap"><div class="page" id="page"><canvas id="bg"></canvas><canvas id="ink"></canvas></div></div>
 <div class="hint" style="display:none"><br>S Pen ka button daba ke likhoge to rubber chalega.<br>Har din ki copy apne aap save hoti hai.</div>
 <div class="toast" id="toast"></div>
 <script>
-const PW=1000,W=2000,H=1500,ROWH=46,TOP=190,PFX='mw_dbpen_';
+const PW=1000,W=2000;let H=Math.max(1500,+localStorage.getItem('mw_dbpen_H')||0);const ROWH=46,TOP=190,PFX='mw_dbpen_';
 const bg=document.getElementById('bg'),ink=document.getElementById('ink'),page=document.getElementById('page');
 const bx=bg.getContext('2d'),ix=ink.getContext('2d');
 let zoom=1;
@@ -48,7 +48,12 @@ let cur=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().sl
 let color='#1e3a8a',width=3.2,eraser=false,fingerDraw=false;
 let data={S:[]},redoStack=[],stroke=null,dpr=1;
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1500)}
-function size(){const wr=document.getElementById('wrap');const w=Math.round((wr.clientWidth-16)*zoom);page.style.width=w+'px';page.style.height=(w*H/W)+'px';dpr=Math.min(3,window.devicePixelRatio||1);
+function fitH(){const wr=document.getElementById('wrap');let h=Math.round(W*(wr.clientHeight-16)/Math.max(1,wr.clientWidth-16));
+ let base=Math.max(1500,+localStorage.getItem('mw_dbpen_H')||0);if(h>base){base=h;try{localStorage.setItem('mw_dbpen_H',base)}catch(e){}}
+ h=Math.max(base,(data&&data.H)||0);(data&&data.S||[]).forEach(st=>{for(let i=1;i<st.p.length;i+=3)if(st.p[i]+60>h)h=st.p[i]+60});H=Math.ceil(h)}
+function extend(msg){const wr=document.getElementById('wrap'),t=wr.scrollTop,l=wr.scrollLeft;data.H=H+ROWH*20;if(data.S.length)save();size();wr.scrollTop=t;wr.scrollLeft=l;if(msg)toast('20 lines aur jud gayi')}
+function maxY(st){let m=0;for(let i=1;i<st.p.length;i+=3)if(st.p[i]>m)m=st.p[i];return m}
+function size(){fitH();const wr=document.getElementById('wrap');const w=Math.round((wr.clientWidth-16)*zoom);page.style.width=w+'px';page.style.height=(w*H/W)+'px';dpr=Math.min(3,window.devicePixelRatio||1);
  for(const c of [bg,ink]){c.width=Math.round(w*dpr);c.height=Math.round(w*H/W*dpr)}drawBg();redraw()}
 function sc(x){const s=bg.width/W;x.setTransform(s,0,0,s,0,0)}
 function drawBg(){sc(bx);bx.clearRect(0,0,W,H);
@@ -73,8 +78,8 @@ function drawStroke(s){const p=s.p;if(!p.length)return;ix.strokeStyle=s.c;ix.fil
  for(let i=3;i<p.length;i+=3){ix.lineWidth=s.w*(0.45+0.9*(p[i+2]/100));ix.beginPath();ix.moveTo(p[i-3],p[i-2]);ix.lineTo(p[i],p[i+1]);ix.stroke()}}
 function redraw(){sc(ix);ix.clearRect(0,0,W,H);data.S.forEach(drawStroke)}
 const key=()=>PFX+cur;
-function load(){try{data=JSON.parse(localStorage.getItem(key())||'null')||{S:[]};if(!data.S)data={S:[]}}catch(e){data={S:[]}}redoStack=[];document.getElementById('dt').value=cur;drawBg();redraw()}
-function save(){try{if(!data.S.length)localStorage.removeItem(key());else localStorage.setItem(key(),JSON.stringify(data))}catch(e){toast('Phone memory full')}}
+function load(){try{data=JSON.parse(localStorage.getItem(key())||'null')||{S:[]};if(!data.S)data={S:[]}}catch(e){data={S:[]}}redoStack=[];document.getElementById('dt').value=cur;size()}
+function save(){try{if(!data.S.length&&!data.H)localStorage.removeItem(key());else localStorage.setItem(key(),JSON.stringify(data))}catch(e){toast('Phone memory full')}}
 function pt(e){const r=ink.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
 function eraseAt(x,y){const r=18*Math.max(1,2/zoom),a=data.S,before=a.length;
  data.S=a.filter(s=>{for(let i=0;i<s.p.length;i+=3){if(Math.abs(s.p[i]-x)<r&&Math.abs(s.p[i+1]-y)<r)return false}return true});
@@ -101,7 +106,7 @@ ink.addEventListener('pointermove',e=>{
 function end(e){if(touches.has(e.pointerId)){touches.delete(e.pointerId);if(touches.size<2)pinch=null;if(!touches.size)scrollY0=null;return}
  if(!stroke)return;
  if(stroke.erase){if(stroke.removed.length){redoStack=[];undoLog.push({t:'e',side,s:stroke.removed})}}
- else{data.S.push(stroke);undoLog.push({t:'a',side,s:[stroke]});redoStack=[];if(stroke.p.length<=6)redraw()}
+ else{data.S.push(stroke);if(maxY(stroke)>H-ROWH*6)setTimeout(()=>extend(true),0);undoLog.push({t:'a',side,s:[stroke]});redoStack=[];if(stroke.p.length<=6)redraw()}
  stroke=null;save()}
 ink.addEventListener('pointerup',end);ink.addEventListener('pointercancel',end);
 let undoLog=[];
@@ -116,6 +121,7 @@ const fg=document.getElementById('finger');fg.onclick=()=>{fingerDraw=!fingerDra
 document.getElementById('clr').onclick=()=>{if(!data.S.length)return;if(!confirm('Is din ki saari likhai mitani hai?'))return;undoLog.push({t:'e',side,s:data.S.slice()});data.S=[];redraw();save()};
 function setZoom(z){const wr=document.getElementById('wrap');const cx=(wr.scrollLeft+wr.clientWidth/2)/page.clientWidth,cy=(wr.scrollTop+wr.clientHeight/2)/page.clientHeight;
  zoom=Math.max(1,Math.min(4,z));size();wr.scrollLeft=cx*page.clientWidth-wr.clientWidth/2;wr.scrollTop=cy*page.clientHeight-wr.clientHeight/2;toast('Zoom '+zoom.toFixed(1)+'x')}
+document.getElementById('more').onclick=()=>{extend(true);const wr=document.getElementById('wrap');wr.scrollTop=wr.scrollHeight};
 document.getElementById('zi').onclick=()=>setZoom(zoom+0.5);document.getElementById('zo').onclick=()=>setZoom(zoom-0.5);
 function mv(n){const d=new Date(cur+'T12:00:00');d.setDate(d.getDate()+n);cur=d.toISOString().slice(0,10);undoLog=[];load()}
 document.getElementById('prev').onclick=()=>mv(-1);document.getElementById('next').onclick=()=>mv(1);
