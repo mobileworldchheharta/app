@@ -33,14 +33,37 @@ textarea{width:100%;border:0;padding:10px 12px;font-size:14px;min-height:70px;fo
 .btns{display:flex;gap:8px;margin-top:14px}.btns button{flex:1;padding:12px;border:0;border-radius:10px;font-size:15px;font-weight:700}
 .ok{background:#0f172a;color:#fff}.cn{background:#e2e8f0}
 .hint{font-size:11px;color:#64748b;margin-top:4px}.empty{padding:10px 12px;color:#94a3b8;font-size:13px}
+
+.book{display:flex;margin:10px 6px;background:#fffdf7;border-radius:6px;box-shadow:0 2px 8px #0002;min-height:62vh;border:1px solid #e7dcc2}
+.spine{width:4px;background:linear-gradient(90deg,#d6c9a8,#fff,#d6c9a8)}
+.pg{flex:1;min-width:0;display:flex;flex-direction:column;background:repeating-linear-gradient(#fffdf7 0 27px,#f3b4b4 27px 28px);background-position:0 46px}
+.ph{background:#fffdf7;text-align:center;font-weight:800;font-size:12px;color:#b91c1c;padding:6px 4px;border-bottom:2px solid #b91c1c;display:flex;align-items:center;justify-content:center;gap:6px;letter-spacing:.3px}
+.pg.in .ph{color:#166534;border-color:#166534}
+.ph .add{border-radius:50%;width:24px;height:24px;padding:0;font-size:16px;line-height:24px}
+.ch{display:flex;justify-content:space-between;font-size:10px;color:#b91c1c;padding:2px 5px;background:#fffdf7;border-bottom:1px solid #f3b4b4}
+.pg .row{border:0;border-bottom:1px solid #f3b4b4;background:#fffdf7;padding:0 4px 5px 5px;min-height:28px;gap:3px;align-items:flex-start;font-family:'Segoe Print','Comic Sans MS',cursive}
+.pg .row .n{font-size:11.5px;line-height:14px;padding-top:7px;color:#1e3a8a;overflow-wrap:anywhere}
+.pg .row .n small{font-size:9px;line-height:11px;color:#475569}
+.pg .row .a{font-size:11.5px;line-height:14px;padding:7px 0 0 4px;color:#1e3a8a;border-left:1px solid #f3b4b4;min-width:52px;align-self:stretch}
+.pg .row .a small{font-size:9px;line-height:11px}
+.pg .tag{display:inline-block;font-size:8px;padding:0 3px;margin:0 0 0 2px;font-family:system-ui;vertical-align:1px}
+.pg .del{font-size:14px;padding:6px 0 0;color:#cbd5e1}
+.pg .ob{color:#166534;font-weight:700}
+.pt{margin-top:auto;background:#fffdf7;border-top:2px solid #1e3a8a;font-size:11.5px;padding:4px 5px;font-weight:700;color:#1e3a8a}
+.pt div{display:flex;justify-content:space-between;gap:4px}.pt .cl{border-top:1px double #1e3a8a;margin-top:2px;padding-top:2px;color:#b91c1c}
+.pg .empty{font-size:11px;padding:7px 5px}
 </style></head><body>
 <header><h1>📒 Day Book</h1><span class="demo">DEMO</span></header>
 <div class="datebar"><button id="prev">◀</button><input type="date" id="dt"><button id="next">▶</button></div>
 
+<div class="book">
+ <div class="pg in"><div class="ph">Sale &amp; Income <button class="add" data-k="in">+</button></div>
+  <div class="ch"><span>Particulars</span><span>Rs.</span></div><div id="ins"></div><div class="pt" id="inT"></div></div>
+ <div class="spine"></div>
+ <div class="pg out"><div class="ph">Purchase &amp; Expense <button class="add" data-k="out">+</button></div>
+  <div class="ch"><span>Particulars</span><span>Rs.</span></div><div id="outs"></div><div class="pt" id="outT"></div></div>
+</div>
 <div class="card sum"><h2>Aaj ka Cash Hisaab</h2><div id="sum"></div></div>
-
-<div class="card in"><h2>➕ Aaya (Jama) <button class="add" data-k="in">+ Entry</button></h2><div id="ins"></div></div>
-<div class="card out"><h2>➖ Gaya (Naam) <button class="add" data-k="out">+ Entry</button></h2><div id="outs"></div></div>
 
 <div class="card wal"><h2>Online (Google Pay) Hisaab</h2><div class="wgrid" id="wal"></div></div>
 <div class="card nt"><h2>Notes / Stock yaad</h2><textarea id="note" placeholder="Jaise: Vivo S2 8/256 1 pc 46116"></textarea></div>
@@ -67,7 +90,7 @@ textarea{width:100%;border:0;padding:10px 12px;font-size:14px;min-height:70px;fo
   <label>Online ₹</label><input id="iSo" type="number" inputmode="numeric">
   <div class="chips" id="iSw" style="margin-top:6px"><button data-w="r" class="on">Rohit GPay</button><button data-w="s">Sahil GPay</button><button data-w="mw">Current A/c</button></div>
  </div>
- <div class="hint">Sirf Cash wala hissa galle ke cash mein judta hai. Current A/c aur GPay alag dikhte hain.</div>
+ <div class="hint">Bracket () wali entry galle ke cash mein nahi judti. Sirf Cash wala hissa galle ke cash mein judta hai. Current A/c aur GPay alag dikhte hain.</div>
 </div>
 <div id="fOut" style="display:none">
  <label>Kis cheez ka</label>
@@ -82,6 +105,7 @@ textarea{width:100%;border:0;padding:10px 12px;font-size:14px;min-height:70px;fo
 
 <script>
 const K='mw_daybook_demo_v1';
+const num=n=>Math.round(n||0).toLocaleString('en-IN');
 const fmt=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
 const iso=d=>d.toISOString().slice(0,10);
 let db=JSON.parse(localStorage.getItem(K)||'null');
@@ -128,17 +152,20 @@ function render(){
  const D=day(cur),c=calc(cur);
  const first=cur<=db.first&&!Object.keys(db.days).some(x=>x<cur);
  document.getElementById('sum').innerHTML=
-  (first?`<div class="open">Opening Cash (pehla din) <input type="number" id="fo" value="${db.firstOpen}"></div>`:`<div class="line"><span>Opening (kal ki closing)</span><b>${fmt(c.open)}</b></div>`)+
+  (first?`<div class="open">Opening Cash (pehla din) <input type="number" id="fo" value="${db.firstOpen}"></div>`:`<div class="line"><span>Opening (Cash b/f)</span><b>${fmt(c.open)}</b></div>`)+
   `<div class="line"><span>Galle mein aaya (sirf cash)</span><b class="p">+ ${fmt(c.cin)}</b></div>
    <div class="line"><span>Total</span><b>${fmt(c.total)}</b></div>
    <div class="line"><span>Galle se gaya</span><b class="m">− ${fmt(c.cout)}</b></div>
    <div class="line big"><span>Closing Cash</span><span>${fmt(c.close)}</span></div>
    <div class="line" style="font-size:12px;color:#64748b"><span>Aaj ki total sale ${fmt(c.sale)} · Finance baaki ${fmt(c.fin)} · Current A/c ${fmt(c.mw.in)}</span></div>`;
  const fo=document.getElementById('fo'); if(fo)fo.onchange=()=>{db.firstOpen=+fo.value||0;save();render()};
- document.getElementById('ins').innerHTML=D.in.length?D.in.map((e,i)=>{const t=TAG[e.m];
-  const amt=e.m==='fin'?`${fmt(e.dp)}<small>Total ${fmt(e.tot)} · ${e.co} ${fmt(e.tot-e.dp)}</small>`:e.m==='split'?`${fmt(e.sc)}<small>+ ${fmt(e.so)} ${TAG[e.sw][0]}</small>`:fmt(e.a);
-  return `<div class="row"><div class="n">${esc(e.n)}<span class="tag ${t[1]}">${t[0]}</span>${e.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="a">${amt}</div><button class="del" data-k="in" data-i="${i}">×</button></div>`}).join(''):'<div class="empty">Abhi koi entry nahi</div>';
- document.getElementById('outs').innerHTML=D.out.length?D.out.map((e,i)=>`<div class="row"><div class="n">${esc(e.n||e.t)}<span class="tag ${TAG[e.m][1]}">${e.m==='cash'?'Galla':TAG[e.m][0]}</span><small>${e.t}</small></div><div class="a">${fmt(e.a)}</div><button class="del" data-k="out" data-i="${i}">×</button></div>`).join(''):'<div class="empty">Abhi koi entry nahi</div>';
+ const obRow=`<div class="row"><div class="n ob">Cash b/f<small>kal ki closing</small></div><div class="a ob">${num(c.open)}</div><span style="width:12px"></span></div>`;
+ document.getElementById('ins').innerHTML=obRow+(D.in.length?D.in.map((e,i)=>{const t=TAG[e.m];
+  const amt=e.m==='fin'?`${num(e.dp)}<small>T ${num(e.tot)}<br>${e.co} ${num(e.tot-e.dp)}</small>`:e.m==='split'?`${num(e.sc)}<small>+${num(e.so)} ${TAG[e.sw][0]}</small>`:(e.m==='cash'?num(e.a):`<span style="color:#94a3b8">(${num(e.a)})</span>`);
+  return `<div class="row"><div class="n">${esc(e.n)}${e.m!=='cash'?`<span class="tag ${t[1]}">${t[0]}</span>`:''}${e.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="a">${amt}</div><button class="del" data-k="in" data-i="${i}">×</button></div>`}).join(''):'<div class="empty">Entry ke liye + dabao</div>');
+ document.getElementById('outs').innerHTML=D.out.length?D.out.map((e,i)=>`<div class="row"><div class="n">${esc(e.n||e.t)}${e.m!=='cash'?`<span class="tag ${TAG[e.m][1]}">${TAG[e.m][0]}</span>`:''}<small>${e.t}</small></div><div class="a">${e.m==='cash'?num(e.a):`<span style="color:#94a3b8">(${num(e.a)})</span>`}</div><button class="del" data-k="out" data-i="${i}">×</button></div>`).join(''):'<div class="empty">Entry ke liye + dabao</div>';
+ document.getElementById('inT').innerHTML=`<div><span>Aaj cash</span><span>${num(c.cin)}</span></div><div><span>+ b/f</span><span>${num(c.open)}</span></div><div class="cl"><span>Total</span><span>${num(c.total)}</span></div>`;
+ document.getElementById('outT').innerHTML=`<div><span>Total</span><span>${num(c.cout)}</span></div><div>&nbsp;</div><div class="cl"><span>Closing c/f</span><span>${num(c.close)}</span></div>`;
  const wl=(k,nm)=>{const ch=c.wClose[k]-c.wOpen[k];return `<div><b>${nm}</b><div class="w"><span>Opening</span><span>${fmt(c.wOpen[k])}</span></div><div class="w"><span>Aaj</span><span style="color:${ch<0?'#dc2626':'#16a34a'}">${ch<0?'−':'+'} ${fmt(Math.abs(ch))}</span></div><div class="w" style="font-weight:800;color:#0f172a"><span>Closing</span><span>${fmt(c.wClose[k])}</span></div></div>`};
  document.getElementById('wal').innerHTML=wl('r','Rohit')+wl('s','Sahil');
  const nt=document.getElementById('note');nt.value=D.note||'';nt.oninput=()=>{D.note=nt.value;save()};
