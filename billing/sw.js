@@ -1,7 +1,7 @@
 // MW Billing — offline service worker
 // Page files: pehle network (taaki update turant mile), net na ho / bahut slow ho to cache se.
 // Bahari calls (sync server, API) hamesha network se.
-const CACHE = 'mw-billing-v1';
+const CACHE = 'mw-billing-v2';
 const SHELL = ['./', './index.html', './manifest.json', './manifest-staff.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -8762,7 +8762,7 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
       const box = document.createElement('div');
       box.id = 'mwv-set';
       box.className = 'bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3';
-      box.innerHTML = `<div class="flex items-center justify-between gap-3"><div><h3 class="text-base font-bold text-slate-900">🎤 Voice Command (Gemini AI)</h3><p class="text-xs text-slate-500">ON karne par mic button dikhega. OFF par gayab. Haath wali billing dono mein same chalti hai.</p></div>
+      box.innerHTML = `<div class="flex items-center justify-between gap-3"><div><h3 class="text-base font-bold text-slate-900">🎤 Voice Command (Gemini AI) <span class="text-[10px] text-slate-400">v3</span></h3><p class="text-xs text-slate-500">ON karne par mic button dikhega. OFF par gayab. Haath wali billing dono mein same chalti hai.</p></div>
 <label class="flex items-center gap-2 text-sm font-semibold"><input id="mwv-on" type="checkbox" class="w-5 h-5"> ON</label></div>
 <div id="mwv-more" class="space-y-2">
 <label class="block text-[11px] font-semibold text-slate-500 uppercase">Gemini API key (sirf is phone mein save hogi)</label>
@@ -8787,7 +8787,7 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
       });
       box.querySelector('#mwv-test').addEventListener('click', async () => {
         st.textContent = 'Check ho raha hai…';
-        try { const r = await gemini('Sirf {"ok":true} lautao', null); st.textContent = r && r.ok ? '✅ Key chal rahi hai' : '⚠️ Jawab ajeeb aaya'; }
+        try { const r = await gemini('Sirf {"ok":true} lautao', null); st.textContent = r ? '✅ Key chal rahi hai (' + (localStorage.getItem('mw_gem_model') || '') + ')' : '⚠️ Jawab ajeeb aaya'; }
         catch (e) { st.textContent = '❌ ' + (e.message || 'Key nahi chali'); }
       });
     }
@@ -8871,10 +8871,21 @@ Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList tru
       const k = gKey(); if (!k) throw new Error('Settings mein Gemini key daalo');
       const body = { contents: [{ role: 'user', parts: [{ text: (ctx ? ctx + '\n\nDUKAANDAAR NE KAHA:\n' : '') + text }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } };
       if (ctx) body.systemInstruction = { parts: [{ text: SYS }] };
-      const MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+      const PREF = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
+      let avail = [];
+      try {
+        const lr = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k));
+        const lj = await lr.json().catch(() => ({}));
+        if (!lr.ok && lj.error && /API key not valid|API_KEY_INVALID/i.test(lj.error.message || '')) throw new Error('Key galat hai, dobara copy karke daalo');
+        avail = (lj.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => String(m.name).replace('models/', ''))
+          .filter((n) => /gemini/.test(n) && !/tts|image|live|audio|embed|banana|robotics|transcribe|omni|computer|deep-research|decision/.test(n));
+      } catch (e) { if (/Key galat/.test(e.message)) throw e; }
+      const score = (n) => { const i = PREF.indexOf(n); return i >= 0 ? i : (/flash-lite/.test(n) ? 20 : /flash/.test(n) ? 30 : 40); };
+      let list = (avail.length ? avail : PREF).slice().sort((x, y) => score(x) - score(y));
       const saved = localStorage.getItem('mw_gem_model');
-      const list = saved ? [saved].concat(MODELS.filter((m) => m !== saved)) : MODELS;
-      let j = null, lastErr = 'Gemini error';
+      if (saved && list.includes(saved)) list = [saved].concat(list.filter((m) => m !== saved));
+      list = list.slice(0, 8);
+      let j = null, lastErr = 'Gemini error'; const errs = [];
       for (const model of list) {
         const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 25000);
         let res;
@@ -8882,13 +8893,13 @@ Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList tru
         catch (e) { throw new Error(navigator.onLine ? 'Gemini se jawab nahi aaya' : 'Internet nahi hai'); }
         finally { clearTimeout(tm); }
         const jj = await res.json().catch(() => ({}));
-        if (res.ok) { j = jj; if (saved !== model) localStorage.setItem('mw_gem_model', model); break; }
+        if (res.ok && jj.candidates) { j = jj; localStorage.setItem('mw_gem_model', model); break; }
         const msg = (jj.error && jj.error.message) || ('Gemini error ' + res.status);
-        lastErr = msg.slice(0, 90);
-        const modelProblem = res.status === 404 || /no longer available|not found|not supported|is not available|limit: 0|free_tier/i.test(msg);
-        if (!modelProblem) throw new Error(/API key not valid|API_KEY_INVALID/i.test(msg) ? 'Key galat hai, dobara copy karke daalo' : lastErr);
+        if (/API key not valid|API_KEY_INVALID/i.test(msg)) throw new Error('Key galat hai, dobara copy karke daalo');
+        errs.push(model + ': ' + msg.slice(0, 70));
         if (saved === model) localStorage.removeItem('mw_gem_model');
       }
+      if (!j) { console.warn('Gemini errors', errs); lastErr = errs.length ? errs[0] : lastErr; if (errs.some((e) => /quota|exhausted|429/i.test(e))) lastErr = 'Aaj ki free limit poori ho gayi, kal chalega'; }
       if (!j) throw new Error(lastErr);
       const t = (((j.candidates || [])[0] || {}).content || {}).parts;
       const raw = (t || []).map((p) => p.text || '').join('');
@@ -9216,6 +9227,13 @@ Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList tru
 
 })();
 </script>
+<script>/* MW auto-update: purana page cache mein ho to naya le aao */
+window.MW_BUILD='202612151555';
+(function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
+fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
+sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update()})}));
+Promise.all(p).then(function(){location.reload()},function(){location.reload()});}).catch(function(){});}catch(e){}})();</script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); }); }</script>
 </body>
 </html>
