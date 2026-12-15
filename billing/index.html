@@ -8720,6 +8720,488 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
   });
 })();
 
+// ---------------- MW VOICE + GEMINI v2 (2026-12-15, Rohit) ----------------
+// Settings mein ON/OFF. OFF = mic gayab, kuch nahi chalta. Haath wali billing par koi asar nahi (sab try/catch mein).
+// Ek saath ya ek-ek command: customer/number/DOB, item, rate, payment, save (tap), WhatsApp PDF, print, bill/IMEI/model history, koi bhi screen/option kholna, stock/sale/baaki.
+(function mwVoice() {
+  try {
+    const K_ON = 'mw_voice_on', K_KEY = 'mw_gem_key', K_LANG = 'mw_voice_lang';
+    const isOn = () => localStorage.getItem(K_ON) === '1';
+    const gKey = () => (localStorage.getItem(K_KEY) || '').trim();
+    const vLang = () => localStorage.getItem(K_LANG) || 'hi-IN';
+    const vesc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const rs = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+    const low = (s) => String(s || '').toLowerCase().trim();
+    const digits = (s) => String(s || '').replace(/\D/g, '');
+    const MIC_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+
+    const css = document.createElement('style');
+    css.textContent = `#mwv-mic{position:fixed;right:16px;bottom:82px;width:46px;height:46px;border-radius:50%;border:none;padding:0;background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);box-shadow:0 0 0 5px rgba(168,85,247,.15),0 5px 14px rgba(168,85,247,.42);z-index:9980;display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+#mwv-mic.on{display:flex}#mwv-mic:active{transform:scale(.92)}
+#mwv-mic .sp{position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:#fff;font-size:9px;line-height:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#mwv-dim{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:9990}
+#mwv-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(15,23,42,.25);padding:16px;z-index:9991;font-size:14px}
+#mwv-sheet .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+#mwv-sheet .tag{background:linear-gradient(90deg,#eef2ff,#fdf2f8);color:#7c3aed;border-radius:6px;padding:2px 8px;font-size:12px}
+#mwv-sheet .orb{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);display:flex;align-items:center;justify-content:center;gap:2px}
+#mwv-sheet .orb i{display:block;width:3px;height:6px;border-radius:2px;background:#fff}
+#mwv-sheet .orb.rec i{animation:mwvw .9s ease-in-out infinite}#mwv-sheet .orb.rec i:nth-child(2){animation-delay:.15s}#mwv-sheet .orb.rec i:nth-child(3){animation-delay:.3s}#mwv-sheet .orb.rec i:nth-child(4){animation-delay:.45s}
+@keyframes mwvw{50%{height:16px}}
+#mwv-sheet textarea{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin:10px 0 6px;font-size:15px;min-height:60px;background:#eef2ff;color:#312e81}
+#mwv-sheet table{width:100%;border-collapse:collapse;font-size:13px}#mwv-sheet td{padding:6px 2px;border-bottom:1px solid #e2e8f0}#mwv-sheet .r{text-align:right}
+#mwv-sheet .bt{display:flex;gap:8px;margin-top:12px}#mwv-sheet .bt button{flex:1;border:none;border-radius:10px;padding:11px;font-weight:600;font-size:14px}
+#mwv-sheet .b1{background:#e2e8f0;color:#0f172a}#mwv-sheet .b2{background:#4f46e5;color:#fff}#mwv-sheet .b3{background:#e11d48;color:#fff}
+#mwv-sheet .ans{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px;line-height:1.5}
+#mwv-sheet .step{font-size:13px;padding:3px 0;color:#0f172a}#mwv-sheet .warn{color:#92400e;font-size:12px;margin-top:4px}`;
+    document.head.appendChild(css);
+
+    // ---------- Settings card ----------
+    function settingsCard() {
+      const tab = document.getElementById('tab-settings');
+      if (!tab || document.getElementById('mwv-set')) return;
+      const box = document.createElement('div');
+      box.id = 'mwv-set';
+      box.className = 'bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3';
+      box.innerHTML = `<div class="flex items-center justify-between gap-3"><div><h3 class="text-base font-bold text-slate-900">🎤 Voice Command (Gemini AI)</h3><p class="text-xs text-slate-500">ON karne par mic button dikhega. OFF par gayab. Haath wali billing dono mein same chalti hai.</p></div>
+<label class="flex items-center gap-2 text-sm font-semibold"><input id="mwv-on" type="checkbox" class="w-5 h-5"> ON</label></div>
+<div id="mwv-more" class="space-y-2">
+<label class="block text-[11px] font-semibold text-slate-500 uppercase">Gemini API key (sirf is phone mein save hogi)</label>
+<div class="flex gap-2"><input id="mwv-key" type="password" placeholder="AIza…" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm"><button id="mwv-key-save" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">Save</button></div>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase">Bolne ki bhasha</label>
+<select id="mwv-lang" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="hi-IN">Hindi / Hinglish (hi-IN)</option><option value="en-IN">English / Hinglish (en-IN)</option><option value="pa-IN">Punjabi (pa-IN)</option></select>
+<button id="mwv-test" type="button" class="px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-sm font-semibold">Key test karo</button>
+<span id="mwv-st" class="text-xs text-slate-500 ml-2"></span></div>`;
+      const form = document.getElementById('settings-form');
+      if (form && form.parentNode === tab) form.insertAdjacentElement('afterend', box); else tab.appendChild(box);
+      const on = box.querySelector('#mwv-on'), key = box.querySelector('#mwv-key'), lang = box.querySelector('#mwv-lang'), st = box.querySelector('#mwv-st');
+      on.checked = isOn(); lang.value = vLang();
+      key.value = gKey() ? '••••••••' + gKey().slice(-4) : '';
+      const more = () => { box.querySelector('#mwv-more').style.display = on.checked ? '' : 'none'; };
+      more();
+      on.addEventListener('change', () => { localStorage.setItem(K_ON, on.checked ? '1' : '0'); more(); micBtn(); try { showToast(on.checked ? 'Voice command ON' : 'Voice command OFF'); } catch (e) {} });
+      lang.addEventListener('change', () => localStorage.setItem(K_LANG, lang.value));
+      box.querySelector('#mwv-key-save').addEventListener('click', () => {
+        const v = key.value.trim();
+        if (!v || v.startsWith('••')) { st.textContent = 'Nayi key paste karo'; return; }
+        localStorage.setItem(K_KEY, v); key.value = '••••••••' + v.slice(-4); st.textContent = 'Key save ho gayi'; micBtn();
+      });
+      box.querySelector('#mwv-test').addEventListener('click', async () => {
+        st.textContent = 'Check ho raha hai…';
+        try { const r = await gemini('Sirf {"ok":true} lautao', null); st.textContent = r && r.ok ? '✅ Key chal rahi hai' : '⚠️ Jawab ajeeb aaya'; }
+        catch (e) { st.textContent = '❌ ' + (e.message || 'Key nahi chali'); }
+      });
+    }
+
+    // ---------- Mic button ----------
+    let mic = null;
+    function micBtn() {
+      if (!mic) { mic = document.createElement('button'); mic.id = 'mwv-mic'; mic.type = 'button'; mic.innerHTML = MIC_SVG + '<span class="sp">✨</span>'; mic.title = 'Voice command'; mic.addEventListener('click', openSheet); document.body.appendChild(mic); }
+      mic.classList.toggle('on', isOn());
+    }
+
+    // ---------- Screens & options (app mein jahan bhi option hai) ----------
+    const TAB_NAMES = { home: 'Home (bills list)', billing: 'New Sale / naya bill', invoices: 'Invoices / bills', products: 'Items / products', imei: 'Purchase entry / IMEI stock', returns: 'Returns', customers: 'Customers / parties', settings: 'Settings', stock: 'Stock summary', dash: 'Dashboard', menu: 'Menu', reports: 'Reports', loyalty: 'Loyalty points', purlist: 'Purchase list' };
+    const DANGER = /delete|remove|hatao|mitao|reset|clear|restore|logout|sign ?out|save|wipe|import|band karo/i;
+    function optionIndex() {
+      const out = [], seen = {};
+      document.querySelectorAll('section.tab-panel[id^="tab-"]').forEach((sec) => {
+        const tab = sec.id.slice(4);
+        sec.querySelectorAll('button, a, [role="button"], [data-vrep]').forEach((el) => {
+          const t = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!t || t.length < 3 || t.length > 32 || DANGER.test(t) || /^[\d₹.,\s+-]+$/.test(t)) return;
+          const k = tab + '|' + t; if (seen[k]) return; seen[k] = 1; out.push({ tab, label: t });
+        });
+      });
+      return out.slice(0, 260);
+    }
+    function screensText() {
+      const tabs = [...document.querySelectorAll('section.tab-panel[id^="tab-"]')].map((s) => s.id.slice(4));
+      ['reports', 'loyalty', 'purlist'].forEach((t) => { if (!tabs.includes(t)) tabs.push(t); });
+      let s = 'SCREENS (open.tab): ' + tabs.map((t) => `${t}=${TAB_NAMES[t] || t}`).join('; ');
+      try { s += '\nREPORTS (open.report): ' + RP_LIST.map((x) => `${x[0]}=${x[1]}`).join('; '); } catch (e) {}
+      s += '\nOPTIONS (open.option "screen|label"): ' + optionIndex().map((o) => `${o.tab}|${o.label}`).join('; ');
+      return s;
+    }
+
+    // ---------- Context for Gemini ----------
+    function catalog() {
+      const seen = {}, out = [];
+      (state.products || []).forEach((p) => {
+        if (!p || !p.name || seen[p.name]) return; seen[p.name] = 1;
+        let stk = ''; try { stk = pbStockOf(p); } catch (e) {}
+        out.push(`${p.name}|₹${Number(p.price) || 0}|${stk}`);
+      });
+      const im = {};
+      (state.imeiStock || []).forEach((x) => { if (x && x.status === 'In Stock' && x.productName) im[x.productName] = (im[x.productName] || 0) + 1; });
+      Object.keys(im).forEach((n) => { if (!seen[n]) { seen[n] = 1; out.push(`${n}|?|${im[n]}`); } });
+      return out.slice(0, 900).join('\n');
+    }
+    function customersText() {
+      const m = {}, out = [];
+      (state.invoices || []).slice(0, 400).forEach((i) => { const c = i.customer || {}; const k = low(c.name) + digits(c.phone); if (c.name && !m[k]) { m[k] = 1; out.push(`${c.name}|${digits(c.phone)}`); } });
+      (state.customers || []).slice(0, 200).forEach((c) => { const k = low(c.name) + digits(c.phone); if (c.name && !m[k]) { m[k] = 1; out.push(`${c.name}|${digits(c.phone)}`); } });
+      return out.slice(0, 350).join('\n');
+    }
+    function draftText() {
+      try {
+        const its = (draft.items || []).filter((i) => i.name).map((i) => `${i.name} x${i.qty} @${i.rate}${i.imei ? ' imei ' + i.imei : ''}`).join(', ');
+        return `KHULA BILL: ${activeTab === 'billing' ? 'screen par' : 'peeche'}; customer ${draft.customer.name || '-'} ${draft.customer.phone || ''}; items: ${its || 'koi nahi'}; paid ${draft.amountPaid || 0}`;
+      } catch (e) { return ''; }
+    }
+
+    const SYS = `Tum "Mobile World" mobile shop (Chheharta, Amritsar) ki billing app ke voice assistant ho. Dukaandaar Hindi/Hinglish/Punjabi mein bolega; speech-to-text galtiyan ho sakti hain ("वीवो वाई 28" = Vivo Y28, "pandrah hazaar" = 15000, "nau aath saat" = 987).
+Ek baat mein kai kaam ho sakte hain. Unhe sahi kram mein "actions" list mein do. Sirf JSON:
+{"actions":[ ... ],"reply":"1 chhoti Hinglish line jo sunayi jaye","doubt":"shak ho to chhota sawaal, warna khaali"}
+Action types:
+{"do":"customer","name":"","phone":"","dob":"YYYY-MM-DD","address":"","gstin":""}  (khule bill ka customer; jo bola sirf wahi bharo, baaki khaali)
+{"do":"add_items","items":[{"name":"","qty":1,"rate":0,"free":false,"imei":"","notInList":false}]}  (rate = ek piece ka final price GST samet; na bola to list ka rate; free = 0)
+{"do":"edit_item","name":"","qty":null,"rate":null,"imei":""}
+{"do":"remove_item","name":""}
+{"do":"payment","paid":null,"baaki":null,"payMode":"Cash|UPI|Card"}  ("2000 baad mein dega" = baaki 2000)
+{"do":"new_bill"}
+{"do":"save"}
+{"do":"whatsapp","bill":"current|last|<bill no ya customer naam/number>"}  (PDF + message customer ke WhatsApp par)
+{"do":"print","bill":"current|last|<bill no ya customer>"}
+{"do":"find_bill","q":"<customer naam, phone, bill no ya IMEI>"}
+{"do":"open","tab":"","report":"","option":"screen|label"}  (neeche ki list mein se exact)
+{"do":"query","type":"stock|sale|baaki|imei_history|model_history|best_seller|low_stock|customer_history","product":"","imei":"","customer":"","period":"today|yesterday|week|month|all"}
+Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList true). Customer naam CUSTOMERS list se match karke phone bhi bharo agar ek hi mile. Sirf IMEI/number bola ho (15 ya kuch digits) to query imei_history. Sirf model bola ho bina bill ke to query model_history. "Dashboard kholo", "sale report dikhao", "low stock" jaise = open ya query. Agar bill ka kaam bola par kuch na bola ho to khule bill par lagao.`;
+
+    async function gemini(text, ctx) {
+      const k = gKey(); if (!k) throw new Error('Settings mein Gemini key daalo');
+      const body = { contents: [{ role: 'user', parts: [{ text: (ctx ? ctx + '\n\nDUKAANDAAR NE KAHA:\n' : '') + text }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } };
+      if (ctx) body.systemInstruction = { parts: [{ text: SYS }] };
+      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 25000);
+      let res;
+      try { res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(k), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal }); }
+      catch (e) { throw new Error(navigator.onLine ? 'Gemini se jawab nahi aaya' : 'Internet nahi hai'); }
+      finally { clearTimeout(tm); }
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((j.error && j.error.message) ? j.error.message.slice(0, 90) : 'Gemini error ' + res.status);
+      const t = (((j.candidates || [])[0] || {}).content || {}).parts;
+      const raw = (t || []).map((p) => p.text || '').join('');
+      try { return JSON.parse(raw.replace(/^```json|```$/g, '').trim()); } catch (e) { throw new Error('Jawab samajh nahi aaya, dobara bolo'); }
+    }
+    function fullCtx() { return `AAJ: ${todayStr()}\n${draftText()}\nITEM LIST (naam|rate|stock):\n${catalog()}\nCUSTOMERS (naam|phone):\n${customersText()}\n${screensText()}`; }
+
+    // ---------- Sheet ----------
+    let sheet = null, dim = null, rec = null;
+    function closeSheet() { try { rec && rec.abort(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} if (sheet) sheet.remove(); if (dim) dim.remove(); sheet = dim = null; }
+    function speak(t) { try { if (!t || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/₹/g, '')); u.lang = 'hi-IN'; speechSynthesis.speak(u); } catch (e) {} }
+    function openSheet() {
+      if (!isOn()) return;
+      closeSheet();
+      dim = document.createElement('div'); dim.id = 'mwv-dim'; dim.addEventListener('click', closeSheet);
+      sheet = document.createElement('div'); sheet.id = 'mwv-sheet';
+      sheet.innerHTML = `<div class="h"><span class="orb" id="mwv-orb"><i></i><i></i><i></i><i></i></span><span id="mwv-ttl">Boliye…</span> <span class="tag">✨ Gemini AI</span><button type="button" id="mwv-x" style="margin-left:auto;font-size:20px;border:none;background:none">✕</button></div>
+<textarea id="mwv-txt" placeholder="Jaise: Rahul 98xxxxxxxx, Vivo Y28 15000, glass free, 2000 baaki, save karke WhatsApp bhejo"></textarea>
+<div class="bt" style="margin-top:0"><button type="button" class="b1" id="mwv-again">🎤 Dobara bolo</button><button type="button" class="b2" id="mwv-go">Samjho ➜</button></div>
+<div id="mwv-out"></div>`;
+      document.body.appendChild(dim); document.body.appendChild(sheet);
+      sheet.querySelector('#mwv-x').onclick = closeSheet;
+      sheet.querySelector('#mwv-again').onclick = listen;
+      sheet.querySelector('#mwv-go').onclick = () => understand(sheet.querySelector('#mwv-txt').value);
+      if (!gKey()) { out(`<div class="ans">Pehle Settings → Voice Command mein Gemini key daalo.</div>`); return; }
+      listen();
+    }
+    const out = (h) => { const o = sheet && sheet.querySelector('#mwv-out'); if (o) o.innerHTML = h; };
+    const ttl = (t, recOn) => { if (!sheet) return; sheet.querySelector('#mwv-ttl').textContent = t; sheet.querySelector('#mwv-orb').classList.toggle('rec', !!recOn); };
+    function listen() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const ta = sheet.querySelector('#mwv-txt');
+      if (!SR) { ttl('Keyboard ka 🎤 dabake bolo'); ta.focus(); return; }
+      try { rec && rec.abort(); } catch (e) {}
+      rec = new SR(); rec.lang = vLang(); rec.interimResults = true; rec.continuous = false;
+      let finalTxt = '';
+      rec.onstart = () => ttl('Sun raha hoon…', true);
+      rec.onresult = (e) => { let s = ''; for (const r of e.results) s += r[0].transcript; ta.value = s; if (e.results[e.results.length - 1].isFinal) finalTxt = s; };
+      rec.onerror = (e) => { ttl(e.error === 'not-allowed' ? 'Mic ki permission do, ya keyboard 🎤 se bolo' : (e.error === 'no-speech' ? 'Kuch suna nahi, dobara bolo' : 'Keyboard ka 🎤 dabake bolo')); };
+      rec.onend = () => { if (!sheet) return; ttl('Boliye…'); if (finalTxt.trim()) understand(finalTxt); };
+      try { rec.start(); } catch (e) { ttl('Keyboard ka 🎤 dabake bolo'); ta.focus(); }
+    }
+
+    // ---------- Run actions ----------
+    let undoSnap = null, lastSavedId = null;
+    async function understand(text) {
+      text = (text || '').trim(); if (!text || !sheet) return;
+      ttl('Samajh raha hoon…', true); out('<div class="ans">⏳ Gemini soch raha hai…</div>');
+      let r;
+      try { r = await gemini(text, fullCtx()); } catch (e) { ttl('Dikkat'); out(`<div class="ans">❌ ${vesc(e.message)}<br><span class="text-xs text-slate-500">Haath se kaam kar sakte ho, app normal chal rahi hai.</span></div>`); return; }
+      ttl('Ho gaya');
+      const acts = Array.isArray(r.actions) ? r.actions.filter((a) => a && a.do) : [];
+      if (!acts.length) { out(`<div class="ans">${vesc(r.doubt || r.reply || 'Samajh nahi aaya, thoda saaf bolo.')}</div>`); speak(r.doubt || r.reply); return; }
+      undoSnap = JSON.stringify(draft);
+      await runActions(acts, r, []);
+    }
+    async function runActions(acts, r, steps) {
+      const warns = []; let answer = '', keepOpen = false;
+      for (let n = 0; n < acts.length; n++) {
+        const a = acts[n];
+        try {
+          if (a.do === 'save') {
+            if (!draftReady()) { warns.push('Save se pehle customer naam aur item chahiye'); continue; }
+            const rest = acts.slice(n + 1);
+            showSteps(steps, warns, answer, r, rest);
+            return;
+          }
+          const res = await doAction(a);
+          if (res && res.step) steps.push(res.step);
+          if (res && res.warn) warns.push(res.warn);
+          if (res && res.answer) answer += (answer ? '\n\n' : '') + res.answer;
+          if (res && res.keepOpen) keepOpen = true;
+        } catch (e) { console.error(e); warns.push(`${a.do}: ${e.message}`); }
+      }
+      if (r.doubt) warns.unshift(r.doubt);
+      if (!keepOpen && !answer && !warns.length && steps.every((s) => s.startsWith('📂'))) { closeSheet(); try { showToast(steps.join(' · ') || 'Ho gaya'); } catch (e) {} speak(r.reply); return; }
+      showSteps(steps, warns, answer, r, null);
+    }
+    function draftReady() { return !!(draft.customer.name || '').trim() && (draft.items || []).some((i) => (i.name || '').trim() && Number(i.qty) > 0); }
+    function showSteps(steps, warns, answer, r, pendingAfterSave) {
+      if (!sheet) return;
+      let h = '';
+      if (steps.length) h += `<div class="ans">${steps.map((s) => `<div class="step">${vesc(s)}</div>`).join('')}</div>`;
+      if (answer) h += `<div class="ans">${vesc(answer).replace(/\n/g, '<br>')}</div>`;
+      h += warns.map((w) => `<div class="warn">⚠️ ${vesc(w)}</div>`).join('');
+      if (pendingAfterSave) {
+        const t = calcInvoiceTotals(draft);
+        const extra = pendingAfterSave.map((a) => a.do === 'whatsapp' ? 'WhatsApp' : a.do === 'print' ? 'Print' : '').filter(Boolean);
+        h += `<div class="ans" style="font-weight:600">Bill: ${vesc(draft.customer.name)} · Total ${rs(t.grandTotal)}</div>
+<div class="bt"><button type="button" class="b1" id="mwv-undo">↶ Undo</button><button type="button" class="b3" id="mwv-save">✓ Save karo${extra.length ? ' + ' + extra.join(' + ') : ''}</button></div>`;
+      } else {
+        h += `<div class="bt">${undoSnap && steps.some((s) => s.startsWith('✏️')) ? '<button type="button" class="b1" id="mwv-undo">↶ Undo</button>' : ''}<button type="button" class="b2" id="mwv-ok">Theek hai</button></div>`;
+      }
+      out(h);
+      const u = sheet.querySelector('#mwv-undo'); if (u) u.onclick = () => { try { draft = JSON.parse(undoSnap); renderBilling(); showToast('Pehle jaisa kar diya'); } catch (e) {} closeSheet(); };
+      const ok = sheet.querySelector('#mwv-ok'); if (ok) ok.onclick = closeSheet;
+      const sv = sheet.querySelector('#mwv-save'); if (sv) sv.onclick = () => saveThen(pendingAfterSave, r);
+      speak(pendingAfterSave ? (r.reply || 'Bill tayaar hai, save dabao') : (answer ? answer.split('\n')[0] : r.reply));
+    }
+    async function saveThen(rest, r) {
+      const num = draft.number;
+      const before = (state.invoices || []).length;
+      const btn = document.getElementById('btn-save-bill'); if (!btn) return;
+      btn.click();
+      await new Promise((ok) => setTimeout(ok, 900));
+      const inv = (state.invoices || []).find((i) => i.number === num) || ((state.invoices || []).length > before ? state.invoices[0] : null);
+      if (!inv) { out('<div class="ans">❌ Save nahi hua, bill check karo.</div>'); return; }
+      lastSavedId = inv.id;
+      const steps = [`💾 Bill save: ${inv.number}`];
+      if (rest && rest.length) { await runActions(rest, r, steps); } else { closeSheet(); try { showToast('Bill save ho gaya'); } catch (e) {} }
+    }
+
+    function findProd(name) { const n = low(name); return (state.products || []).find((p) => low(p.name) === n) || (state.products || []).find((p) => n && low(p.name).includes(n)) || null; }
+    function stockImeis(name) { return (state.imeiStock || []).filter((x) => x.status === 'In Stock' && low(x.productName) === low(name)); }
+    function finalToRate(final, gst) { if (!draft.taxInclusive && draft.taxMode !== 'none' && gst > 0) return Number((final / (1 + gst / 100)).toFixed(2)); return final; }
+    function rateToFinal(rate, gst) { if (!draft.taxInclusive && draft.taxMode !== 'none' && gst > 0) return rate * (1 + gst / 100); return rate; }
+    function ensureBilling() { if (activeTab !== 'billing') switchTab('billing'); }
+    function matchImei(name, said) {
+      const d = digits(said); if (d.length < 4) return '';
+      const used = new Set((draft.items || []).map((i) => i.imei).filter(Boolean));
+      const x = (state.imeiStock || []).find((s) => s.status === 'In Stock' && !used.has(s.imei) && String(s.imei).endsWith(d) && (!name || low(s.productName) === low(name)));
+      return x ? x.imei : (d.length >= 14 ? d : '');
+    }
+    function itemIdx(name) { const n = low(name); let i = draft.items.findIndex((x) => low(x.name) === n); if (i < 0) i = draft.items.findIndex((x) => n && low(x.name).includes(n)); return i; }
+    function resolveBill(q) {
+      const s = String(q || 'last').trim();
+      const inv = state.invoices || [];
+      if (!s || s === 'last') return inv.find((i) => i.id === lastSavedId) || inv[0] || null;
+      if (s === 'current') return editingInvoiceId ? inv.find((i) => i.id === editingInvoiceId) : (inv.find((i) => i.id === lastSavedId) || null);
+      const d = digits(s), l = low(s);
+      return inv.find((i) => low(i.number) === l || low(i.number).endsWith(l)) ||
+        (d.length >= 10 ? inv.find((i) => digits(i.customer && i.customer.phone).endsWith(d.slice(-10))) : null) ||
+        (d.length >= 4 ? inv.find((i) => (i.items || []).some((x) => String(x.imei || '').endsWith(d))) : null) ||
+        inv.find((i) => low(i.customer && i.customer.name) === l) || inv.find((i) => l && low(i.customer && i.customer.name).includes(l)) || null;
+    }
+
+    async function doAction(a) {
+      switch (a.do) {
+        case 'new_bill': { editingInvoiceId = null; draft = createEmptyDraft(); switchTab('billing'); renderBilling(); return { step: '✏️ Naya bill khola' }; }
+        case 'customer': {
+          ensureBilling(); const s = [];
+          if (a.name) { draft.customer.name = String(a.name); s.push(a.name); }
+          const ph = digits(a.phone).slice(-10); if (ph.length === 10) { draft.customer.phone = ph; s.push(ph); } else if (a.phone) return { warn: `Number poora nahi mila (${a.phone})` };
+          if (a.address) { draft.customer.address = String(a.address); s.push(a.address); }
+          if (a.gstin) { draft.customer.gstin = String(a.gstin).toUpperCase(); s.push('GSTIN'); }
+          if (a.dob && /^\d{4}-\d{2}-\d{2}$/.test(a.dob)) { draft.customer.dob = a.dob; s.push('DOB ' + a.dob.split('-').reverse().join('-')); }
+          renderBilling();
+          const pi = document.getElementById('cust-phone'); if (pi && ph.length === 10) pi.dispatchEvent(new Event('input', { bubbles: true }));
+          if (draft.customer.dob) setTimeout(() => { const d = document.getElementById('loy-dob'); if (d && !d.value) d.value = draft.customer.dob; }, 900);
+          return { step: '✏️ Customer: ' + (s.join(', ') || '-') };
+        }
+        case 'add_items': {
+          ensureBilling();
+          draft.items = (draft.items || []).filter((i) => i.name || Number(i.rate) > 0);
+          const names = [], ws = [];
+          (a.items || []).forEach((x) => {
+            const p = findProd(x.name); const nm = p ? p.name : String(x.name || '').trim(); if (!nm) return;
+            const gst = p ? (Number(p.gst) || 0) : 18;
+            let final = x.free ? 0 : Number(x.rate) || 0;
+            if (!final && !x.free && p) final = prodInclTax(p) ? Number(p.price) || 0 : rateToFinal(Number(p.price) || 0, gst);
+            const imei = matchImei(nm, x.imei);
+            draft.items.push({ name: nm, hsn: p ? (p.hsn || '') : '8517', imei, qty: Math.max(1, Number(x.qty) || 1), rate: finalToRate(final, gst), discount: 0, gst });
+            names.push(`${nm}${x.free ? ' (free)' : ' ' + rs(final)}${imei ? ' · IMEI ..' + imei.slice(-4) : ''}`);
+            if (!p && x.notInList !== false) ws.push(`${nm} item list mein nahi mila`);
+            if (!imei && stockImeis(nm).length) ws.push(`${nm}: IMEI chunna baaki (${stockImeis(nm).length} stock mein)`);
+          });
+          if (!draft.items.length) draft.items.push({ name: '', hsn: '', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 });
+          renderBilling();
+          return { step: '✏️ Item: ' + names.join(', '), warn: ws.join(' · ') || null };
+        }
+        case 'edit_item': {
+          ensureBilling(); const i = itemIdx(a.name); if (i < 0) return { warn: `${a.name} bill mein nahi mila` };
+          const it = draft.items[i]; const s = [];
+          if (a.qty) { it.qty = Math.max(1, Number(a.qty) || 1); s.push('qty ' + it.qty); }
+          if (a.rate !== null && a.rate !== undefined && a.rate !== '') { it.rate = finalToRate(Number(a.rate) || 0, Number(it.gst) || 0); s.push('rate ' + rs(a.rate)); }
+          if (a.imei) { const m = matchImei(it.name, a.imei); if (m) { it.imei = m; s.push('IMEI ..' + m.slice(-4)); } }
+          renderBilling(); return { step: `✏️ ${it.name}: ${s.join(', ')}` };
+        }
+        case 'remove_item': {
+          ensureBilling(); const i = itemIdx(a.name); if (i < 0) return { warn: `${a.name} bill mein nahi mila` };
+          const nm = draft.items[i].name; draft.items.splice(i, 1);
+          if (!draft.items.length) draft.items.push({ name: '', hsn: '', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 });
+          renderBilling(); return { step: `✏️ ${nm} hataya` };
+        }
+        case 'payment': {
+          // App mein bill hamesha full paid save hota hai (Received/Balance band, 2026-12-08) — sirf mode badlo
+          ensureBilling(); const s = []; let warn = null;
+          if (a.payMode) { const sel = document.getElementById('inv-pay-mode'); const opt = sel && [...sel.options].find((o) => low(o.value).includes(low(a.payMode)) || low(o.text).includes(low(a.payMode))); if (opt) { draft.payMode = opt.value; s.push(opt.text); } }
+          const hasPart = (a.baaki !== null && a.baaki !== undefined && a.baaki !== '' && Number(a.baaki) > 0) || (a.paid !== null && a.paid !== undefined && a.paid !== '');
+          if (hasPart) warn = 'Baaki/udhaar app mein band hai, bill full paid save hoga';
+          renderBilling();
+          return s.length ? { step: '✏️ Payment: ' + s.join(', '), warn } : { warn };
+        }
+        case 'whatsapp': {
+          const inv = resolveBill(a.bill); if (!inv) return { warn: 'Kaunsa bill? Pehle save karo ya bill no. bolo' };
+          if (!waPhone(inv)) return { warn: `${inv.number}: customer ka number nahi hai` };
+          closeSheet(); await waPdfShareText(inv);
+          return { step: `📲 WhatsApp: ${inv.number} (bas Send dabao)` };
+        }
+        case 'print': {
+          if (a.bill === 'current' && !editingInvoiceId && activeTab === 'billing' && draftReady() && !lastSavedId) { const b = document.getElementById('btn-preview-bill'); if (b) b.click(); return { step: '🖨️ Preview khola (bill abhi save nahi)' }; }
+          const inv = resolveBill(a.bill); if (!inv) return { warn: 'Kaunsa bill print karna hai?' };
+          closeSheet();
+          setTimeout(() => { try { openInvoicePreview(inv); loyPrintNow(inv); } catch (e) { try { window.print(); } catch (x) {} } }, 300);
+          return { step: `🖨️ Print: ${inv.number}` };
+        }
+        case 'find_bill': {
+          const inv = resolveBill(a.q); if (!inv) return { warn: `"${a.q}" ka bill nahi mila` };
+          closeSheet(); setTimeout(() => { try { openInvoicePreview(inv); } catch (e) {} }, 200);
+          return { step: `📂 Bill khola: ${inv.number}` };
+        }
+        case 'open': return openTarget(a);
+        case 'query': return { answer: answerQuery(a), keepOpen: true };
+        default: return { warn: `"${a.do}" abhi nahi aata` };
+      }
+    }
+    async function waPdfShareText(inv) {
+      try {
+        if (window.MWAndroid && MWAndroid.shareWa) { showToast('PDF ban raha hai...', 'info'); const blob = await waMakePdf(inv); MWAndroid.shareWa(await waB64(blob), waFileName(inv), waPhone(inv), waGreeting(inv)); return; }
+      } catch (e) { console.error(e); }
+      await waPdfShare(inv);
+    }
+    function openTarget(a) {
+      if (a.report) { try { if (RP_LIST.some((x) => x[0] === a.report)) { closeSheet(); rpOpen(a.report); return { step: '📂 ' + rpTitle(a.report) }; } } catch (e) {} }
+      if (a.option && a.option.includes('|')) {
+        const [tab, label] = a.option.split('|');
+        if (DANGER.test(label)) return { warn: `"${label}" haath se dabao` };
+        if (document.getElementById('tab-' + tab)) {
+          closeSheet(); switchTab(tab);
+          setTimeout(() => {
+            const sec = document.getElementById('tab-' + tab); if (!sec) return;
+            const el = [...sec.querySelectorAll('button, a, [role="button"], [data-vrep]')].find((e) => (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim() === label.trim());
+            if (el) { el.scrollIntoView({ block: 'center' }); el.click(); } else showToast(`${label} nahi mila, screen khol di`, 'info');
+          }, 350);
+          return { step: `📂 ${TAB_NAMES[tab] || tab} → ${label}` };
+        }
+      }
+      const tab = a.tab || (a.option || '').split('|')[0];
+      if (tab) { try { closeSheet(); switchTab(tab); return { step: '📂 ' + (TAB_NAMES[tab] || tab) }; } catch (e) { return { warn: `"${tab}" screen nahi mili` }; } }
+      return { warn: 'Kaunsi screen kholni hai?' };
+    }
+
+    // ---------- Queries ----------
+    function inPeriod(d, p) {
+      const t = todayStr(); if (!d) return false;
+      if (!p || p === 'today') return d === t;
+      if (p === 'all') return true;
+      const dt = new Date(t), x = new Date(d);
+      if (p === 'yesterday') { dt.setDate(dt.getDate() - 1); return d === dt.toISOString().slice(0, 10); }
+      if (p === 'week') { dt.setDate(dt.getDate() - 6); return x >= dt; }
+      if (p === 'month') return d.slice(0, 7) === t.slice(0, 7);
+      return d === t;
+    }
+    const PN = { today: 'Aaj', yesterday: 'Kal', week: 'Is hafte', month: 'Is mahine', all: 'Ab tak' };
+    function answerQuery(q) {
+      const owner = !STAFF_MODE, t = String(q.type || '');
+      if (t === 'stock' || t === 'model_history') {
+        const n = low(q.product);
+        const ps = (state.products || []).filter((p) => n && (low(p.name).includes(n) || n.includes(low(p.name))));
+        const names = [...new Set([...ps.map((p) => p.name), ...(state.imeiStock || []).filter((x) => n && low(x.productName).includes(n)).map((x) => x.productName)])].slice(0, 6);
+        if (!names.length) return `${q.product || 'Ye item'} nahi mila`;
+        return names.map((nm) => {
+          const p = (state.products || []).find((x) => x.name === nm); let s = '?'; try { s = p ? pbStockOf(p) : stockImeis(nm).length; } catch (e) {}
+          let line = `${nm}: stock ${s}${p ? ', rate ' + rs(p.price) : ''}`;
+          if (t === 'model_history') {
+            const sold = (state.invoices || []).filter((i) => (i.items || []).some((x) => x.name === nm));
+            const m = sold.filter((i) => inPeriod(i.date, 'month')).reduce((a, i) => a + i.items.filter((x) => x.name === nm).reduce((b, x) => b + (Number(x.qty) || 0), 0), 0);
+            const ims = (state.imeiStock || []).filter((x) => x.productName === nm);
+            line += `\n  Is mahine bike: ${m} · Kul IMEI: ${ims.length} (stock ${ims.filter((x) => x.status === 'In Stock').length})` + (sold[0] ? `\n  Aakhri sale: ${sold[0].date} ${sold[0].customer.name} (${sold[0].number})` : '');
+            const lp = ims.filter((x) => x.purchaseDate).sort((a, b) => String(b.purchaseDate).localeCompare(a.purchaseDate))[0];
+            if (lp) line += `\n  Aakhri purchase: ${lp.purchaseDate} ${lp.supplier || ''}${owner && lp.purchasePrice ? ' @' + rs(lp.purchasePrice) : ''}`;
+          }
+          return line;
+        }).join('\n');
+      }
+      if (t === 'imei_history') {
+        const d = digits(q.imei); if (d.length < 4) return 'IMEI ke kam se kam aakhri 4 number bolo.';
+        const recs = (state.imeiStock || []).filter((s) => String(s.imei || '').endsWith(d) || (d.length >= 8 && String(s.imei || '').includes(d)));
+        const bills = (state.invoices || []).filter((i) => (i.items || []).some((x) => String(x.imei || '').endsWith(d)));
+        const rets = (state.returns || []).filter((r) => String(r.imei || '').endsWith(d));
+        if (!recs.length && !bills.length && !rets.length) return 'Ye IMEI kahin nahi mila.';
+        const L = [];
+        recs.slice(0, 3).forEach((x) => { L.push(`📱 ${x.productName} · ${x.imei}`); L.push(`Status: ${x.status}`); if (x.purchaseDate) L.push(`Aaya: ${x.purchaseDate} · ${x.supplier || '-'}${owner && x.purchasePrice ? ' · ' + rs(x.purchasePrice) : ''}`); });
+        bills.slice(0, 5).forEach((i) => { const it = i.items.find((x) => String(x.imei || '').endsWith(d)); L.push(`Bika: ${i.date} · ${i.customer.name} ${i.customer.phone || ''} · ${i.number}${it ? ' · ' + rs(rateToFinal(Number(it.rate) || 0, Number(it.gst) || 0)) : ''}`); });
+        rets.slice(0, 3).forEach((r) => L.push(`Return: ${r.date || ''} ${r.noteNumber || r.number || ''} ${r.reason || ''}`.trim()));
+        return L.join('\n');
+      }
+      if (t === 'customer_history') {
+        const l = low(q.customer), d = digits(q.customer);
+        const b = (state.invoices || []).filter((i) => (d.length >= 6 && digits(i.customer.phone).endsWith(d.slice(-10))) || (l && low(i.customer.name).includes(l)));
+        if (!b.length) return `${q.customer} ka koi bill nahi mila`;
+        let tot = 0, bal = 0; b.forEach((i) => { const x = calcInvoiceTotals(i); tot += x.grandTotal; bal += x.balance; });
+        return `${b[0].customer.name} ${b[0].customer.phone || ''}: ${b.length} bill` + (owner ? `, kul ${rs(tot)}` : '') + (bal > 0.01 ? `, baaki ${rs(bal)}` : ', kuch baaki nahi') + '\n' + b.slice(0, 5).map((i) => `${i.date} ${i.number}: ${(i.items || []).map((x) => x.name).join(', ')}`).join('\n');
+      }
+      if (t === 'low_stock') {
+        const L = []; (state.products || []).forEach((p) => { let s = null; try { s = pbStockOf(p); } catch (e) {} if (s !== null && s !== '' && Number(s) <= 1) L.push(`${p.name}: ${s}`); });
+        return L.length ? `Kam stock (${L.length}):\n` + L.slice(0, 25).join('\n') : 'Koi item kam stock mein nahi.';
+      }
+      if (t === 'best_seller') {
+        const p = q.period || 'month', m = {};
+        (state.invoices || []).filter((i) => inPeriod(i.date, p)).forEach((i) => (i.items || []).forEach((x) => { if (x.name && Number(x.rate) > 0) m[x.name] = (m[x.name] || 0) + (Number(x.qty) || 0); }));
+        const ks = Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 8);
+        return ks.length ? `${PN[p] || ''} sabse zyada bike:\n` + ks.map((k, i) => `${i + 1}. ${k}: ${m[k]}`).join('\n') : 'Is time mein koi sale nahi.';
+      }
+      if (t === 'sale' || t === 'baaki') {
+        if (!owner) return 'Ye jaankari sirf owner ke phone par milegi.';
+        if (t === 'sale') {
+          const p = q.period || 'today';
+          const b = (state.invoices || []).filter((i) => i && inPeriod(i.date, p));
+          let tot = 0, cash = 0, upi = 0, bal = 0; b.forEach((i) => { const x = calcInvoiceTotals(i); tot += x.grandTotal; bal += x.balance; if (/cash/i.test(i.payMode)) cash += x.paid; else if (/upi/i.test(i.payMode)) upi += x.paid; });
+          return `${PN[p] || ''} ${b.length} bill, total ${rs(tot)}\nCash ${rs(cash)} · UPI ${rs(upi)} · Baaki ${rs(bal)}`;
+        }
+        const map = {}; (state.invoices || []).forEach((i) => { const bl = calcInvoiceTotals(i).balance; if (bl > 0.01) { const k = (i.customer && (i.customer.name + (i.customer.phone ? ' ' + i.customer.phone : ''))) || '?'; map[k] = (map[k] || 0) + bl; } });
+        const ks = Object.keys(map).sort((a, b) => map[b] - map[a]); const sum = ks.reduce((s, k) => s + map[k], 0);
+        return ks.length ? `Kul baaki ${rs(sum)} (${ks.length} log)\n` + ks.slice(0, 10).map((k) => `${k}: ${rs(map[k])}`).join('\n') : 'Kisi ka paisa baaki nahi.';
+      }
+      return 'Ye sawaal samajh nahi aaya.';
+    }
+
+    // ---------- start ----------
+    settingsCard(); micBtn();
+    if (typeof renderSettings === 'function') { const o = renderSettings; renderSettings = function () { const r = o.apply(this, arguments); try { settingsCard(); } catch (e) {} return r; }; }
+  } catch (e) { console.error('mwVoice', e); }
+})();
+
 })();
 </script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); }); }</script>
