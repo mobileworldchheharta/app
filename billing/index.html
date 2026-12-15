@@ -8795,7 +8795,7 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
     // ---------- Mic button ----------
     let mic = null;
     function micBtn() {
-      if (!mic) { mic = document.createElement('button'); mic.id = 'mwv-mic'; mic.type = 'button'; mic.innerHTML = MIC_SVG + '<span class="sp">✨</span>'; mic.title = 'Voice command'; mic.addEventListener('click', openSheet); document.body.appendChild(mic); }
+      if (!mic) { mic = document.createElement('button'); mic.id = 'mwv-mic'; mic.type = 'button'; mic.innerHTML = MIC_SVG + '<span class="sp">✨</span>'; mic.title = 'Voice command'; holdBind(mic, () => openSheet(true)); document.body.appendChild(mic); }
       mic.classList.toggle('on', isOn());
     }
 
@@ -8909,44 +8909,90 @@ Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList tru
 
     // ---------- Sheet ----------
     let sheet = null, dim = null, rec = null;
-    function closeSheet() { try { rec && rec.abort(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} if (sheet) sheet.remove(); if (dim) dim.remove(); sheet = dim = null; }
+    function closeSheet() { holding = false; try { rec && rec.abort(); } catch (e) {} try { window.MWAndroid && window.MWAndroid.stopListen && window.MWAndroid.stopListen(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} if (sheet) sheet.remove(); if (dim) dim.remove(); sheet = dim = null; }
     function speak(t) { try { if (!t || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/₹/g, '')); u.lang = 'hi-IN'; speechSynthesis.speak(u); } catch (e) {} }
-    function openSheet() {
+    function openSheet(hold) {
       if (!isOn()) return;
       closeSheet();
       dim = document.createElement('div'); dim.id = 'mwv-dim'; dim.addEventListener('click', closeSheet);
       sheet = document.createElement('div'); sheet.id = 'mwv-sheet';
       sheet.innerHTML = `<div class="h"><span class="orb" id="mwv-orb"><i></i><i></i><i></i><i></i></span><span id="mwv-ttl">Boliye…</span> <span class="tag">✨ Gemini AI</span><button type="button" id="mwv-x" style="margin-left:auto;font-size:20px;border:none;background:none">✕</button></div>
 <textarea id="mwv-txt" placeholder="Jaise: Rahul 98xxxxxxxx, Vivo Y28 15000, glass free, 2000 baaki, save karke WhatsApp bhejo"></textarea>
-<div class="bt" style="margin-top:0"><button type="button" class="b1" id="mwv-again">🎤 Dobara bolo</button><button type="button" class="b2" id="mwv-go">Samjho ➜</button></div>
+<div class="bt" style="margin-top:0"><button type="button" class="b1" id="mwv-again">🎤 Daba ke bolo</button><button type="button" class="b2" id="mwv-go">Samjho ➜</button></div>
 <div id="mwv-out"></div>`;
       document.body.appendChild(dim); document.body.appendChild(sheet);
       sheet.querySelector('#mwv-x').onclick = closeSheet;
-      sheet.querySelector('#mwv-again').onclick = listen;
+      holdBind(sheet.querySelector('#mwv-again'), () => listen(true));
       sheet.querySelector('#mwv-go').onclick = () => understand(sheet.querySelector('#mwv-txt').value);
       if (!gKey()) { out(`<div class="ans">Pehle Settings → Voice Command mein Gemini key daalo.</div>`); return; }
-      listen();
+      listen(hold === true);
     }
     const out = (h) => { const o = sheet && sheet.querySelector('#mwv-out'); if (o) o.innerHTML = h; };
     const ttl = (t, recOn) => { if (!sheet) return; sheet.querySelector('#mwv-ttl').textContent = t; sheet.querySelector('#mwv-orb').classList.toggle('rec', !!recOn); };
-    function listen() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    // hold = button daba ke rakho tab tak suno; chhodte hi kaam
+    let holding = false, vActive = false, vBase = '', vDone = false;
+    function vFinish() {
+      if (vDone || !sheet) return; vDone = true;
+      const t = (sheet.querySelector('#mwv-txt').value || '').trim();
+      if (t) understand(t); else ttl('Kuch suna nahi, button daba ke bolo');
+    }
+    function listen(hold) {
       const ta = sheet.querySelector('#mwv-txt');
-      if (!SR) { ttl('Keyboard ka 🎤 dabake bolo'); ta.focus(); return; }
+      holding = !!hold; vBase = hold ? '' : ''; vDone = false; ta.value = '';
+      out('');
+      const NB = window.MWAndroid;
+      if (NB && typeof NB.canListen === 'function') {
+        const join = (x, y) => (x && y ? x + ' ' + y : x || y);
+        window.mwVoicePartial = (t) => { if (sheet) ta.value = join(vBase, t); };
+        window.mwVoiceState = (st) => { if (st === 'ready' && sheet) ttl(holding ? 'Sun raha hoon…' : 'Sun raha hoon…', true); };
+        window.mwVoiceResult = (t, err) => {
+          vActive = false; if (!sheet) return;
+          if (t) { vBase = join(vBase, t); ta.value = vBase; }
+          if (holding) { if (err === 'perm' || err === 'noapp') { holding = false; } else { vActive = true; try { NB.listen(vLang()); } catch (e) { vActive = false; } return; } }
+          if (err === 'perm' && !vBase) { ttl('Mic ki permission do (phone Settings → Apps → MW Billing → Permissions → Microphone)'); return; }
+          if (err === 'noapp' && !vBase) { ttl('Google voice nahi mila, keyboard ka 🎤 dabao'); ta.focus(); return; }
+          vFinish();
+        };
+        ttl('Mic khul raha hai…', true); vActive = true;
+        try { NB.listen(vLang()); } catch (e) { vActive = false; ttl('Keyboard ka 🎤 dabake bolo'); ta.focus(); }
+        return;
+      }
+      if (NB) { holding = false; ttl('Naya MW Billing app (v8) daalo, tab mic chalega. Abhi box mein tap karke keyboard ka 🎤 dabao'); ta.focus(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { holding = false; ttl('Box mein tap karke keyboard ka 🎤 dabao'); ta.focus(); return; }
       try { rec && rec.abort(); } catch (e) {}
-      rec = new SR(); rec.lang = vLang(); rec.interimResults = true; rec.continuous = false;
-      let finalTxt = '';
-      rec.onstart = () => ttl('Sun raha hoon…', true);
-      rec.onresult = (e) => { let s = ''; for (const r of e.results) s += r[0].transcript; ta.value = s; if (e.results[e.results.length - 1].isFinal) finalTxt = s; };
-      rec.onerror = (e) => { ttl(e.error === 'not-allowed' ? 'Mic ki permission do, ya keyboard 🎤 se bolo' : (e.error === 'no-speech' ? 'Kuch suna nahi, dobara bolo' : 'Keyboard ka 🎤 dabake bolo')); };
-      rec.onend = () => { if (!sheet) return; ttl('Boliye…'); if (finalTxt.trim()) understand(finalTxt); };
+      rec = new SR(); rec.lang = vLang(); rec.interimResults = true; rec.continuous = !!hold;
+      let started = false;
+      setTimeout(() => { if (sheet && !started) { try { rec.abort(); } catch (e) {} holding = false; ttl('Mic nahi khula: box mein tap karke keyboard ka 🎤 dabao'); ta.focus(); } }, 2500);
+      rec.onstart = () => { started = true; vActive = true; ttl(hold ? 'Sun raha hoon…' : 'Sun raha hoon…', true); };
+      rec.onresult = (e) => { let x = ''; for (const r of e.results) x += r[0].transcript; ta.value = x; };
+      rec.onerror = (e) => { if (e.error === 'not-allowed') ttl('Mic ki permission do, ya keyboard 🎤 se bolo'); };
+      rec.onend = () => { vActive = false; if (!sheet || !started) return; vFinish(); };
       try { rec.start(); } catch (e) { ttl('Keyboard ka 🎤 dabake bolo'); ta.focus(); }
+    }
+    function release() {
+      if (!holding) return; holding = false;
+      if (!sheet) return;
+      ttl('Samajh raha hoon…', true);
+      const NB = window.MWAndroid;
+      if (NB && typeof NB.canListen === 'function') { if (vActive) { try { NB.stopListen(); } catch (e) { vFinish(); } setTimeout(() => { if (!vDone && sheet && (sheet.querySelector('#mwv-txt').value || '').trim()) vFinish(); }, 2500); } else vFinish(); return; }
+      if (rec && vActive) { try { rec.stop(); } catch (e) { vFinish(); } } else vFinish();
+    }
+    // button pe "daba ke rakho" lagao: chhota tap = chup hone tak suno, lamba dabana = chhodne tak suno
+    function holdBind(el, onDown) {
+      let t0 = 0, isHold = false, tm = null;
+      el.style.touchAction = 'none'; el.style.userSelect = 'none'; el.style.webkitUserSelect = 'none';
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); t0 = Date.now(); isHold = true; onDown(); try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+      const up = () => { if (!isHold) return; isHold = false; if (Date.now() - t0 < 450) { holding = false; return; } release(); };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      el.addEventListener('click', (e) => e.preventDefault());
     }
 
     // ---------- Run actions ----------
     let undoSnap = null, lastSavedId = null;
     async function understand(text) {
-      text = (text || '').trim(); if (!text || !sheet) return;
+      text = (text || '').trim(); if (!sheet) return; if (!text) { ttl('Pehle kuch bolo ya likho'); const t2 = sheet.querySelector('#mwv-txt'); t2 && t2.focus(); return; }
       ttl('Samajh raha hoon…', true); out('<div class="ans">⏳ Gemini soch raha hai…</div>');
       let r;
       try { r = await gemini(text, fullCtx()); } catch (e) { ttl('Dikkat'); out(`<div class="ans">❌ ${vesc(e.message)}<br><span class="text-xs text-slate-500">Haath se kaam kar sakte ho, app normal chal rahi hai.</span></div>`); return; }
@@ -9224,11 +9270,10 @@ Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList tru
     if (typeof renderSettings === 'function') { const o = renderSettings; renderSettings = function () { const r = o.apply(this, arguments); try { settingsCard(); } catch (e) {} return r; }; }
   } catch (e) { console.error('mwVoice', e); }
 })();
-
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612151555';
+window.MW_BUILD='202612151651';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
