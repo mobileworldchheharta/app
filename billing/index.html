@@ -8737,7 +8737,7 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
 
     const css = document.createElement('style');
     css.textContent = `#mwv-mic{position:fixed;right:16px;bottom:82px;width:46px;height:46px;border-radius:50%;border:none;padding:0;background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);box-shadow:0 0 0 5px rgba(168,85,247,.15),0 5px 14px rgba(168,85,247,.42);z-index:9980;display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
-#mwv-mic.on{display:flex}#mwv-mic:active{transform:scale(.92)}
+#mwv-mic.on{display:flex}#mwv-mic:active,#mwv-mic.mwv-press{transform:scale(1.15);background:linear-gradient(135deg,#ef4444,#ec4899)}#mwv-again.mwv-press{background:#fee2e2!important;color:#b91c1c!important}
 #mwv-mic .sp{position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:#fff;font-size:9px;line-height:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 #mwv-dim{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:9990}
 #mwv-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(15,23,42,.25);padding:16px;z-index:9991;font-size:14px}
@@ -8947,7 +8947,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       if (NB && typeof NB.canListen === 'function') {
         const join = (x, y) => (x && y ? x + ' ' + y : x || y);
         window.mwVoicePartial = (t) => { if (sheet) ta.value = join(vBase, t); };
-        window.mwVoiceState = (st) => { if (st === 'ready' && sheet) ttl(holding ? 'Sun raha hoon…' : 'Sun raha hoon…', true); };
+        window.mwVoiceState = (st) => { if (st === 'ready' && sheet) ttl(holding ? '🔴 Sun raha hoon… chhodo to kaam' : 'Sun raha hoon…', true); };
         window.mwVoiceResult = (t, err) => {
           vActive = false; if (!sheet) return;
           if (t) { vBase = join(vBase, t); ta.value = vBase; }
@@ -8967,7 +8967,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       rec = new SR(); rec.lang = vLang(); rec.interimResults = true; rec.continuous = !!hold;
       let started = false;
       setTimeout(() => { if (sheet && !started) { try { rec.abort(); } catch (e) {} holding = false; ttl('Mic nahi khula: box mein tap karke keyboard ka 🎤 dabao'); ta.focus(); } }, 2500);
-      rec.onstart = () => { started = true; vActive = true; ttl(hold ? 'Sun raha hoon…' : 'Sun raha hoon…', true); };
+      rec.onstart = () => { started = true; vActive = true; ttl(hold ? '🔴 Sun raha hoon… chhodo to kaam' : 'Sun raha hoon…', true); };
       rec.onresult = (e) => { let x = ''; for (const r of e.results) x += r[0].transcript; ta.value = x; };
       rec.onerror = (e) => { if (e.error === 'not-allowed') ttl('Mic ki permission do, ya keyboard 🎤 se bolo'); };
       rec.onend = () => { vActive = false; if (!sheet || !started) return; vFinish(); };
@@ -8983,12 +8983,19 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
     }
     // button pe "daba ke rakho" lagao: chhota tap = chup hone tak suno, lamba dabana = chhodne tak suno
     function holdBind(el, onDown) {
-      let t0 = 0, isHold = false, tm = null;
-      el.style.touchAction = 'none'; el.style.userSelect = 'none'; el.style.webkitUserSelect = 'none';
+      // sirf daba ke rakhne tak suno; ungli hatate hi band (chhota tap = kuch nahi)
+      let down = false, t0 = 0;
+      el.style.touchAction = 'none'; el.style.userSelect = 'none'; el.style.webkitUserSelect = 'none'; el.style.webkitTouchCallout = 'none';
       el.addEventListener('contextmenu', (e) => e.preventDefault());
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); t0 = Date.now(); isHold = true; onDown(); try { el.setPointerCapture(e.pointerId); } catch (x) {} });
-      const up = () => { if (!isHold) return; isHold = false; if (Date.now() - t0 < 450) { holding = false; return; } release(); };
-      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      const start = (e) => { if (e.cancelable) e.preventDefault(); if (down) return; down = true; t0 = Date.now(); el.classList.add('mwv-press'); onDown(); };
+      const end = (e) => { if (e && e.cancelable) e.preventDefault(); if (!down) return; down = false; el.classList.remove('mwv-press');
+        if (Date.now() - t0 < 350) { holding = false; try { const NB = window.MWAndroid; NB && NB.stopListen && NB.stopListen(); rec && rec.abort(); } catch (x) {} vDone = true; ttl('Mic daba ke rakho, bolo, phir chhodo'); return; }
+        release(); };
+      el.addEventListener('touchstart', start, { passive: false });
+      el.addEventListener('touchend', end, { passive: false });
+      el.addEventListener('touchcancel', end, { passive: false });
+      el.addEventListener('mousedown', start);
+      document.addEventListener('mouseup', end);
       el.addEventListener('click', (e) => e.preventDefault());
     }
 
@@ -9276,7 +9283,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612151712';
+window.MW_BUILD='202612151716';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
