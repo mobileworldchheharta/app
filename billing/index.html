@@ -8739,7 +8739,7 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
     css.textContent = `#mwv-mic{position:fixed;right:16px;bottom:82px;width:46px;height:46px;border-radius:50%;border:none;padding:0;background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);box-shadow:0 0 0 5px rgba(168,85,247,.15),0 5px 14px rgba(168,85,247,.42);z-index:9980;display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
 #mwv-mic.on{display:flex}#mwv-mic:active,#mwv-mic.mwv-press{transform:scale(1.15);background:linear-gradient(135deg,#ef4444,#ec4899)}#mwv-again.mwv-press{background:#fee2e2!important;color:#b91c1c!important}
 #mwv-mic .sp{position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:#fff;font-size:9px;line-height:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-#mwv-dim{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:9990}
+#mwv-dim{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:9990}#mwv-dim.mwv-clear{background:transparent}#mwv-mic.mwv-rec{z-index:9995}#mwv-mic.mwv-hid,#mwv-mic.mwv-kb{display:none!important}#mwv-lock{position:fixed;right:19px;bottom:142px;width:40px;height:78px;border-radius:20px;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.25);display:none;flex-direction:column;align-items:center;padding-top:9px;font-size:17px;z-index:9996;pointer-events:none}#mwv-lock.on{display:flex}#mwv-lock small{font-size:14px;color:#94a3b8;margin-top:4px}#mwv-sheet .mwv-recbar,#mwv-sheet .mwv-lockbar{display:none}#mwv-sheet.mwv-recmode{padding:12px 84px 14px 14px}#mwv-sheet.mwv-recmode>*:not(.mwv-recbar):not(.mwv-lockbar):not(#mwv-txt){display:none!important}#mwv-sheet.mwv-recmode #mwv-txt{border:none;background:#f8fafc;border-radius:12px;min-height:48px;font-size:16px;pointer-events:none;resize:none}#mwv-sheet.mwv-recmode .mwv-recbar{display:flex;align-items:center;gap:10px;margin-top:10px;height:34px;overflow:hidden}#mwv-sheet.mwv-recmode.mwv-locked{padding-right:14px}#mwv-sheet.mwv-recmode.mwv-locked .mwv-recbar{display:none}#mwv-sheet.mwv-recmode.mwv-locked .mwv-lockbar{display:flex;align-items:center;justify-content:space-between;margin-top:10px}#mwv-sheet .mwv-lockbar button{height:44px;border-radius:22px;border:none;padding:0 18px;font-size:15px;font-weight:600}.mwv-tm{color:#ef4444;font-weight:600;font-size:14px;min-width:50px}.mwv-wave{display:flex;gap:3px;align-items:center;height:22px}.mwv-wave i{width:3px;height:6px;background:#ef4444;border-radius:2px;animation:mwvw .6s infinite alternate}.mwv-wave i:nth-child(2){animation-delay:.1s}.mwv-wave i:nth-child(3){animation-delay:.2s}.mwv-wave i:nth-child(4){animation-delay:.3s}@keyframes mwvw{to{height:20px}}.mwv-cn{font-size:13px;color:#64748b;margin-left:auto;white-space:nowrap}
 #mwv-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(15,23,42,.25);padding:16px;z-index:9991;font-size:14px}
 #mwv-sheet .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
 #mwv-sheet .tag{background:linear-gradient(90deg,#eef2ff,#fdf2f8);color:#7c3aed;border-radius:6px;padding:2px 8px;font-size:12px}
@@ -8795,7 +8795,9 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
     // ---------- Mic button ----------
     let mic = null;
     function micBtn() {
-      if (!mic) { mic = document.createElement('button'); mic.id = 'mwv-mic'; mic.type = 'button'; mic.innerHTML = MIC_SVG + '<span class="sp">✨</span>'; mic.title = 'Voice command'; holdBind(mic, () => openSheet(true)); document.body.appendChild(mic); }
+      if (!mic) { mic = document.createElement('button'); mic.id = 'mwv-mic'; mic.type = 'button'; mic.innerHTML = MIC_SVG + '<span class="sp">✨</span>'; mic.title = 'Voice command'; waBind(mic); document.body.appendChild(mic);
+        document.addEventListener('focusin', (e) => { const t = e.target; if (t && t.matches && t.matches('input,textarea,select,[contenteditable="true"]') && !(sheet && sheet.contains(t))) mic.classList.add('mwv-kb'); });
+        document.addEventListener('focusout', () => setTimeout(() => { const t = document.activeElement; if (!(t && t.matches && t.matches('input,textarea,select,[contenteditable="true"]'))) mic.classList.remove('mwv-kb'); }, 150)); }
       mic.classList.toggle('on', isOn());
     }
 
@@ -8912,7 +8914,8 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 
     // ---------- Sheet ----------
     let sheet = null, dim = null, rec = null;
-    function closeSheet() { holding = false; try { rec && rec.abort(); } catch (e) {} try { window.MWAndroid && window.MWAndroid.stopListen && window.MWAndroid.stopListen(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} if (sheet) sheet.remove(); if (dim) dim.remove(); sheet = dim = null; }
+    let waLock = null, waTick = null, waT0 = 0, waLocked = false;
+    function closeSheet() { waEnd(); holding = false; try { rec && rec.abort(); } catch (e) {} try { window.MWAndroid && window.MWAndroid.stopListen && window.MWAndroid.stopListen(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} if (sheet) sheet.remove(); if (dim) dim.remove(); sheet = dim = null; }
     function speak(t) { try { if (!t || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/₹/g, '')); u.lang = 'hi-IN'; speechSynthesis.speak(u); } catch (e) {} }
     function openSheet(hold) {
       if (!isOn()) return;
@@ -8922,9 +8925,11 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       sheet.innerHTML = `<div class="h"><span class="orb" id="mwv-orb"><i></i><i></i><i></i><i></i></span><span id="mwv-ttl">Boliye…</span> <span class="tag">✨ Gemini AI</span><button type="button" id="mwv-x" style="margin-left:auto;font-size:20px;border:none;background:none">✕</button></div>
 <textarea id="mwv-txt" placeholder="Jaise: Rahul 98xxxxxxxx, Vivo Y28 15000, glass free, 2000 baaki, save karke WhatsApp bhejo"></textarea>
 <div class="bt" style="margin-top:0"><button type="button" class="b1" id="mwv-again">🎤 Daba ke bolo</button><button type="button" class="b2" id="mwv-go">Samjho ➜</button></div>
-<div id="mwv-out"></div>`;
+<div id="mwv-out"></div><div class="mwv-recbar"><span class="mwv-tm">● 0:00</span><span class="mwv-wave"><i></i><i></i><i></i><i></i><i></i></span><span class="mwv-cn">‹‹ Cancel ke liye khiskao</span></div><div class="mwv-lockbar"><button type="button" id="mwv-ldel" style="background:#fee2e2;color:#b91c1c">🗑 Cancel</button><span class="mwv-tm">● 0:00</span><button type="button" id="mwv-lsend" style="background:#16a34a;color:#fff">✓ Bhar do</button></div>`;
       document.body.appendChild(dim); document.body.appendChild(sheet);
       sheet.querySelector('#mwv-x').onclick = closeSheet;
+      sheet.querySelector('#mwv-ldel').onclick = () => { closeSheet(); try { showToast('Cancel ho gaya', 'info'); } catch (e) {} };
+      sheet.querySelector('#mwv-lsend').onclick = () => { waEnd(); release(); };
       holdBind(sheet.querySelector('#mwv-again'), () => listen(true));
       sheet.querySelector('#mwv-go').onclick = () => understand(sheet.querySelector('#mwv-txt').value);
       if (!gKey()) { out(`<div class="ans">Pehle Settings → Voice Command mein Gemini key daalo.</div>`); return; }
@@ -8995,6 +9000,56 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       el.addEventListener('touchend', end, { passive: false });
       el.addEventListener('touchcancel', end, { passive: false });
       el.addEventListener('mousedown', start);
+      document.addEventListener('mouseup', end);
+      el.addEventListener('click', (e) => e.preventDefault());
+    }
+
+    // ---------- WhatsApp jaisa mic: daba ke bolo, upar khiskao = lock, left khiskao = cancel ----------
+    function waTimer(reset) { clearInterval(waTick); if (reset) waT0 = Date.now(); const f = () => { const s = Math.floor((Date.now() - waT0) / 1000); document.querySelectorAll('.mwv-tm').forEach((e) => { e.textContent = '● ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }); }; f(); waTick = setInterval(f, 250); }
+    function waEnd() {
+      waLocked = false; clearInterval(waTick);
+      if (waLock) waLock.classList.remove('on');
+      if (mic) { mic.classList.remove('mwv-rec', 'mwv-hid', 'mwv-press'); mic.style.transform = ''; }
+      if (sheet) sheet.classList.remove('mwv-recmode', 'mwv-locked');
+      if (dim) dim.classList.remove('mwv-clear');
+    }
+    function waBind(el) {
+      let down = false, done = false, t0 = 0, x0 = 0, y0 = 0;
+      el.style.touchAction = 'none'; el.style.userSelect = 'none'; el.style.webkitUserSelect = 'none'; el.style.webkitTouchCallout = 'none';
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+      const pt = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+      const buzz = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch (x) {} };
+      const start = (e) => {
+        if (e.cancelable) e.preventDefault(); if (down || waLocked) return;
+        if (!gKey()) { openSheet(false); return; }
+        const p = pt(e); down = true; done = false; t0 = Date.now(); x0 = p.clientX; y0 = p.clientY;
+        openSheet(true);
+        if (!sheet) { down = false; waEnd(); return; }
+        el.classList.add('mwv-press', 'mwv-rec');
+        sheet.classList.add('mwv-recmode'); if (dim) dim.classList.add('mwv-clear');
+        if (!waLock) { waLock = document.createElement('div'); waLock.id = 'mwv-lock'; waLock.innerHTML = '🔒<small>⌃</small>'; document.body.appendChild(waLock); }
+        waLock.classList.add('on'); waTimer(true); buzz(30);
+      };
+      const move = (e) => {
+        if (!down || done) return; if (e.cancelable) e.preventDefault();
+        const p = pt(e), dx = Math.min(0, p.clientX - x0), dy = Math.min(0, p.clientY - y0);
+        el.style.transform = `translate(${dx}px,${dy}px) scale(1.25)`;
+        const cn = sheet && sheet.querySelector('.mwv-cn'); if (cn) cn.style.transform = `translateX(${dx}px)`;
+        if (dx < -100) { done = true; down = false; buzz(60); closeSheet(); try { showToast('Cancel ho gaya', 'info'); } catch (x) {} }
+        else if (dy < -80) { done = true; down = false; buzz(40); waLocked = true; el.classList.remove('mwv-press'); el.style.transform = ''; el.classList.add('mwv-hid'); if (waLock) waLock.classList.remove('on'); if (sheet) sheet.classList.add('mwv-locked'); }
+      };
+      const end = (e) => {
+        if (e && e.cancelable) e.preventDefault(); if (!down) return; down = false;
+        el.classList.remove('mwv-press'); el.style.transform = ''; if (done) return;
+        if (Date.now() - t0 < 350) { closeSheet(); try { showToast('Mic daba ke rakho, bolo, phir chhodo', 'info'); } catch (x) {} return; }
+        waEnd(); release();
+      };
+      el.addEventListener('touchstart', start, { passive: false });
+      el.addEventListener('touchmove', move, { passive: false });
+      el.addEventListener('touchend', end, { passive: false });
+      el.addEventListener('touchcancel', end, { passive: false });
+      el.addEventListener('mousedown', start);
+      document.addEventListener('mousemove', (e) => { if (down) move(e); });
       document.addEventListener('mouseup', end);
       el.addEventListener('click', (e) => e.preventDefault());
     }
@@ -9283,7 +9338,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612151716';
+window.MW_BUILD='202612151757';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
