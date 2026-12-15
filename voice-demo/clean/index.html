@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Demo 1 · Bolo button</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,Roboto,sans-serif;background:#fff;color:#0f172a;min-height:100vh;user-select:none;-webkit-user-select:none}
+header{padding:14px 16px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:18px}header small{font-size:11px;background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:99px}
+.form{padding:8px 14px}.form label{display:block;font-size:11px;color:#64748b;margin:12px 0 4px;font-weight:600;text-transform:uppercase}
+.form input{width:100%;height:46px;border:1px solid #e2e8f0;border-radius:12px;padding:0 12px;font-size:15px;color:#0f172a;background:#fff;transition:.3s}
+.form input.ok{border-color:#22c55e;background:#f0fdf4}
+.help{margin:16px 14px;padding:12px;border-radius:12px;background:#f8fafc;font-size:13px;color:#475569;line-height:1.5}
+.demo{margin:0 14px;width:calc(100% - 28px);height:42px;border-radius:12px;border:1px dashed #94a3b8;background:#fff;font-size:14px;color:#334155}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;z-index:99;pointer-events:none}#toast.on{opacity:1}
+
+.fab{position:fixed;right:16px;bottom:22px;height:54px;padding:0 22px;border-radius:27px;border:none;background:#111827;color:#fff;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 6px 16px #0004;z-index:5}
+#dim{position:fixed;inset:0;background:#0f172a66;opacity:0;pointer-events:none;transition:.25s;z-index:8}#dim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 24px #0003;padding:18px 16px 22px;transform:translateY(110%);transition:.3s;z-index:9}.sheet.on{transform:none}
+.st{font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px}.dot{width:11px;height:11px;border-radius:50%;background:#ef4444;animation:p 1s infinite}@keyframes p{50%{box-shadow:0 0 0 7px #ef444433}}
+.txt{font-size:18px;margin:14px 0 18px;min-height:52px;line-height:1.4}.txt i{color:#94a3b8;font-style:normal}
+.row{display:flex;gap:10px}.b{flex:1;height:48px;border-radius:14px;border:none;font-size:15px;font-weight:600}
+.g{background:#f1f5f9;color:#334155}.k{background:#111827;color:#fff}.gr{background:#16a34a;color:#fff}
+.chips span{display:inline-block;background:#f1f5f9;border-radius:9px;padding:6px 10px;font-size:13px;margin:8px 6px 0 0}
+</style></head><body>
+<header><b>Sale</b><small>Demo 1 · Bolo button</small></header><div class="form"><label>Customer</label><input id="f-name" readonly><label>Phone</label><input id="f-phone" readonly><label>Item / IMEI</label><input id="f-item" readonly><label>Rate</label><input id="f-rate" readonly></div>
+<div class="help">👉 Neeche <b>🎤 Bolo</b> pe <b>ek baar tap</b> karo aur bolo, jaise: <i>"रोहित सैनी 9877654321, वाई 11 4/64, आईएमईआई 4521, 21000 कैश"</i>. Chup hote hi khud ruk jayega.</div>
+<button class="demo" id="sim">▶ Bina bole demo dekho</button>
+<button class="fab" id="fab">🎤 Bolo</button>
+<div id="dim"></div>
+<div class="sheet" id="sh1"><div class="st" style="color:#ef4444"><span class="dot"></span>Sun raha hoon…</div><div class="txt" id="live"><i>Boliye…</i></div>
+<div class="row"><button class="b g" id="cancel">✕ Chhodo</button><button class="b k" id="done">✓ Ho gaya</button></div></div>
+<div class="sheet" id="sh2"><div class="st" style="color:#16a34a">✓ Bhar diya</div><div class="chips" id="chips"></div>
+<div class="row" style="margin-top:16px"><button class="b g" id="again">↺ Phir bolo</button><button class="b gr" id="save">Save</button></div></div>
+<div id="toast"></div>
+<script>const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SAMPLE = 'रोहित सैनी 9877654321, वाई 11 4/64, आईएमईआई 4521, 21000 कैश';
+const $ = (s) => document.querySelector(s);
+const HN = {'०':'0','१':'1','२':'2','३':'3','४':'4','५':'5','६':'6','७':'7','८':'8','९':'9'};
+function parse(t){
+  t = t.replace(/[०-९]/g, d => HN[d]);
+  const out = {}; let rest = t;
+  const ph = rest.match(/(?:\d[\s-]?){10}/); if (ph){ out.phone = ph[0].replace(/\D/g,''); rest = rest.replace(ph[0],' '); }
+  const im = rest.match(/(?:imei|आईएमईआई|आई एम ई आई)\s*(\d{4,})/i); if (im){ out.imei = im[1].slice(-4); rest = rest.replace(im[0],' '); }
+  const rate = rest.match(/(\d{3,6})\s*(?:रुपये|rs|₹|कैश|cash|upi|यूपीआई|$|,)/i) || rest.match(/\b(\d{4,6})\b/); if (rate){ out.rate = rate[1]; rest = rest.replace(rate[1],' '); }
+  if (/upi|यूपीआई|गूगल पे|फोनपे/i.test(t)) out.pay = 'UPI'; else if (/cash|कैश|नकद/i.test(t)) out.pay = 'Cash';
+  const md = t.match(/(?:वाई|y)\s*(\d{1,3})\s*(\d{1,2}\s*\/\s*\d{2,3})?/i); if (md) out.model = 'Vivo Y' + md[1] + (md[2] ? ' ' + md[2].replace(/\s/g,'') : '');
+  const nm = t.split(/[\d,]/)[0].replace(/मेरे लिए|बिल बना दो|बिल|ग्राहक|customer/gi,'').trim(); if (nm && nm.length < 30) out.name = nm;
+  return out;
+}
+function fill(o){
+  const set=(id,v)=>{const e=$(id); if(v){e.value=v; e.classList.add('ok');}};
+  set('#f-name',o.name); set('#f-phone',o.phone);
+  set('#f-item',(o.model||'')+(o.imei?' · …'+o.imei:''));
+  set('#f-rate',o.rate?('₹'+Number(o.rate).toLocaleString('en-IN')+(o.pay?' · '+o.pay:'')):'');
+  return [o.name, o.model, o.imei&&('IMEI …'+o.imei), o.rate&&('₹'+Number(o.rate).toLocaleString('en-IN')), o.pay].filter(Boolean);
+}
+function resetForm(){ document.querySelectorAll('.form input').forEach(e=>{e.value='';e.classList.remove('ok');}); }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+
+let rec=null, finalT='', simT=null, cancelled=false;
+const open1=()=>{$('#dim').classList.add('on');$('#sh2').classList.remove('on');$('#sh1').classList.add('on');$('#live').innerHTML='<i>Boliye…</i>';finalT='';cancelled=false;};
+const closeAll=()=>{['#dim','#sh1','#sh2'].forEach(s=>$(s).classList.remove('on'));};
+function finish(){ $('#sh1').classList.remove('on'); if(cancelled) return closeAll(); if(!finalT.trim()){closeAll();return toast('Kuch sunai nahi diya');}
+  resetForm(); const c=fill(parse(finalT)); $('#chips').innerHTML=c.map(x=>'<span>'+x+'</span>').join(''); $('#sh2').classList.add('on'); }
+function start(){ open1(); if(!SR){ toast('Is browser me mic nahi, demo chal raha hai'); return sim(); }
+  rec=new SR(); rec.lang='hi-IN'; rec.interimResults=true; rec.continuous=false;
+  rec.onresult=e=>{let s='';for(const r of e.results)s+=r[0].transcript;finalT=s;$('#live').textContent=s;};
+  rec.onerror=e=>{ if(e.error==='not-allowed') toast('Mic permission do'); };
+  rec.onend=()=>{rec=null;finish();}; try{rec.start();}catch(e){sim();} }
+function sim(){ open1(); let i=0; clearInterval(simT); simT=setInterval(()=>{ i+=2; finalT=SAMPLE.slice(0,i); $('#live').textContent=finalT; if(i>=SAMPLE.length){clearInterval(simT); setTimeout(finish,900);} },60); }
+$('#fab').onclick=start; $('#sim').onclick=sim;
+$('#done').onclick=()=>{ if(rec) rec.stop(); else {clearInterval(simT); finish();} };
+$('#cancel').onclick=()=>{ cancelled=true; clearInterval(simT); if(rec) rec.abort(); else closeAll(); };
+$('#dim').onclick=()=>$('#cancel').onclick();
+$('#again').onclick=start; $('#save').onclick=()=>{closeAll();toast('✓ Save (demo – kuch save nahi hua)');};
+</script></body></html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Demo 2 · WhatsApp jaisa</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,Roboto,sans-serif;background:#fff;color:#0f172a;min-height:100vh;user-select:none;-webkit-user-select:none}
+header{padding:14px 16px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:18px}header small{font-size:11px;background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:99px}
+.form{padding:8px 14px}.form label{display:block;font-size:11px;color:#64748b;margin:12px 0 4px;font-weight:600;text-transform:uppercase}
+.form input{width:100%;height:46px;border:1px solid #e2e8f0;border-radius:12px;padding:0 12px;font-size:15px;color:#0f172a;background:#fff;transition:.3s}
+.form input.ok{border-color:#22c55e;background:#f0fdf4}
+.help{margin:16px 14px;padding:12px;border-radius:12px;background:#f8fafc;font-size:13px;color:#475569;line-height:1.5}
+.demo{margin:0 14px;width:calc(100% - 28px);height:42px;border-radius:12px;border:1px dashed #94a3b8;background:#fff;font-size:14px;color:#334155}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;z-index:99;pointer-events:none}#toast.on{opacity:1}
+
+.bar{position:fixed;left:0;right:0;bottom:0;height:76px;background:#fff;border-top:1px solid #eef2f7;display:flex;align-items:center;padding:0 90px 0 16px;z-index:5}
+.hint{font-size:14px;color:#94a3b8}
+.rec{display:none;align-items:center;gap:10px;width:100%}.bar.hold .rec{display:flex}.bar.hold .hint{display:none}
+.tm{color:#ef4444;font-size:14px;font-weight:600;min-width:52px}.wave{display:flex;gap:3px;align-items:center;height:24px}.wave i{width:3px;height:6px;background:#ef4444;border-radius:2px;animation:w .6s infinite alternate}
+@keyframes w{to{height:22px}}.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.15s}
+.cn{font-size:13px;color:#64748b;margin-left:auto;transition:.1s}
+#mic{position:fixed;right:12px;bottom:8px;width:64px;height:64px;border-radius:50%;border:none;background:#16a34a;color:#fff;font-size:26px;box-shadow:0 4px 12px #0003;z-index:7;touch-action:none;transition:transform .12s,background .12s}
+#mic.hold{background:#ef4444;transform:scale(1.35)}
+#lock{position:fixed;right:24px;bottom:96px;width:40px;height:84px;border-radius:20px;background:#f1f5f9;box-shadow:0 2px 8px #0002;display:none;flex-direction:column;align-items:center;padding-top:10px;font-size:18px;z-index:6}#lock.on{display:flex}#lock small{font-size:14px;color:#94a3b8;margin-top:6px}
+.live{position:fixed;left:12px;right:12px;bottom:88px;background:#fff;border-radius:14px;padding:12px;font-size:16px;box-shadow:0 4px 16px #0002;display:none;z-index:6;min-height:46px}.live.on{display:block}
+#locked{display:none;position:fixed;left:0;right:0;bottom:0;height:76px;background:#fff;border-top:1px solid #eef2f7;align-items:center;justify-content:space-between;padding:0 16px;z-index:8}#locked.on{display:flex}
+#locked button{height:46px;border-radius:23px;border:none;padding:0 18px;font-size:15px;font-weight:600}
+</style></head><body>
+<header><b>Sale</b><small>Demo 2 · WhatsApp jaisa</small></header><div class="form"><label>Customer</label><input id="f-name" readonly><label>Phone</label><input id="f-phone" readonly><label>Item / IMEI</label><input id="f-item" readonly><label>Rate</label><input id="f-rate" readonly></div>
+<div class="help">👉 Green mic ko <b>daba ke rakho</b> aur bolo, <b>chhodo</b> to bhar dega.<br>⬆ Dabaate hue <b>upar khiskao</b> = Lock (haath hata sakte ho).<br>⬅ <b>Left khiskao</b> = Cancel.</div>
+<button class="demo" id="sim">▶ Bina bole demo dekho</button>
+<div class="live" id="live"></div>
+<div class="bar" id="bar"><span class="hint">Mic daba ke bolo…</span><div class="rec"><span class="tm" id="tm">● 0:00</span><div class="wave"><i></i><i></i><i></i><i></i><i></i></div><span class="cn" id="cn">‹‹ Cancel ke liye khiskao</span></div></div>
+<div id="lock">🔒<small>⌃</small></div>
+<button id="mic">🎤</button>
+<div id="locked"><button style="background:#fee2e2;color:#b91c1c" id="ldel">🗑 Cancel</button><span class="tm" id="tm2">● 0:00</span><button style="background:#16a34a;color:#fff" id="lsend">✓ Bhar do</button></div>
+<div id="toast"></div>
+<script>const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SAMPLE = 'रोहित सैनी 9877654321, वाई 11 4/64, आईएमईआई 4521, 21000 कैश';
+const $ = (s) => document.querySelector(s);
+const HN = {'०':'0','१':'1','२':'2','३':'3','४':'4','५':'5','६':'6','७':'7','८':'8','९':'9'};
+function parse(t){
+  t = t.replace(/[०-९]/g, d => HN[d]);
+  const out = {}; let rest = t;
+  const ph = rest.match(/(?:\d[\s-]?){10}/); if (ph){ out.phone = ph[0].replace(/\D/g,''); rest = rest.replace(ph[0],' '); }
+  const im = rest.match(/(?:imei|आईएमईआई|आई एम ई आई)\s*(\d{4,})/i); if (im){ out.imei = im[1].slice(-4); rest = rest.replace(im[0],' '); }
+  const rate = rest.match(/(\d{3,6})\s*(?:रुपये|rs|₹|कैश|cash|upi|यूपीआई|$|,)/i) || rest.match(/\b(\d{4,6})\b/); if (rate){ out.rate = rate[1]; rest = rest.replace(rate[1],' '); }
+  if (/upi|यूपीआई|गूगल पे|फोनपे/i.test(t)) out.pay = 'UPI'; else if (/cash|कैश|नकद/i.test(t)) out.pay = 'Cash';
+  const md = t.match(/(?:वाई|y)\s*(\d{1,3})\s*(\d{1,2}\s*\/\s*\d{2,3})?/i); if (md) out.model = 'Vivo Y' + md[1] + (md[2] ? ' ' + md[2].replace(/\s/g,'') : '');
+  const nm = t.split(/[\d,]/)[0].replace(/मेरे लिए|बिल बना दो|बिल|ग्राहक|customer/gi,'').trim(); if (nm && nm.length < 30) out.name = nm;
+  return out;
+}
+function fill(o){
+  const set=(id,v)=>{const e=$(id); if(v){e.value=v; e.classList.add('ok');}};
+  set('#f-name',o.name); set('#f-phone',o.phone);
+  set('#f-item',(o.model||'')+(o.imei?' · …'+o.imei:''));
+  set('#f-rate',o.rate?('₹'+Number(o.rate).toLocaleString('en-IN')+(o.pay?' · '+o.pay:'')):'');
+  return [o.name, o.model, o.imei&&('IMEI …'+o.imei), o.rate&&('₹'+Number(o.rate).toLocaleString('en-IN')), o.pay].filter(Boolean);
+}
+function resetForm(){ document.querySelectorAll('.form input').forEach(e=>{e.value='';e.classList.remove('ok');}); }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+
+let rec=null, finalT='', holding=false, locked=false, cancelled=false, x0=0, y0=0, t0=0, tick=null, simT=null;
+const mic=$('#mic'), bar=$('#bar');
+function timer(){ const s=Math.floor((Date.now()-t0)/1000), v='● 0:'+String(s).padStart(2,'0'); $('#tm').textContent=v; $('#tm2').textContent=v; }
+function listen(){ finalT=''; $('#live').textContent='Boliye…'; $('#live').classList.add('on');
+  if(!SR) return toast('Is browser me mic nahi – "Bina bole demo" dabao');
+  rec=new SR(); rec.lang='hi-IN'; rec.interimResults=true; rec.continuous=true; let base='';
+  rec.onresult=e=>{let s='';for(const r of e.results)s+=r[0].transcript;finalT=base+s;$('#live').textContent=finalT;};
+  rec.onend=()=>{ if((holding||locked)&&!cancelled){ base=finalT+' '; try{rec.start();}catch(e){} } else { rec=null; done(); } };
+  rec.onerror=e=>{ if(e.error==='not-allowed') toast('Mic permission do'); };
+  try{rec.start();}catch(e){} }
+function stopAll(){ holding=false; clearInterval(tick); mic.classList.remove('hold'); bar.classList.remove('hold'); $('#lock').classList.remove('on'); $('#locked').classList.remove('on'); mic.style.display='';
+  if(rec) rec.stop(); else done(); }
+function done(){ $('#live').classList.remove('on'); locked=false; if(cancelled){cancelled=false; return toast('Cancel ho gaya');}
+  if(!finalT.trim()) return; resetForm(); const c=fill(parse(finalT)); toast('✓ Bhar diya: '+c.join(', ')); }
+mic.addEventListener('pointerdown',e=>{ e.preventDefault(); if(locked) return; mic.setPointerCapture(e.pointerId); holding=true; cancelled=false; x0=e.clientX; y0=e.clientY; t0=Date.now();
+  mic.classList.add('hold'); bar.classList.add('hold'); $('#lock').classList.add('on'); timer(); tick=setInterval(timer,250); if(navigator.vibrate) navigator.vibrate(30); listen(); });
+mic.addEventListener('pointermove',e=>{ if(!holding) return; const dx=e.clientX-x0, dy=e.clientY-y0;
+  $('#cn').style.transform='translateX('+Math.min(0,dx)+'px)'; mic.style.transform='translate('+Math.min(0,dx)+'px,'+Math.min(0,dy)+'px) scale(1.35)';
+  if(dx<-110){ cancelled=true; mic.style.transform=''; $('#cn').style.transform=''; if(navigator.vibrate) navigator.vibrate(60); stopAll(); }
+  else if(dy<-90){ holding=false; locked=true; mic.style.transform=''; mic.classList.remove('hold'); mic.style.display='none'; bar.classList.remove('hold'); $('#lock').classList.remove('on'); $('#locked').classList.add('on'); if(navigator.vibrate) navigator.vibrate(40); toast('🔒 Lock – ab haath hata lo'); } });
+const up=()=>{ if(!holding) return; mic.style.transform=''; $('#cn').style.transform=''; if(Date.now()-t0<400){ cancelled=true; toast('Daba ke rakho aur bolo'); } stopAll(); };
+mic.addEventListener('pointerup',up); mic.addEventListener('pointercancel',up);
+$('#lsend').onclick=()=>{ locked=false; stopAll(); }; $('#ldel').onclick=()=>{ cancelled=true; locked=false; stopAll(); };
+$('#sim').onclick=()=>{ finalT=''; $('#live').classList.add('on'); mic.classList.add('hold'); bar.classList.add('hold'); t0=Date.now(); tick=setInterval(timer,250); let i=0; clearInterval(simT);
+  simT=setInterval(()=>{ i+=2; finalT=SAMPLE.slice(0,i); $('#live').textContent=finalT; if(i>=SAMPLE.length){ clearInterval(simT); setTimeout(()=>{ holding=false; clearInterval(tick); mic.classList.remove('hold'); bar.classList.remove('hold'); done(); },700);} },60); };
+document.addEventListener('contextmenu',e=>e.preventDefault());
+</script></body></html>
