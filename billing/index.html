@@ -8875,9 +8875,35 @@ Action types:
 {"do":"find_bill","q":"<customer naam, phone, bill no ya IMEI>"}
 {"do":"open","tab":"","report":"","option":"screen|label"}  (neeche ki list mein se exact)
 {"do":"query","type":"stock|sale|baaki|imei_history|model_history|best_seller|low_stock|customer_history","product":"","imei":"","customer":"","period":"today|yesterday|week|month|all"}
+ENGLISH: customer name aur address HAMESHA English (Roman) letters mein likho, Devanagari/Gurmukhi kabhi nahi (रोहित सैनी = "Rohit Saini", हरप्रीत कौर = "Harpreet Kaur", छेहरटा = "Chheharta"); har shabd ka pehla akshar capital.
 Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList true). Customer naam CUSTOMERS list se match karke phone bhi bharo agar ek hi mile. Sirf IMEI/number bola ho (15 ya kuch digits) to query imei_history. Sirf model bola ho bina bill ke to query model_history. "Dashboard kholo", "sale report dikhao", "low stock" jaise = open ya query. Agar bill ka kaam bola par kuch na bola ho to khule bill par lagao.
 ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, jab tak saaf "naya bill / doosra bill / agla customer" na bola ho; baaki sab usi bill mein badlo. "value / rate / keemat / daam / price X karo" = us item ka edit_item rate X (bill mein ek hi item ho to wahi). Jo item pehle se bill mein hai use dobara add_items mat karo. "PDF / WhatsApp pe bhejo / open karo" aur bill save nahi hua = actions mein pehle {"do":"save"} phir {"do":"whatsapp","bill":"current"}. "Print" bhi aise hi save ke baad.`;
 
+    // Devanagari/Gurmukhi -> English letters (fallback if Gemini sends Hindi)
+    function toRoman(t) {
+      t = String(t || '').trim(); if (!/[\u0900-\u097F\u0A00-\u0A7F]/.test(t)) return t;
+      t = t.replace(/[\u0A70\u0A02]/g, '\u0902').replace(/\u0A71(.)/g, '$1').replace(/[\u0A00-\u0A7F]/g, (c) => { const o = c.charCodeAt(0); return (o >= 0x0A05 && o <= 0x0A74) ? String.fromCharCode(o - 0x100) : c; });
+      const C = { 'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'n','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','ळ':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ज़':'z','फ़':'f','क़':'q','ख़':'kh','ग़':'g','ड़':'r','ढ़':'rh' };
+      const V = { 'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऑ':'o' };
+      const M = { 'ा':'a','ि':'i','ी':'i','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ॉ':'o' };
+      const word = (w) => { const ch = Array.from(w.normalize('NFC')); const U = []; // units: {c, v, x}
+        for (let i = 0; i < ch.length; i++) { let c = ch[i]; if (ch[i + 1] === '\u093C' && C[c + '\u093C']) { c = c + '\u093C'; i++; }
+          if (C[c]) { const u = { c: C[c], v: null, x: '' }; const n = ch[i + 1];
+            if (n === '\u094D') { u.v = ''; i++; } else if (M[n]) { u.v = M[n]; i++; if (n === '\u0940') u.v = 'ee'; }
+            U.push(u); }
+          else if (V[c]) U.push({ c: '', v: V[c], x: '' });
+          else if (c === '\u0902' || c === '\u0901') { if (U.length) U[U.length - 1].x += 'n'; }
+          else if (c === '\u0903') { if (U.length) U[U.length - 1].x += 'h'; }
+          else if (/[\u0966-\u096F]/.test(c)) U.push({ c: String(c.charCodeAt(0) - 0x966), v: '', x: '' });
+          else if (!/[\u0900-\u097F]/.test(c)) U.push({ c: c, v: '', x: '' }); }
+        const L = U.length; if (L && U[L - 1].v === null && !U[L - 1].x) U[L - 1].v = '';
+        for (let i = L - 2; i >= 1; i--) { const u = U[i]; if (u.v !== null || u.x) continue; if (U[i + 1].d) continue; let j = i + 1; while (j < L - 1 && U[j].v === '' && !U[j].d) j++; const nx = U[j]; if (nx.v !== '' && nx.c && !nx.d) { u.v = ''; u.d = 1; } }
+        U.forEach((u) => { if (u.v === null) u.v = 'a'; });
+        if (L && U[L - 1].v === 'ee') U[L - 1].v = 'i';
+        const out = U.map((u) => u.c + u.v + u.x).join('').replace(/nn?gh$/, 'ngh').replace(/(?<=[aeiou])ngh$/, 'ngh');
+        const o2 = out === 'sinh' ? 'singh' : out; return o2.charAt(0).toUpperCase() + o2.slice(1); };
+      return t.split(/(\s+)/).map((w) => /\s/.test(w) ? w : word(w)).join('');
+    }
     async function gemini(text, ctx) {
       const k = gKey(); if (!k) throw new Error('Settings mein Gemini key daalo');
       const body = { contents: [{ role: 'user', parts: [{ text: (ctx ? ctx + '\n\nDUKAANDAAR NE KAHA:\n' : '') + text }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1, thinkingConfig: { thinkingBudget: 0 } } };
@@ -9163,9 +9189,9 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         case 'new_bill': { editingInvoiceId = null; draft = createEmptyDraft(); switchTab('billing'); renderBilling(); return { step: '✏️ Naya bill khola' }; }
         case 'customer': {
           ensureBilling(); const s = [];
-          if (a.name) { draft.customer.name = String(a.name); s.push(a.name); }
+          if (a.name) { a.name = toRoman(a.name); draft.customer.name = a.name; s.push(a.name); }
           const ph = digits(a.phone).slice(-10); if (ph.length === 10) { draft.customer.phone = ph; s.push(ph); } else if (a.phone) return { warn: `Number poora nahi mila (${a.phone})` };
-          if (a.address) { draft.customer.address = String(a.address); s.push(a.address); }
+          if (a.address) { a.address = toRoman(a.address); draft.customer.address = a.address; s.push(a.address); }
           if (a.gstin) { draft.customer.gstin = String(a.gstin).toUpperCase(); s.push('GSTIN'); }
           if (a.dob && /^\d{4}-\d{2}-\d{2}$/.test(a.dob)) { draft.customer.dob = a.dob; s.push('DOB ' + a.dob.split('-').reverse().join('-')); }
           renderBilling();
@@ -9349,7 +9375,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612152345';
+window.MW_BUILD='202612161125';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
