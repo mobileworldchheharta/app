@@ -8763,12 +8763,12 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
       const box = document.createElement('div');
       box.id = 'mwv-set';
       box.className = 'bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3';
-      box.innerHTML = `<div class="flex items-center justify-between gap-3"><div><h3 class="text-base font-bold text-slate-900">🎤 Voice Command (Gemini + Groq AI) <span class="text-[10px] text-slate-400">v4</span></h3><p class="text-xs text-slate-500">ON karne par mic button dikhega. OFF par gayab. Haath wali billing dono mein same chalti hai.</p></div>
+      box.innerHTML = `<div class="flex items-center justify-between gap-3"><div><h3 class="text-base font-bold text-slate-900">🎤 Voice Command (Groq + Gemini AI) <span class="text-[10px] text-slate-400">v4</span></h3><p class="text-xs text-slate-500">ON karne par mic button dikhega. OFF par gayab. Haath wali billing dono mein same chalti hai.</p></div>
 <label class="flex items-center gap-2 text-sm font-semibold"><input id="mwv-on" type="checkbox" class="w-5 h-5"> ON</label></div>
 <div id="mwv-more" class="space-y-2">
-<label class="block text-[11px] font-semibold text-slate-500 uppercase">Gemini API key (sirf is phone mein save hogi)</label>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase">Gemini API key, backup (Groq na chale to ye)</label>
 <div class="flex gap-2"><input id="mwv-key" type="password" placeholder="AIza…" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm"><button id="mwv-key-save" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">Save</button></div>
-<label class="block text-[11px] font-semibold text-slate-500 uppercase">Groq API key, backup (Gemini late ho to ye chalega)</label>
+<label class="block text-[11px] font-semibold text-slate-500 uppercase">Groq API key (pehle ye chalega, fast)</label>
 <div class="flex gap-2"><input id="mwv-gkey" type="password" placeholder="gsk_…" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm"><button id="mwv-gkey-save" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">Save</button></div>
 <label class="block text-[11px] font-semibold text-slate-500 uppercase">Bolne ki bhasha</label>
 <select id="mwv-lang" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="hi-IN">Hindi / Hinglish (hi-IN)</option><option value="en-IN">English / Hinglish (en-IN)</option><option value="pa-IN">Punjabi (pa-IN)</option></select>
@@ -8915,7 +8915,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         const o2 = out === 'sinh' ? 'singh' : out; return o2.charAt(0).toUpperCase() + o2.slice(1); };
       return t.split(/(\s+)/).map((w) => /\s/.test(w) ? w : word(w)).join('');
     }
-    async function groq(text, ctx) {
+    async function groq(text, ctx, budget) {
       const k = qKey(); if (!k) throw new Error('Groq key nahi hai');
       const msgs = []; if (ctx) msgs.push({ role: 'system', content: SYS + '\nJawab sirf ek JSON object mein do.' });
       msgs.push({ role: 'user', content: (ctx ? ctx + '\n\nDUKAANDAAR NE KAHA:\n' : '') + text + (ctx ? '' : ' (json)') });
@@ -8923,7 +8923,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       const sv = localStorage.getItem('mw_groq_model'); if (sv && list.includes(sv)) list = [sv].concat(list.filter((m) => m !== sv));
       const errs = []; const t0 = Date.now();
       for (let i = 0; i < list.length; i++) {
-        const model = list[i]; if (Date.now() - t0 > 30000) break;
+        const model = list[i]; if (Date.now() - t0 > (budget || 30000)) break;
         const body = { model, messages: msgs, temperature: 0.1, response_format: { type: 'json_object' } };
         if (/gpt-oss/.test(model)) body.reasoning_effort = 'low';
         const ac = new AbortController(); let timedOut = false; const tm = setTimeout(() => { timedOut = true; ac.abort(); }, 12000);
@@ -8944,11 +8944,11 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
     async function gemini(text, ctx) {
       const hasG = !!gKey(), hasQ = !!qKey();
       if (!hasG && !hasQ) throw new Error('Settings mein Gemini ya Groq key daalo');
-      if (!hasG) return groq(text, ctx);
-      try { return await geminiOnly(text, ctx, hasQ ? 20000 : 45000, hasQ ? 2 : 5); }
+      if (!hasQ) return geminiOnly(text, ctx, 45000, 5);
+      try { return await groq(text, ctx, hasG ? 15000 : 30000); }
       catch (e) {
-        if (!hasQ || /Internet nahi/.test(e.message)) throw e;
-        try { return await groq(text, ctx); } catch (e2) { throw new Error('Gemini: ' + e.message + ' || Groq: ' + e2.message); }
+        if (!hasG || /Internet nahi/.test(e.message)) throw e;
+        try { return await geminiOnly(text, ctx, 25000, 3); } catch (e2) { throw new Error('Groq: ' + e.message + ' || Gemini: ' + e2.message); }
       }
     }
     async function geminiOnly(text, ctx, budget, maxN) {
@@ -9422,7 +9422,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612162310';
+window.MW_BUILD='202612162315';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
