@@ -8892,7 +8892,7 @@ Action types:
 {"do":"purchase_save"}  (purchase save karne ko kaha; asli Save dukaandaar khud dabayega)
 PURCHASE NIYAM: SCREEN imei (Purchase) par ho ya KHULI PURCHASE mein item ho, to model/IMEI/rate/piece/total wali baatein purchase ya purchase_edit hain, bill (add_items) NAHI. "add karo / jodo / stock mein" = purchase. Jo model KHULI PURCHASE mein pehle se hai uska naya IMEI ya rate = purchase_edit (dobara purchase mat do). Model naam ITEM LIST se exact match karo; na mile to notInList true aur naam saaf English mein (jaise "Vivo Y29 5G 8/128"). Category CATEGORIES list se chuno. Purchase par "save" KABHI mat do, purchase_save do.
 ENGLISH: customer name aur address HAMESHA English (Roman) letters mein likho, Devanagari/Gurmukhi kabhi nahi (रोहित सैनी = "Rohit Saini", हरप्रीत कौर = "Harpreet Kaur", छेहरटा = "Chheharta"); har shabd ka pehla akshar capital.
-Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList true). Customer naam CUSTOMERS list se match karke phone bhi bharo agar ek hi mile. Sirf IMEI/number bola ho (15 ya kuch digits) to query imei_history. Sirf model bola ho bina bill ke to query model_history. "Dashboard kholo", "sale report dikhao", "low stock" jaise = open ya query. Agar bill ka kaam bola par kuch na bola ho to khule bill par lagao.
+Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList true). Customer naam CUSTOMERS list se match karke phone bhi bharo agar ek hi mile. Sirf IMEI/number bola ho (15 ya sirf aakhri 4-6 digits bhi) to query imei_history. IMEI ke aakhri 4 number bhi kaafi hain: jo digits bole wahi imei mein do, poora mat banao. Sirf model bola ho bina bill ke to query model_history. "Dashboard kholo", "sale report dikhao", "low stock" jaise = open ya query. Agar bill ka kaam bola par kuch na bola ho to khule bill par lagao.
 ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, jab tak saaf "naya bill / doosra bill / agla customer" na bola ho; baaki sab usi bill mein badlo. "value / rate / keemat / daam / price X karo" = us item ka edit_item rate X (bill mein ek hi item ho to wahi). Jo item pehle se bill mein hai use dobara add_items mat karo. "PDF / WhatsApp pe bhejo / open karo" aur bill save nahi hua = actions mein pehle {"do":"save"} phir {"do":"whatsapp","bill":"current"}. "Print" bhi aise hi save ke baad.`;
 
     // Devanagari/Gurmukhi -> English letters (fallback if Gemini sends Hindi)
@@ -9179,7 +9179,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       liveNext();
     }
     async function runActions(acts, r, steps) {
-      const warns = []; let answer = '', keepOpen = false;
+      const warns = []; let answer = '', keepOpen = false; chList = [];
       for (let n = 0; n < acts.length; n++) {
         const a = acts[n];
         try {
@@ -9194,11 +9194,27 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
           if (res && res.warn) warns.push(res.warn);
           if (res && res.answer) answer += (answer ? '\n\n' : '') + res.answer;
           if (res && res.keepOpen) keepOpen = true;
+          if (res && res.choices && res.choices.length) { chList.push(...res.choices); keepOpen = true; }
         } catch (e) { console.error(e); warns.push(`${a.do}: ${e.message}`); }
       }
       if (r.doubt) warns.unshift(r.doubt);
       if (!live && !keepOpen && !answer && !warns.length && steps.every((s) => s.startsWith('📂'))) { closeSheet(); try { showToast(steps.join(' · ') || 'Ho gaya'); } catch (e) {} speak(r.reply); return; }
       showSteps(steps, warns, answer, r, null);
+    }
+    let chList = [];
+    function renderChoices() {
+      if (!sheet || !chList.length) return;
+      const o = sheet.querySelector('#mwv-out'); if (!o) return;
+      const box = document.createElement('div'); box.className = 'ans'; box.id = 'mwv-choices';
+      box.innerHTML = chList.map((c, ci) => `<div style="font-weight:600;margin-bottom:4px">❓ ${vesc(c.title)}</div>` + c.opts.map((op, oi) => `<button type="button" data-c="${ci}" data-o="${oi}" style="display:block;width:100%;text-align:left;margin:4px 0;padding:9px 10px;border:1px solid #c7d2fe;border-radius:10px;background:#eef2ff;font-family:monospace;font-size:13px">${op.label}</button>`).join('')).join('');
+      o.prepend(box);
+      box.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const c = chList[+b.dataset.c]; if (!c) return; const res = c.opts[+b.dataset.o].run();
+        chList.splice(+b.dataset.c, 1);
+        const msg = typeof res === 'string' ? `<div class="step">${vesc(res)}</div>` : res && res.answer ? vesc(res.answer).replace(/\n/g, '<br>') : '';
+        box.outerHTML = msg ? `<div class="ans">${msg}</div>` : '';
+        if (chList.length) renderChoices();
+      });
     }
     function draftReady() { return !!(draft.customer.name || '').trim() && (draft.items || []).some((i) => (i.name || '').trim() && Number(i.qty) > 0); }
     function showSteps(steps, warns, answer, r, pendingAfterSave) {
@@ -9217,7 +9233,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         if (purDid) { const pt = purTotals(); h += `<div class="ans" style="font-weight:600">Purchase: ${pt.models} model · ${pt.pcs} piece · Kul ${rs(pt.amt)}</div>`; }
         h += `<div class="bt">${purDid && purSnap ? '<button type="button" class="b1" id="mwv-pundo">↶ Undo</button>' : undoSnap && steps.some((s) => s.startsWith('✏️')) ? '<button type="button" class="b1" id="mwv-undo">↶ Undo</button>' : ''}${purDid || steps.some((s) => s.startsWith('💾 Purchase')) ? '<button type="button" class="b3" id="mwv-psave">✓ Purchase Save karo</button>' : ''}<button type="button" class="b2" id="mwv-ok">${live ? 'Live band' : 'Theek hai'}</button></div>`;
       }
-      out(h);
+      out(h); renderChoices();
       const u = sheet.querySelector('#mwv-undo'); if (u) u.onclick = () => { try { draft = JSON.parse(undoSnap); renderBilling(); showToast('Pehle jaisa kar diya'); } catch (e) {} closeSheet(); };
       const ok = sheet.querySelector('#mwv-ok'); if (ok) ok.onclick = closeSheet;
       const pu = sheet.querySelector('#mwv-pundo'); if (pu) pu.onclick = () => { purRestore(purSnap); purSnap = null; try { showToast('Purchase pehle jaisi kar di'); } catch (e) {} if (!live) closeSheet(); else out(''); };
@@ -9243,6 +9259,16 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
     function finalToRate(final, gst) { if (!draft.taxInclusive && draft.taxMode !== 'none' && gst > 0) return Number((final / (1 + gst / 100)).toFixed(2)); return final; }
     function rateToFinal(rate, gst) { if (!draft.taxInclusive && draft.taxMode !== 'none' && gst > 0) return rate * (1 + gst / 100); return rate; }
     function ensureBilling() { if (activeTab !== 'billing') switchTab('billing'); }
+    function imeiCands(name, said) {
+      const d = digits(said); if (d.length < 4 || d.length >= 15) return [];
+      const used = new Set((draft.items || []).map((i) => i.imei).filter(Boolean));
+      const all = (state.imeiStock || []).filter((s) => s.status === 'In Stock' && !used.has(s.imei) && String(s.imei).endsWith(d));
+      const byModel = name ? all.filter((s) => low(s.productName) === low(name)) : all;
+      return byModel.length ? byModel : all;
+    }
+    function imeiChoice(title, cands, apply) {
+      return { title, opts: cands.slice(0, 8).map((c) => ({ label: `${c.imei.slice(0, -4)}<b>${c.imei.slice(-4)}</b> · ${vesc(c.productName)}${c.purchaseDate ? ' · aaya ' + c.purchaseDate.split('-').reverse().join('-') : ''}`, run: () => apply(c) })) };
+    }
     function matchImei(name, said) {
       const d = digits(said); if (d.length < 4) return '';
       const used = new Set((draft.items || []).map((i) => i.imei).filter(Boolean));
@@ -9374,29 +9400,33 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         case 'add_items': {
           ensureBilling();
           draft.items = (draft.items || []).filter((i) => i.name || Number(i.rate) > 0);
-          const names = [], ws = [];
+          const names = [], ws = [], chs = [];
           (a.items || []).forEach((x) => {
             const p = findProd(x.name); const nm = p ? p.name : String(x.name || '').trim(); if (!nm) return;
             const gst = p ? (Number(p.gst) || 0) : 18;
             let final = x.free ? 0 : Number(x.rate) || 0;
             if (!final && !x.free && p) final = prodInclTax(p) ? Number(p.price) || 0 : rateToFinal(Number(p.price) || 0, gst);
-            const imei = matchImei(nm, x.imei);
-            draft.items.push({ name: nm, hsn: p ? (p.hsn || '') : '8517', imei, qty: Math.max(1, Number(x.qty) || 1), rate: finalToRate(final, gst), discount: 0, gst });
+            const cands = imeiCands(nm, x.imei);
+            const imei = cands.length > 1 ? '' : matchImei(nm, x.imei);
+            const row = { name: nm, hsn: p ? (p.hsn || '') : '8517', imei, qty: Math.max(1, Number(x.qty) || 1), rate: finalToRate(final, gst), discount: 0, gst };
+            draft.items.push(row);
+            if (cands.length > 1) { chs.push(imeiChoice(`${nm}: ..${digits(x.imei)} wale ${cands.length} IMEI mile, kaunsa?`, cands, (c) => { row.imei = c.imei; if (c.productName !== row.name && !p) row.name = c.productName; renderBilling(); return `✏️ ${row.name}: IMEI ..${c.imei.slice(-4)} chuna`; })); }
             names.push(`${nm}${x.free ? ' (free)' : ' ' + rs(final)}${imei ? ' · IMEI ..' + imei.slice(-4) : ''}`);
             if (!p && x.notInList !== false) ws.push(`${nm} item list mein nahi mila`);
-            if (!imei && stockImeis(nm).length) ws.push(`${nm}: IMEI chunna baaki (${stockImeis(nm).length} stock mein)`);
+            if (!imei && cands.length <= 1 && stockImeis(nm).length) ws.push(`${nm}: IMEI chunna baaki (${stockImeis(nm).length} stock mein)`);
           });
           if (!draft.items.length) draft.items.push({ name: '', hsn: '', imei: '', qty: 1, rate: 0, discount: 0, gst: 18 });
           renderBilling();
-          return { step: '✏️ Item: ' + names.join(', '), warn: ws.join(' · ') || null };
+          return { step: '✏️ Item: ' + names.join(', '), warn: ws.join(' · ') || null, choices: chs };
         }
         case 'edit_item': {
           ensureBilling(); const i = itemIdx(a.name); if (i < 0) return { warn: `${a.name} bill mein nahi mila` };
           const it = draft.items[i]; const s = [];
           if (a.qty) { it.qty = Math.max(1, Number(a.qty) || 1); s.push('qty ' + it.qty); }
           if (a.rate !== null && a.rate !== undefined && a.rate !== '') { it.rate = finalToRate(Number(a.rate) || 0, Number(it.gst) || 0); s.push('rate ' + rs(a.rate)); }
-          if (a.imei) { const m = matchImei(it.name, a.imei); if (m) { it.imei = m; s.push('IMEI ..' + m.slice(-4)); } }
-          renderBilling(); return { step: `✏️ ${it.name}: ${s.join(', ')}` };
+          let chs = [];
+          if (a.imei) { const cands = imeiCands(it.name, a.imei); if (cands.length > 1) chs = [imeiChoice(`${it.name}: ..${digits(a.imei)} wale ${cands.length} IMEI mile, kaunsa?`, cands, (c) => { it.imei = c.imei; renderBilling(); return `✏️ ${it.name}: IMEI ..${c.imei.slice(-4)} chuna`; })]; else { const m = matchImei(it.name, a.imei); if (m) { it.imei = m; s.push('IMEI ..' + m.slice(-4)); } else s.push('IMEI ..' + digits(a.imei) + ' stock mein nahi mila'); } }
+          renderBilling(); return { step: `✏️ ${it.name}: ${s.join(', ') || 'IMEI chuno'}`, choices: chs };
         }
         case 'remove_item': {
           ensureBilling(); const i = itemIdx(a.name); if (i < 0) return { warn: `${a.name} bill mein nahi mila` };
@@ -9427,12 +9457,17 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
           return { step: `🖨️ Print: ${inv.number}` };
         }
         case 'find_bill': {
+          const fd = digits(a.q);
+          if (fd.length >= 4 && fd.length < 10) {
+            const hits = (state.invoices || []).filter((i) => (i.items || []).some((x) => String(x.imei || '').endsWith(fd)));
+            if (hits.length > 1) return { keepOpen: true, choices: [{ title: `..${fd} IMEI wale ${hits.length} bill mile, kaunsa?`, opts: hits.slice(0, 8).map((i) => { const it = i.items.find((x) => String(x.imei || '').endsWith(fd)); return { label: `${vesc(i.number)} · ${vesc(i.customer.name || '')} · ${vesc(it.name)} · ${String(it.imei).slice(0, -4)}<b>${String(it.imei).slice(-4)}</b>`, run: () => { actClose(); setTimeout(() => { try { openInvoicePreview(i); } catch (e) {} }, 200); return `📂 Bill khola: ${i.number}`; } }; }) }] };
+          }
           const inv = resolveBill(a.q); if (!inv) return { warn: `"${a.q}" ka bill nahi mila` };
           actClose(); setTimeout(() => { try { openInvoicePreview(inv); } catch (e) {} }, 200);
           return { step: `📂 Bill khola: ${inv.number}` };
         }
         case 'open': return openTarget(a);
-        case 'query': return { answer: answerQuery(a), keepOpen: true };
+        case 'query': { const qa = answerQuery(a); if (qa && typeof qa === 'object') return { keepOpen: true, choices: [qa.choice] }; return { answer: qa, keepOpen: true }; }
         case 'purchase': return purAdd(a);
         case 'purchase_edit': return purEdit(a);
         case 'purchase_remove': return purRemove(a);
@@ -9505,6 +9540,12 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         const bills = (state.invoices || []).filter((i) => (i.items || []).some((x) => String(x.imei || '').endsWith(d)));
         const rets = (state.returns || []).filter((r) => String(r.imei || '').endsWith(d));
         if (!recs.length && !bills.length && !rets.length) return 'Ye IMEI kahin nahi mila.';
+        if (d.length < 15) {
+          const set = new Map(); recs.forEach((x) => set.set(x.imei, x.productName));
+          bills.forEach((i) => i.items.forEach((x) => { const im = String(x.imei || ''); if (im.endsWith(d) && !set.has(im)) set.set(im, x.name); }));
+          rets.forEach((r) => { const im = String(r.imei || ''); if (im && !set.has(im)) set.set(im, r.productName || r.itemName || ''); });
+          if (set.size > 1) { const cands = [...set].map(([imei, productName]) => ({ imei, productName })); return { choice: imeiChoice(`..${d} wale ${cands.length} IMEI mile, kaunsa?`, cands, (c) => ({ answer: answerQuery({ type: 'imei_history', imei: c.imei }) })) }; }
+        }
         const L = [];
         recs.slice(0, 3).forEach((x) => { L.push(`📱 ${x.productName} · ${x.imei}`); L.push(`Status: ${x.status}`); if (x.purchaseDate) L.push(`Aaya: ${x.purchaseDate} · ${x.supplier || '-'}${owner && x.purchasePrice ? ' · ' + rs(x.purchasePrice) : ''}`); });
         bills.slice(0, 5).forEach((i) => { const it = i.items.find((x) => String(x.imei || '').endsWith(d)); L.push(`Bika: ${i.date} · ${i.customer.name} ${i.customer.phone || ''} · ${i.number}${it ? ' · ' + rs(rateToFinal(Number(it.rate) || 0, Number(it.gst) || 0)) : ''}`); });
@@ -9551,7 +9592,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612170030';
+window.MW_BUILD='202612170045';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
