@@ -8741,7 +8741,7 @@ function svcClose() { const ov = document.getElementById('svc-ov'); if (ov) ov.r
 #mwv-mic.on{display:flex}#mwv-mic:active,#mwv-mic.mwv-press{transform:scale(1.15);background:linear-gradient(135deg,#ef4444,#ec4899)}#mwv-again.mwv-press{background:#fee2e2!important;color:#b91c1c!important}
 #mwv-mic .sp{position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:#fff;font-size:9px;line-height:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 #mwv-dim{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:9990}#mwv-dim.mwv-clear{background:transparent}#mwv-mic.mwv-rec{z-index:9995}#mwv-mic.mwv-hid,#mwv-mic.mwv-kb{display:none!important}#mwv-lock{position:fixed;right:19px;bottom:142px;width:40px;height:78px;border-radius:20px;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.25);display:none;flex-direction:column;align-items:center;padding-top:9px;font-size:17px;z-index:9996;pointer-events:none}#mwv-lock.on{display:flex}#mwv-lock small{font-size:14px;color:#94a3b8;margin-top:4px}#mwv-sheet .mwv-recbar,#mwv-sheet .mwv-lockbar{display:none}#mwv-sheet.mwv-recmode{padding:12px 84px 14px 14px}#mwv-sheet.mwv-recmode>*:not(.mwv-recbar):not(.mwv-lockbar):not(#mwv-txt){display:none!important}#mwv-sheet.mwv-recmode #mwv-txt{border:none;background:#f8fafc;border-radius:12px;min-height:48px;font-size:16px;pointer-events:none;resize:none}#mwv-sheet.mwv-recmode .mwv-recbar{display:flex;align-items:center;gap:10px;margin-top:10px;height:34px;overflow:hidden}#mwv-sheet.mwv-recmode.mwv-locked{padding-right:14px}#mwv-sheet.mwv-recmode.mwv-locked .mwv-recbar{display:none}#mwv-sheet.mwv-recmode.mwv-locked .mwv-lockbar{display:flex;align-items:center;justify-content:space-between;margin-top:10px}#mwv-sheet .mwv-lockbar button{height:44px;border-radius:22px;border:none;padding:0 18px;font-size:15px;font-weight:600}.mwv-tm{color:#ef4444;font-weight:600;font-size:14px;min-width:50px}.mwv-wave{display:flex;gap:3px;align-items:center;height:22px}.mwv-wave i{width:3px;height:6px;background:#ef4444;border-radius:2px;animation:mwvw .6s infinite alternate}.mwv-wave i:nth-child(2){animation-delay:.1s}.mwv-wave i:nth-child(3){animation-delay:.2s}.mwv-wave i:nth-child(4){animation-delay:.3s}@keyframes mwvw{to{height:20px}}.mwv-cn{font-size:13px;color:#64748b;margin-left:auto;white-space:nowrap}
-#mwv-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(15,23,42,.25);padding:16px;z-index:9991;font-size:14px}
+#mwv-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(15,23,42,.25);padding:16px;z-index:9991;font-size:14px}#mwv-sheet.mwv-live{max-height:42vh;border-top:3px solid #7c3aed}#mwv-sheet.mwv-live #mwv-txt{min-height:40px;height:40px}#mwv-sheet.mwv-live #mwv-again,#mwv-sheet.mwv-live #mwv-go{display:none}
 #mwv-sheet .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
 #mwv-sheet .tag{background:linear-gradient(90deg,#eef2ff,#fdf2f8);color:#7c3aed;border-radius:6px;padding:2px 8px;font-size:12px}
 #mwv-sheet .orb{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);display:flex;align-items:center;justify-content:center;gap:2px}
@@ -8886,6 +8886,11 @@ Action types:
 {"do":"find_bill","q":"<customer naam, phone, bill no ya IMEI>"}
 {"do":"open","tab":"","report":"","option":"screen|label"}  (neeche ki list mein se exact)
 {"do":"query","type":"stock|sale|baaki|imei_history|model_history|best_seller|low_stock|customer_history","product":"","imei":"","customer":"","period":"today|yesterday|week|month|all"}
+{"do":"purchase","supplier":"","billNo":"","date":"YYYY-MM-DD","items":[{"name":"","notInList":false,"category":"","imeiWala":true,"rate":0,"total":0,"qty":0,"imeis":[]}]}  (MAAL KHAREEDNA / STOCK ADD / PURCHASE ENTRY / "naya model add karo" / "ye model stock mein daalo". rate = ek piece ki KHAREED keemat; sirf total bola to total aur qty do, rate 0; imeis = har IMEI alag string (15 digit); imeiWala = mobile/tablet true, charger/cover/earphone/glass false; jo nahi bola wo khaali/0)
+{"do":"purchase_edit","name":"","rate":null,"total":null,"qty":null,"addImeis":[],"removeImeis":[]}  (KHULI PURCHASE ke kisi item mein badlaav ya aur IMEI jodna)
+{"do":"purchase_remove","name":""}
+{"do":"purchase_save"}  (purchase save karne ko kaha; asli Save dukaandaar khud dabayega)
+PURCHASE NIYAM: SCREEN imei (Purchase) par ho ya KHULI PURCHASE mein item ho, to model/IMEI/rate/piece/total wali baatein purchase ya purchase_edit hain, bill (add_items) NAHI. "add karo / jodo / stock mein" = purchase. Jo model KHULI PURCHASE mein pehle se hai uska naya IMEI ya rate = purchase_edit (dobara purchase mat do). Model naam ITEM LIST se exact match karo; na mile to notInList true aur naam saaf English mein (jaise "Vivo Y29 5G 8/128"). Category CATEGORIES list se chuno. Purchase par "save" KABHI mat do, purchase_save do.
 ENGLISH: customer name aur address HAMESHA English (Roman) letters mein likho, Devanagari/Gurmukhi kabhi nahi (रोहित सैनी = "Rohit Saini", हरप्रीत कौर = "Harpreet Kaur", छेहरटा = "Chheharta"); har shabd ka pehla akshar capital.
 Niyam: item naam ITEM LIST ke exact naam se match karo (na mile to notInList true). Customer naam CUSTOMERS list se match karke phone bhi bharo agar ek hi mile. Sirf IMEI/number bola ho (15 ya kuch digits) to query imei_history. Sirf model bola ho bina bill ke to query model_history. "Dashboard kholo", "sale report dikhao", "low stock" jaise = open ya query. Agar bill ka kaam bola par kuch na bola ho to khule bill par lagao.
 ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, jab tak saaf "naya bill / doosra bill / agla customer" na bola ho; baaki sab usi bill mein badlo. "value / rate / keemat / daam / price X karo" = us item ka edit_item rate X (bill mein ek hi item ho to wahi). Jo item pehle se bill mein hai use dobara add_items mat karo. "PDF / WhatsApp pe bhejo / open karo" aur bill save nahi hua = actions mein pehle {"do":"save"} phir {"do":"whatsapp","bill":"current"}. "Print" bhi aise hi save ke baad.`;
@@ -8994,19 +8999,31 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       try { return JSON.parse(raw.replace(/^```json|```$/g, '').trim()); } catch (e) { throw new Error('Jawab samajh nahi aaya, dobara bolo'); }
     }
     function custPick(t) { const all = customersText(); const d = String(t || '').replace(/\D/g, ''); const byPh = d.length >= 4 ? all.filter((l) => { const p = l.split('|')[1] || ''; return p && (d.includes(p.slice(-4)) || d.includes(p)); }) : []; const byNm = pick(all, t, 15, 0); return Array.from(new Set(byPh.slice(0, 10).concat(byNm ? byNm.split('\n') : []).concat(all.slice(0, 10)))).slice(0, 30).join('\n'); }
-    function fullCtx(t) { const nav = /khol|खोल|dikha|दिखा|open|report|रिपोर्ट|setting|सेटिंग|menu|मेनू|page|पेज|screen|tab|jao|जाओ|chalo|चलो/i.test(t || ''); return `AAJ: ${todayStr()}\n${draftText()}\nITEM LIST (naam|rate|stock):\n${pick(catalog(), t, 40, 40)}\nCUSTOMERS (naam|phone):\n${custPick(t)}\n${nav ? screensText() : 'SCREENS: ' + Object.keys(TAB_NAMES || {}).join(', ')}`; }
+    function purText() {
+      try {
+        const q = (typeof purQueue !== 'undefined' ? purQueue : []).map((it) => `${it.productName}|${it.purchasePrice}|${it.imeis.length || it.qty} pc|IMEI ${it.imeis.map((x) => '..' + x.slice(-4)).join(' ') || '-'}`).join('\n');
+        const f = purReadItem(); const fm = f.productName ? `${f.productName}|${f.purchasePrice}|IMEI ${f.imeis.length}${purWant[low(f.productName)] ? ' / ' + purWant[low(f.productName)] + ' chahiye' : ''}` : '-';
+        const v = (id) => ((document.getElementById(id) || {}).value || '');
+        return `KHULI PURCHASE: supplier ${v('pur-supplier') || '-'}; date ${v('pur-date') || '-'}; bill ${v('pur-bill-no') || '-'}\nJUDE ITEMS (naam|rate|pcs|imei):\n${q || 'koi nahi'}\nFORM MEIN: ${fm}\nCATEGORIES: ${purCats().join(', ')}`;
+      } catch (e) { return ''; }
+    }
+    const PUR_RX = /kharid|khareed|खरीद|purchase|पर्चेज|stock|स्टॉक|maal|माल|supplier|सप्लायर|imei|आईएमईआई|model add|मॉडल|naya model|piece|पीस/i;
+    function fullCtx(t) { const nav = /khol|खोल|dikha|दिखा|open|report|रिपोर्ट|setting|सेटिंग|menu|मेनू|page|पेज|screen|tab|jao|जाओ|chalo|चलो/i.test(t || ''); return `AAJ: ${todayStr()}\n${draftText()}\nITEM LIST (naam|rate|stock):\n${pick(catalog(), t, 40, 40)}\nCUSTOMERS (naam|phone):\n${custPick(t)}\n${nav ? screensText() : 'SCREENS: ' + Object.keys(TAB_NAMES || {}).join(', ')}\nSCREEN: ${activeTab}${activeTab === 'imei' || PUR_RX.test(t || '') || (typeof purQueue !== 'undefined' && purQueue.length) ? '\n' + purText() : ''}`; }
 
     // ---------- Sheet ----------
     let sheet = null, dim = null, rec = null;
     let waLock = null, waTick = null, waT0 = 0, waLocked = false;
-    function closeSheet() { waEnd(); holding = false; try { rec && rec.abort(); } catch (e) {} try { window.MWAndroid && window.MWAndroid.stopListen && window.MWAndroid.stopListen(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} if (sheet) sheet.remove(); if (dim) dim.remove(); sheet = dim = null; }
-    function speak(t) { try { if (!t || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/₹/g, '')); u.lang = 'hi-IN'; speechSynthesis.speak(u); } catch (e) {} }
+    let live = false, liveEmpty = 0;
+    function actClose() { if (!live) closeSheet(); }
+    function liveNext() { if (!live || !sheet) return; setTimeout(() => { if (live && sheet && !vActive) listen(false); }, 700); }
+    function closeSheet() { live = false; waEnd(); holding = false; try { rec && rec.abort(); } catch (e) {} try { window.MWAndroid && window.MWAndroid.stopListen && window.MWAndroid.stopListen(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} if (sheet) sheet.remove(); if (dim) dim.remove(); sheet = dim = null; }
+    function speak(t) { try { if (live || !t || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/₹/g, '')); u.lang = 'hi-IN'; speechSynthesis.speak(u); } catch (e) {} }
     function openSheet(hold) {
       if (!isOn()) return;
       closeSheet();
       dim = document.createElement('div'); dim.id = 'mwv-dim'; dim.addEventListener('click', closeSheet);
       sheet = document.createElement('div'); sheet.id = 'mwv-sheet';
-      sheet.innerHTML = `<div class="h"><span class="orb" id="mwv-orb"><i></i><i></i><i></i><i></i></span><span id="mwv-ttl">Boliye…</span> <span class="tag">✨ Gemini AI</span><button type="button" id="mwv-x" style="margin-left:auto;font-size:20px;border:none;background:none">✕</button></div>
+      sheet.innerHTML = `<div class="h"><span class="orb" id="mwv-orb"><i></i><i></i><i></i><i></i></span><span id="mwv-ttl">Boliye…</span> <span class="tag">✨ AI</span><button type="button" id="mwv-x" style="margin-left:auto;font-size:20px;border:none;background:none">✕</button></div>
 <textarea id="mwv-txt" placeholder="Jaise: Rahul 98xxxxxxxx, Vivo Y28 15000, glass free, 2000 baaki, save karke WhatsApp bhejo"></textarea>
 <div class="bt" style="margin-top:0"><button type="button" class="b1" id="mwv-again">🎤 Daba ke bolo</button><button type="button" class="b2" id="mwv-go">Samjho ➜</button></div>
 <div id="mwv-out"></div><div class="mwv-recbar"><span class="mwv-tm">● 0:00</span><span class="mwv-wave"><i></i><i></i><i></i><i></i><i></i></span><span class="mwv-cn">‹‹ Cancel ke liye khiskao</span></div><div class="mwv-lockbar"><button type="button" id="mwv-ldel" style="background:#fee2e2;color:#b91c1c">🗑 Cancel</button><span class="mwv-tm">● 0:00</span><button type="button" id="mwv-lsend" style="background:#16a34a;color:#fff">✓ Bhar do</button></div>`;
@@ -9026,17 +9043,20 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
     function vFinish() {
       if (vDone || !sheet) return; vDone = true;
       const t = (sheet.querySelector('#mwv-txt').value || '').trim();
-      if (t) understand(t); else ttl('Kuch suna nahi, button daba ke bolo');
+      if (live && t && /^(bas|bus|band karo|band|stop|ruko|बस|बंद करो|बंद|रुको)[\s.!]*$/i.test(t)) { closeSheet(); try { showToast('Live mode band'); } catch (e) {} return; }
+      if (t) { liveEmpty = 0; understand(t); }
+      else if (live) { if (++liveEmpty >= 3) { closeSheet(); try { showToast('Chup the, Live mode band', 'info'); } catch (e) {} } else liveNext(); }
+      else ttl('Kuch suna nahi, button daba ke bolo');
     }
     function listen(hold) {
       const ta = sheet.querySelector('#mwv-txt');
       holding = !!hold; vBase = hold ? '' : ''; vDone = false; ta.value = '';
-      out('');
+      if (!live) out('');
       const NB = window.MWAndroid;
       if (NB && typeof NB.canListen === 'function') {
         const join = (x, y) => (x && y ? x + ' ' + y : x || y);
         window.mwVoicePartial = (t) => { if (sheet) ta.value = join(vBase, t); };
-        window.mwVoiceState = (st) => { if (st === 'ready' && sheet) ttl(holding ? '🔴 Sun raha hoon… chhodo to kaam' : 'Sun raha hoon…', true); };
+        window.mwVoiceState = (st) => { if (st === 'ready' && sheet) ttl(holding ? '🔴 Sun raha hoon… chhodo to kaam' : live ? '⚡ Live: bolte jao… (✕ ya "bas" = band)' : 'Sun raha hoon…', true); };
         window.mwVoiceResult = (t, err) => {
           vActive = false; if (!sheet) return;
           if (t) { vBase = join(vBase, t); ta.value = vBase; }
@@ -9056,7 +9076,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       rec = new SR(); rec.lang = vLang(); rec.interimResults = true; rec.continuous = !!hold;
       let started = false;
       setTimeout(() => { if (sheet && !started) { try { rec.abort(); } catch (e) {} holding = false; ttl('Mic nahi khula: box mein tap karke keyboard ka 🎤 dabao'); ta.focus(); } }, 2500);
-      rec.onstart = () => { started = true; vActive = true; ttl(hold ? '🔴 Sun raha hoon… chhodo to kaam' : 'Sun raha hoon…', true); };
+      rec.onstart = () => { started = true; vActive = true; ttl(hold ? '🔴 Sun raha hoon… chhodo to kaam' : live ? '⚡ Live: bolte jao… (✕ ya "bas" = band)' : 'Sun raha hoon…', true); };
       rec.onresult = (e) => { let x = ''; for (const r of e.results) x += r[0].transcript; ta.value = x; };
       rec.onerror = (e) => { if (e.error === 'not-allowed') ttl('Mic ki permission do, ya keyboard 🎤 se bolo'); };
       rec.onend = () => { vActive = false; if (!sheet || !started) return; vFinish(); };
@@ -9125,7 +9145,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       const end = (e) => {
         if (e && e.cancelable) e.preventDefault(); if (!down) return; down = false;
         el.classList.remove('mwv-press'); el.style.transform = ''; if (done) return;
-        if (Date.now() - t0 < 350) { closeSheet(); try { showToast('Mic daba ke rakho, bolo, phir chhodo', 'info'); } catch (x) {} return; }
+        if (Date.now() - t0 < 350) { closeSheet(); startLive(); return; }
         waEnd(); release();
       };
       el.addEventListener('touchstart', start, { passive: false });
@@ -9138,18 +9158,25 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       el.addEventListener('click', (e) => e.preventDefault());
     }
 
+    function startLive() {
+      openSheet(false); if (!sheet) return;
+      live = true; liveEmpty = 0; sheet.classList.add('mwv-live'); if (dim) { dim.classList.add('mwv-clear'); dim.style.pointerEvents = 'none'; }
+      ttl('⚡ Live: bolte jao… (✕ ya "bas" = band)', true);
+      try { showToast('⚡ Live mode: bolte jao, ✕ se band', 'info'); } catch (e) {}
+    }
     // ---------- Run actions ----------
     let undoSnap = null, lastSavedId = null;
     async function understand(text) {
       text = (text || '').trim(); if (!sheet) return; if (!text) { ttl('Pehle kuch bolo ya likho'); const t2 = sheet.querySelector('#mwv-txt'); t2 && t2.focus(); return; }
-      ttl('Samajh raha hoon…', true); out('<div class="ans">⏳ Gemini soch raha hai… <span id="mwv-sec"></span></div>'); const t0 = Date.now(); const secT = setInterval(() => { const e = sheet && sheet.querySelector('#mwv-sec'); if (!e) return clearInterval(secT); e.textContent = Math.round((Date.now() - t0) / 1000) + 's'; }, 1000);
+      ttl('Samajh raha hoon…', true); out('<div class="ans">⏳ ' + (live ? vesc(text) + ' … ' : 'AI soch raha hai… ') + '<span id="mwv-sec"></span></div>'); const t0 = Date.now(); const secT = setInterval(() => { const e = sheet && sheet.querySelector('#mwv-sec'); if (!e) return clearInterval(secT); e.textContent = Math.round((Date.now() - t0) / 1000) + 's'; }, 1000);
       let r;
-      try { r = await gemini(text, fullCtx(text)); clearInterval(secT); } catch (e) { clearInterval(secT); ttl('Dikkat'); out(`<div class="ans">❌ ${vesc(e.message)}<br><span class="text-xs text-slate-500">Haath se kaam kar sakte ho, app normal chal rahi hai.</span></div>`); return; }
+      try { r = await gemini(text, fullCtx(text)); clearInterval(secT); } catch (e) { clearInterval(secT); ttl('Dikkat'); out(`<div class="ans">❌ ${vesc(e.message)}<br><span class="text-xs text-slate-500">Haath se kaam kar sakte ho, app normal chal rahi hai.</span></div>`); liveNext(); return; }
       ttl('Ho gaya');
       const acts = Array.isArray(r.actions) ? r.actions.filter((a) => a && a.do) : [];
-      if (!acts.length) { out(`<div class="ans">${vesc(r.doubt || r.reply || 'Samajh nahi aaya, thoda saaf bolo.')}</div>`); speak(r.doubt || r.reply); return; }
-      undoSnap = JSON.stringify(draft);
+      if (!acts.length) { out(`<div class="ans">${vesc(r.doubt || r.reply || 'Samajh nahi aaya, thoda saaf bolo.')}</div>`); speak(r.doubt || r.reply); liveNext(); return; }
+      undoSnap = JSON.stringify(draft); purSnap = purSnapNow();
       await runActions(acts, r, []);
+      liveNext();
     }
     async function runActions(acts, r, steps) {
       const warns = []; let answer = '', keepOpen = false;
@@ -9170,7 +9197,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         } catch (e) { console.error(e); warns.push(`${a.do}: ${e.message}`); }
       }
       if (r.doubt) warns.unshift(r.doubt);
-      if (!keepOpen && !answer && !warns.length && steps.every((s) => s.startsWith('📂'))) { closeSheet(); try { showToast(steps.join(' · ') || 'Ho gaya'); } catch (e) {} speak(r.reply); return; }
+      if (!live && !keepOpen && !answer && !warns.length && steps.every((s) => s.startsWith('📂'))) { closeSheet(); try { showToast(steps.join(' · ') || 'Ho gaya'); } catch (e) {} speak(r.reply); return; }
       showSteps(steps, warns, answer, r, null);
     }
     function draftReady() { return !!(draft.customer.name || '').trim() && (draft.items || []).some((i) => (i.name || '').trim() && Number(i.qty) > 0); }
@@ -9186,11 +9213,15 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         h += `<div class="ans" style="font-weight:600">Bill: ${vesc(draft.customer.name)} · Total ${rs(t.grandTotal)}</div>
 <div class="bt"><button type="button" class="b1" id="mwv-undo">↶ Undo</button><button type="button" class="b3" id="mwv-save">✓ Save karo${extra.length ? ' + ' + extra.join(' + ') : ''}</button></div>`;
       } else {
-        h += `<div class="bt">${undoSnap && steps.some((s) => s.startsWith('✏️')) ? '<button type="button" class="b1" id="mwv-undo">↶ Undo</button>' : ''}<button type="button" class="b2" id="mwv-ok">Theek hai</button></div>`;
+        const purDid = steps.some((s) => s.startsWith('📦'));
+        if (purDid) { const pt = purTotals(); h += `<div class="ans" style="font-weight:600">Purchase: ${pt.models} model · ${pt.pcs} piece · Kul ${rs(pt.amt)}</div>`; }
+        h += `<div class="bt">${purDid && purSnap ? '<button type="button" class="b1" id="mwv-pundo">↶ Undo</button>' : undoSnap && steps.some((s) => s.startsWith('✏️')) ? '<button type="button" class="b1" id="mwv-undo">↶ Undo</button>' : ''}${purDid || steps.some((s) => s.startsWith('💾 Purchase')) ? '<button type="button" class="b3" id="mwv-psave">✓ Purchase Save karo</button>' : ''}<button type="button" class="b2" id="mwv-ok">${live ? 'Live band' : 'Theek hai'}</button></div>`;
       }
       out(h);
       const u = sheet.querySelector('#mwv-undo'); if (u) u.onclick = () => { try { draft = JSON.parse(undoSnap); renderBilling(); showToast('Pehle jaisa kar diya'); } catch (e) {} closeSheet(); };
       const ok = sheet.querySelector('#mwv-ok'); if (ok) ok.onclick = closeSheet;
+      const pu = sheet.querySelector('#mwv-pundo'); if (pu) pu.onclick = () => { purRestore(purSnap); purSnap = null; try { showToast('Purchase pehle jaisi kar di'); } catch (e) {} if (!live) closeSheet(); else out(''); };
+      const ps = sheet.querySelector('#mwv-psave'); if (ps) ps.onclick = () => { purSaveTap(); };
       const sv = sheet.querySelector('#mwv-save'); if (sv) sv.onclick = () => saveThen(pendingAfterSave, r);
       speak(pendingAfterSave ? (r.reply || 'Bill tayaar hai, save dabao') : (answer ? answer.split('\n')[0] : r.reply));
     }
@@ -9204,7 +9235,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       if (!inv) { out('<div class="ans">❌ Save nahi hua, bill check karo.</div>'); return; }
       lastSavedId = inv.id;
       const steps = [`💾 Bill save: ${inv.number}`];
-      if (rest && rest.length) { await runActions(rest, r, steps); } else { closeSheet(); try { showToast('Bill save ho gaya'); } catch (e) {} }
+      if (rest && rest.length) { await runActions(rest, r, steps); } else if (live) { out(`<div class="ans"><div class="step">${vesc(steps[0])}</div></div>`); try { showToast('Bill save ho gaya'); } catch (e) {} liveNext(); } else { closeSheet(); try { showToast('Bill save ho gaya'); } catch (e) {} }
     }
 
     function findProd(name) { const n = low(name); return (state.products || []).find((p) => low(p.name) === n) || (state.products || []).find((p) => n && low(p.name).includes(n)) || null; }
@@ -9231,6 +9262,100 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         inv.find((i) => low(i.customer && i.customer.name) === l) || inv.find((i) => l && low(i.customer && i.customer.name).includes(l)) || null;
     }
 
+    // ---------- Purchase / stock entry by voice (Save hamesha haath se) ----------
+    let purSnap = null; const purWant = {};
+    function purCats() { return [...document.querySelectorAll('#pur-category option')].map((o) => o.value).filter(Boolean); }
+    function ensurePur() { if (activeTab !== 'imei') switchTab('imei'); }
+    const PF = ['pur-supplier', 'pur-date', 'pur-bill-no', 'pur-model-name', 'pur-category', 'pur-cost', 'pur-hsn', 'pur-gst', 'pur-imeis', 'pur-qty', 'pur-brand'];
+    function purSnapNow() { try { const f = {}; PF.forEach((id) => { const e = document.getElementById(id); if (e) f[id] = e.value; }); return JSON.stringify({ q: purQueue, f, w: purWant }); } catch (e) { return null; } }
+    function purRestore(sn) { try { const o = JSON.parse(sn); purQueue.length = 0; o.q.forEach((x) => purQueue.push(x)); Object.keys(o.f).forEach((id) => { const e = document.getElementById(id); if (e) e.value = o.f[id]; }); Object.keys(purWant).forEach((k) => delete purWant[k]); Object.assign(purWant, o.w || {}); purRenderQueue(); } catch (e) {} }
+    function purTotals() { let pcs = 0, amt = 0; const all = purQueue.slice(); try { const f = purReadItem(); if (f.productName) all.push(f); } catch (e) {} all.forEach((it) => { const n = it.imeis.length || it.qty; pcs += n; amt += n * it.purchasePrice; }); return { models: all.length, pcs, amt }; }
+    function purSaveTap() {
+      ensurePur(); const sub = document.querySelector('#purchase-entry-form button[type=submit]'); if (!sub) return;
+      const before = purQueue.length; sub.click();
+      setTimeout(() => { if (!purQueue.length && before) { Object.keys(purWant).forEach((k) => delete purWant[k]); if (live) { out('<div class="ans"><div class="step">💾 Purchase save ho gayi</div></div>'); liveNext(); } else closeSheet(); } }, 500);
+    }
+    const titleCase = (t) => String(t || '').trim().replace(/\s+/g, ' ').replace(/\b([a-z])/g, (m) => m.toUpperCase());
+    const purImeiList = (l) => (Array.isArray(l) ? l : String(l || '').split(/[\s,]+/)).map((x) => digits(x)).filter((d) => d.length >= 8);
+    function purFormItem() { try { return purReadItem(); } catch (e) { return { productName: '', imeis: [], qty: 0 }; } }
+    function purSetForm(it) {
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+      set('pur-model-name', it.productName); set('pur-model-search', it.productName); if (it.category) set('pur-category', it.category);
+      set('pur-cost', it.purchasePrice || ''); set('pur-hsn', it.hsn || '8517'); set('pur-gst', String(it.gst ?? 18));
+      set('pur-imeis', it.imeis.join('\n')); set('pur-qty', it.imeis.length ? '' : (it.qty || '')); set('pur-brand', it.brand || '');
+      try { window.pkShowBrand && window.pkShowBrand(); } catch (e) {}
+    }
+    function purMake(x) {
+      const p = findProd(x.name); const nm = p ? p.name : titleCase(toRoman(x.name)); if (!nm) return null;
+      const cats = purCats(); let cat = (p && p.category && cats.includes(p.category)) ? p.category : cats.find((c) => low(c) === low(x.category)) || '';
+      const imeiWala = p ? !p.trackQty : x.imeiWala !== false;
+      if (!cat) cat = cats.find((c) => (imeiWala ? /mobile|phone|smart/i : /access|charg|cover/i).test(c)) || (document.getElementById('pur-category') || {}).value || cats[0] || '';
+      const imeis = purImeiList(x.imeis); const want = Math.max(0, Math.round(Number(x.qty) || 0));
+      let rate = Number(x.rate) || 0; const n = imeis.length || want || 1;
+      if (!rate && Number(x.total)) rate = Math.round(Number(x.total) / n * 100) / 100;
+      let brand = (p && p.brand) || ''; try { brand = brand || brandGuess(nm) || ''; } catch (e) {}
+      return { it: { productName: nm, category: cat, purchasePrice: rate, hsn: p ? (p.hsn || (imeiWala ? '8517' : '')) : '8517', gst: p ? Number(p.gst ?? 18) : 18, imeis, qty: imeiWala ? 0 : (want || 1), brand }, want, imeiWala, isNew: !p };
+    }
+    function purDesc(it, want) { const n = it.imeis.length || it.qty; return `${it.productName} · ${n}${want && want > n ? '/' + want : ''} pc × ${rs(it.purchasePrice)}${it.purchasePrice ? ' = ' + rs(n * it.purchasePrice) : ''}${it.imeis.length ? ' · IMEI ' + it.imeis.map((x) => '..' + x.slice(-4)).join(' ') : ''}`; }
+    function purPlace(m, ws) {
+      const it = m.it; const k = low(it.productName);
+      if (m.imeiWala && !it.imeis.length && !m.want) m.want = 1;
+      const incomplete = m.imeiWala && it.imeis.length < Math.max(1, m.want);
+      if (!incomplete) { purQueue.push(it); delete purWant[k]; }
+      else {
+        const f = purFormItem();
+        if (f.productName && low(f.productName) !== k) { if (f.imeis.length || f.qty > 0) purQueue.push(f); else ws.push(`${f.productName} form se hataya (IMEI nahi tha)`); }
+        purSetForm(it); purWant[k] = Math.max(1, m.want);
+        ws.push(`${it.productName}: ${purWant[k] - it.imeis.length} IMEI aur bolo`);
+      }
+      if (!it.purchasePrice) ws.push(`${it.productName}: rate bolo`);
+    }
+    function purFind(name) {
+      const n = low(name); const f = purFormItem();
+      if (f.productName && (low(f.productName) === n || (n && low(f.productName).includes(n)))) return { form: true, it: f };
+      let i = purQueue.findIndex((x) => low(x.productName) === n); if (i < 0) i = purQueue.findIndex((x) => n && low(x.productName).includes(n));
+      if (i < 0 && !n && f.productName) return { form: true, it: f };
+      if (i < 0 && !n && purQueue.length) i = purQueue.length - 1;
+      return i >= 0 ? { form: false, i, it: purQueue[i] } : null;
+    }
+    function purAdd(a) {
+      ensurePur(); const ws = [], st = [];
+      const set = (id, v) => { const e = document.getElementById(id); if (e && v) e.value = v; };
+      if (a.supplier) { set('pur-supplier', titleCase(toRoman(a.supplier))); st.push('Supplier ' + titleCase(toRoman(a.supplier))); }
+      if (a.date && /^\d{4}-\d{2}-\d{2}$/.test(a.date)) set('pur-date', a.date);
+      if (a.billNo) set('pur-bill-no', String(a.billNo).toUpperCase());
+      (a.items || []).forEach((x) => {
+        const ex = x && x.name && purFind(x.name);
+        if (ex && low(ex.it.productName) === low((findProd(x.name) || {}).name || x.name)) { const r2 = purEdit({ name: x.name, rate: x.rate, total: x.total, qty: x.qty, addImeis: x.imeis }); if (r2.step) st.push(r2.step.replace(/^📦 /, '')); if (r2.warn) ws.push(r2.warn); return; }
+        const m = purMake(x || {}); if (!m) return;
+        const dup = m.it.imeis.filter((im) => (state.imeiStock || []).some((s) => s.imei === im && s.status === 'In Stock'));
+        if (dup.length) ws.push(`IMEI ${dup.map((d) => '..' + d.slice(-4)).join(' ')} pehle se stock mein hai`);
+        purPlace(m, ws); st.push((m.isNew ? '🆕 ' : '') + purDesc(m.it, m.want));
+      });
+      purRenderQueue();
+      return { step: '📦 ' + (st.join(' | ') || 'Purchase khola'), warn: ws.join(' · ') || null };
+    }
+    function purEdit(a) {
+      ensurePur(); const f = purFind(a.name); if (!f) return { warn: `${a.name || 'Item'} purchase mein nahi mila` };
+      const it = f.it; const k = low(it.productName); const ws = [];
+      const add = purImeiList(a.addImeis).filter((x) => !it.imeis.includes(x)); const rem = purImeiList(a.removeImeis);
+      it.imeis = it.imeis.filter((x) => !rem.some((r) => x.endsWith(r))).concat(add);
+      if (a.qty) { if (it.imeis.length || purWant[k]) purWant[k] = Math.max(1, Number(a.qty) || 1); else it.qty = Math.max(1, Number(a.qty) || 1); }
+      if (a.rate !== null && a.rate !== undefined && a.rate !== '' && Number(a.rate)) it.purchasePrice = Number(a.rate);
+      else if (Number(a.total)) { const n = it.imeis.length || purWant[k] || it.qty || 1; it.purchasePrice = Math.round(Number(a.total) / n * 100) / 100; }
+      if (f.form) {
+        const want = purWant[k] || 0;
+        if (want && it.imeis.length >= want) { purQueue.push(it); purClearItem(); delete purWant[k]; }
+        else { purSetForm(it); if (want) ws.push(`${it.productName}: ${want - it.imeis.length} IMEI aur bolo`); }
+      } else purQueue[f.i] = it;
+      purRenderQueue();
+      return { step: '📦 ' + purDesc(it, purWant[k]), warn: ws.join(' · ') || null };
+    }
+    function purRemove(a) {
+      ensurePur(); const f = purFind(a.name); if (!f) return { warn: `${a.name} purchase mein nahi mila` };
+      if (f.form) { purClearItem(); delete purWant[low(f.it.productName)]; } else purQueue.splice(f.i, 1);
+      purRenderQueue(); return { step: `📦 ${f.it.productName} hataya` };
+    }
     async function doAction(a) {
       switch (a.do) {
         case 'new_bill': { editingInvoiceId = null; draft = createEmptyDraft(); switchTab('billing'); renderBilling(); return { step: '✏️ Naya bill khola' }; }
@@ -9303,11 +9428,15 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         }
         case 'find_bill': {
           const inv = resolveBill(a.q); if (!inv) return { warn: `"${a.q}" ka bill nahi mila` };
-          closeSheet(); setTimeout(() => { try { openInvoicePreview(inv); } catch (e) {} }, 200);
+          actClose(); setTimeout(() => { try { openInvoicePreview(inv); } catch (e) {} }, 200);
           return { step: `📂 Bill khola: ${inv.number}` };
         }
         case 'open': return openTarget(a);
         case 'query': return { answer: answerQuery(a), keepOpen: true };
+        case 'purchase': return purAdd(a);
+        case 'purchase_edit': return purEdit(a);
+        case 'purchase_remove': return purRemove(a);
+        case 'purchase_save': ensurePur(); return { step: '💾 Purchase tayaar: neeche Save dabao' };
         default: return { warn: `"${a.do}" abhi nahi aata` };
       }
     }
@@ -9318,12 +9447,12 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
       await waPdfShare(inv);
     }
     function openTarget(a) {
-      if (a.report) { try { if (RP_LIST.some((x) => x[0] === a.report)) { closeSheet(); rpOpen(a.report); return { step: '📂 ' + rpTitle(a.report) }; } } catch (e) {} }
+      if (a.report) { try { if (RP_LIST.some((x) => x[0] === a.report)) { actClose(); rpOpen(a.report); return { step: '📂 ' + rpTitle(a.report) }; } } catch (e) {} }
       if (a.option && a.option.includes('|')) {
         const [tab, label] = a.option.split('|');
         if (DANGER.test(label)) return { warn: `"${label}" haath se dabao` };
         if (document.getElementById('tab-' + tab)) {
-          closeSheet(); switchTab(tab);
+          actClose(); switchTab(tab);
           setTimeout(() => {
             const sec = document.getElementById('tab-' + tab); if (!sec) return;
             const el = [...sec.querySelectorAll('button, a, [role="button"], [data-vrep]')].find((e) => (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim() === label.trim());
@@ -9333,7 +9462,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
         }
       }
       const tab = a.tab || (a.option || '').split('|')[0];
-      if (tab) { try { closeSheet(); switchTab(tab); return { step: '📂 ' + (TAB_NAMES[tab] || tab) }; } catch (e) { return { warn: `"${tab}" screen nahi mili` }; } }
+      if (tab) { try { actClose(); switchTab(tab); return { step: '📂 ' + (TAB_NAMES[tab] || tab) }; } catch (e) { return { warn: `"${tab}" screen nahi mili` }; } }
       return { warn: 'Kaunsi screen kholni hai?' };
     }
 
@@ -9422,7 +9551,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612162315';
+window.MW_BUILD='202612170030';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
