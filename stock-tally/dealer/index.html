@@ -727,6 +727,37 @@
           .replace(/"/g, '&quot;');
       }
 
+      function openRenameModal(it) {
+        if (!ownerOn()) { showToast('Naam sirf Owner badal sakta hai', 'error'); return; }
+        openModal('Model Naam Badlo', (body) => {
+          body.innerHTML = `
+            <div class="space-y-2">
+              <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Brand</label><input id="rn-b" type="text" value="${escapeHtml(it.brand || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" /></div>
+              <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Model</label><input id="rn-m" type="text" value="${escapeHtml(it.model || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" /></div>
+              <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Variant</label><input id="rn-v" type="text" value="${escapeHtml(it.variant || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" /></div>
+              <div class="flex gap-2 pt-2">
+                <button type="button" id="rn-cancel" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Rehne Do</button>
+                <button type="button" id="rn-save" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save Karo</button>
+              </div>
+            </div>`;
+          body.querySelector('#rn-cancel').addEventListener('click', closeModal);
+          body.querySelector('#rn-save').addEventListener('click', () => {
+            const nb = body.querySelector('#rn-b').value.trim(), nm = body.querySelector('#rn-m').value.trim(), nv = body.querySelector('#rn-v').value.trim();
+            if (!nm) { showToast('Model ka naam khali nahi ho sakta', 'error'); return; }
+            if (nb === it.brand && nm === it.model && nv === it.variant) { closeModal(); return; }
+            const clash = db.stock.find((s) => s.id !== it.id && s.category === it.category && String(s.brand).toLowerCase() === nb.toLowerCase() && String(s.model).toLowerCase() === nm.toLowerCase() && String(s.variant).toLowerCase() === nv.toLowerCase());
+            if (clash) { showToast('Ye model + variant pehle se hai', 'error'); return; }
+            const oldN = `${it.brand} ${it.model} (${it.variant})`;
+            it.brand = nb; it.model = nm; it.variant = nv;
+            db.logs.unshift({ time: nowTimestamp(), type: 'ADDCAT', category: it.category, brand: nb, model: nm, variant: nv, color: '', change: 0, newQty: getModelTotal(it), note: `Model naam badla: ${oldN} → ${nb} ${nm} (${nv})` });
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`Naam badal gaya: ${nb} ${nm} (${nv})`, 'success');
+          });
+        });
+      }
+
       const catTap = { cat: '', n: 0, t: 0 };
       function renameCategory(oldName) {
         if (!ownerOn()) { showToast('Category ka naam sirf Owner badal sakta hai', 'error'); return; }
@@ -1005,7 +1036,7 @@
                   ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span title="Low Stock" class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-200"></span>` : ''}
                   ${anyMismatch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">Farak</span>` : allChecked ? `<span title="Sahi" class="inline-flex w-4 h-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">✓</span>` : ''}
                 </div>
-                <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}</h3>
+                <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}${ownerOn() ? ` <button type="button" data-rename="1" title="Naam Badlo" aria-label="Naam Badlo" class="inline-flex align-middle ml-1 p-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}</h3>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <div class="text-right">
@@ -1023,8 +1054,10 @@
             <div class="${isOpen ? '' : 'hidden '}space-y-1.5 pt-2 border-t ${anyMismatch ? 'border-rose-200' : 'border-slate-100'}" data-color-rows></div>
           `;
 
+          const renBtnT = card.querySelector('[data-rename]');
+          if (renBtnT) renBtnT.addEventListener('click', (e) => { e.stopPropagation(); openRenameModal(item); });
           card.querySelector('[data-action="toggle-tally"]').addEventListener('click', (e) => {
-            if (e.target.closest('[data-action="all-ok"]') || e.target.closest('[data-action="hide-model"]')) return;
+            if (e.target.closest('[data-action="all-ok"]') || e.target.closest('[data-action="hide-model"]') || e.target.closest('[data-rename]')) return;
             expandedTally[item.id] = !expandedTally[item.id];
             renderTally();
           });
@@ -1345,7 +1378,7 @@
                   ${(db.lowStockLimit > 0 && totalQty > 0 && totalQty <= db.lowStockLimit) ? `<span title="Low Stock" class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-200"></span>` : ''}
                   ${hasNeg ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">-ve</span>` : ''}
                 </div>
-                <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}</h3>
+                <h3 class="text-sm font-bold text-slate-900 mt-0.5 break-words">${escapeHtml(fullName(item))}${ownerOn() ? ` <button type="button" data-rename="1" title="Naam Badlo" aria-label="Naam Badlo" class="inline-flex align-middle ml-1 p-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}</h3>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <div class="text-right">
@@ -1364,8 +1397,10 @@
             </div>
           `;
 
+          const renBtnI = card.querySelector('[data-rename]');
+          if (renBtnI) renBtnI.addEventListener('click', (e) => { e.stopPropagation(); openRenameModal(item); });
           card.querySelector('[data-act="toggle-io"]').addEventListener('click', (e) => {
-            if (e.target.closest('[data-act="hide-model"]')) return;
+            if (e.target.closest('[data-act="hide-model"]') || e.target.closest('[data-rename]')) return;
             expandedInOut[item.id] = !expandedInOut[item.id];
             renderInOut();
           });
