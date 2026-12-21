@@ -5746,7 +5746,13 @@ const SM_SEED = { 'itel|p806/128': 'itel|power806/128', 'lava|evo6/128': 'lava|e
 function smPin() { return localStorage.getItem('mw_tally_pin') || localStorage.getItem('mwst_pin') || ''; }
 function smBr(b) { b = String(b || '').toLowerCase().replace(/\s+/g, ' ').trim(); if (/redmi|xiaomi|poco/.test(b)) return 'redmi'; if (/^i ?kall$|^i$/.test(b)) return 'ikall'; if (/boltt/.test(b)) return 'lava'; if (/one ?plus|^one$/.test(b)) return 'oneplus'; if (/ai\+/.test(b)) return 'ai+'; if (/nok/.test(b)) return 'nokia'; return b; }
 const SM_STOP = new Set(['5g', '4g', 'moto', 'phone', 'nokai', 'nokia', 'redmi', 'poco', 'xiaomi', 'samsung', 'vivo', 'oppo', 'infinix', 'itel', 'jio', 'lava', 'motorola', 'realme', 'tecno', 'hmd', 'iqoo', 'nothing', 'caul', 'ai+', 'oneplus', 'bharat', 'kall', 'ikall', 'barphone', 'boltt', 'apple', 'iphone']);
-function smKey(brand, txt) {
+function smKey(brand, txt, cat) {
+  // Cashify phones: alag group, naam me brand/Nord/Cashify ignore — Rohit 2026-12-21
+  if (/cashify/i.test(String(brand || '') + ' ' + String(txt || '') + ' ' + String(cat || ''))) {
+    let c = String(txt || '').toLowerCase().replace(/one\s*plus/g, 'oneplus').replace(/(\d+)\s*gb/g, '$1').replace(/[()]/g, ' ');
+    const cw = c.split(/\s+/).filter((w) => w && w !== 'cashify' && w !== 'nord' && w !== '5g' && w !== '4g' && !SM_STOP.has(w) && !(w === 'i' || w === 'one'));
+    return 'cashify|' + cw.join('').replace(/[^a-z0-9+\/]/g, '');
+  }
   let t = String(txt || '').toLowerCase().replace(/one\s*plus/g, 'oneplus').replace(/(\d+)\s*gb/g, '$1').replace(/\bplus\b/g, '+').replace(/[()]/g, ' ');
   const ws = t.split(/\s+/).filter((w) => w && !SM_STOP.has(w) && !(w === 'i' || w === 'one'));
   return smBr(brand) + '|' + ws.join('').replace(/[^a-z0-9+\/]/g, '');
@@ -5767,15 +5773,15 @@ async function smFetch(force) {
 function smCalc() {
   const T = {}, B = {}, TN = {}, BN = {}, links = smLinks();
   (SM.data || []).forEach((s) => {
-    if (s.hidden || !/^(mobiles|keypad phone|smartphone)$/i.test(String(s.category || '').trim())) return;
+    if (s.hidden || !/^(mobiles|keypad phone|smartphone|cashify)$/i.test(String(s.category || '').trim())) return;
     const q = Object.values(s.colors || {}).reduce((a, v) => a + (Number(v) || 0), 0);
-    const k = smKey(s.brand, (s.model || '') + ' ' + (s.variant || ''));
-    T[k] = (T[k] || 0) + q; if (q > 0 || !TN[k]) TN[k] = [s.brand, s.model, s.variant].filter(Boolean).join(' ');
+    const k = smKey(s.brand, (s.model || '') + ' ' + (s.variant || ''), s.category);
+    T[k] = (T[k] || 0) + q; if (q > 0 || !TN[k]) TN[k] = (/cashify/i.test(s.category || '') && !/cashify/i.test(s.brand || '') ? 'Cashify ' : '') + [s.brand, s.model, s.variant].filter(Boolean).join(' ');
   });
   (state.imeiStock || []).forEach((x) => {
     if (x.status !== 'In Stock') return;
-    let k = smKey(x.brand, x.productName); if (links[k]) k = links[k];
-    if (!/^(smartphone|keypad phone|mobiles)$/i.test(String(x.category || '').trim()) && !(k in T)) return;
+    let k = smKey(x.brand, x.productName, x.category); if (links[k]) k = links[k];
+    if (!/^(smartphone|keypad phone|mobiles|cashify)$/i.test(String(x.category || '').trim()) && !(k in T)) return;
     B[k] = (B[k] || 0) + 1; BN[k] = BN[k] || x.productName;
   });
   const keys = [...new Set([...Object.keys(T), ...Object.keys(B)])];
@@ -9379,7 +9385,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612211400';
+window.MW_BUILD='202612212056';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
