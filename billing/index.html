@@ -5780,7 +5780,7 @@ function smCalc() {
   });
   (state.imeiStock || []).forEach((x) => {
     if (x.status !== 'In Stock') return;
-    let k = smKey(x.brand, x.productName, x.category); if (links[k]) k = links[k];
+    let k = smKey(x.brand, x.productName, x.category); if (links[k] && !(k in T)) k = links[k]; // purana jod ignore agar naam ab Tally me seedha milta hai — 2026-12-21
     if (!/^(smartphone|keypad phone|mobiles|cashify)$/i.test(String(x.category || '').trim()) && !(k in T)) return;
     B[k] = (B[k] || 0) + 1; BN[k] = BN[k] || x.productName;
   });
@@ -9385,7 +9385,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612212056';
+window.MW_BUILD='202612212106';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
