@@ -49,6 +49,8 @@
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Device Buyback &amp; KYC Register</h1>
           <p class="text-xs text-slate-500">Second-hand device purchase, customer ID &amp; profit tracker</p>
+          <p id="lastBackupLine" class="text-[11px] font-medium text-emerald-700" style="display:none"></p>
+          <p id="pendLine" class="text-[11px] font-semibold text-rose-600" style="display:none"></p>
         </div>
       </div>
 
@@ -647,6 +649,12 @@
       updateSyncBadge();
     }
 
+    function showBackupInfo(lb, pn) {
+      const l = document.getElementById('lastBackupLine'), q = document.getElementById('pendLine');
+      if (l) { if (lb) { l.textContent = 'Last backup: ' + lb; l.style.display = ''; } else { l.style.display = 'none'; } }
+      if (q) { if (pn > 0) { q.textContent = pn + ' entry phone mein ruki hai, Sheet mein bhej raha hai...'; q.style.display = ''; } else { q.style.display = 'none'; } }
+    }
+
     function updateSyncBadge() {
       const dot = document.getElementById('syncDot');
       const label = document.getElementById('syncLabel');
@@ -695,6 +703,7 @@
           const merged = keepLocal.concat(data.entries);
           const changed = JSON.stringify(merged) !== JSON.stringify(entries);
           if (pend.length) setTimeout(retryPend, 500);
+          showBackupInfo(data.lastBackup, pend.length);
           if (changed) {
             entries = merged;
             saveEntries();
