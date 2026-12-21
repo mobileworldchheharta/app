@@ -5377,6 +5377,35 @@ function openPurPrint(g) {
   document.getElementById('preview-modal').classList.remove('hidden');
   try { lucide.createIcons(); } catch (e) {}
 }
+async function purSharePdf(g) {
+  showToast('PDF ban raha hai...', 'info');
+  let blob;
+  try {
+    await waLibs();
+    openPurPrint(g);
+    document.getElementById('preview-modal').classList.add('hidden');
+    const src = document.getElementById('print-area');
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;background:#fff;padding:0;z-index:-1';
+    const c = src.cloneNode(true); c.removeAttribute('id'); c.style.cssText = 'width:780px;margin:10px;overflow:visible;transform:none';
+    box.appendChild(c); document.body.appendChild(box);
+    try {
+      const cv = await html2canvas(c, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+      const W = 200, ph = 287, h = cv.height * W / cv.width, img = cv.toDataURL('image/jpeg', 0.92);
+      if (h <= ph * 1.6) { const k = Math.min(1, ph / h); pdf.addImage(img, 'JPEG', 5 + (W - W * k) / 2, 5, W * k, h * k); }
+      else { let y = 0; while (y < h) { pdf.addImage(img, 'JPEG', 5, 5 - y, W, h); y += ph; if (y < h) pdf.addPage(); } }
+      blob = pdf.output('blob');
+    } finally { box.remove(); }
+  } catch (e) { showToast('PDF nahi bani, internet check karo', 'error'); return; }
+  const mm = String(g.sup || '').match(/^(.*)\s\(([^()]+)\)$/); const sup = mm ? mm[1] : String(g.sup || ''); const bno = mm ? mm[2] : '';
+  const name = ('Purchase_' + sup + (bno ? '_' + bno : '') + '_' + (g.d || '')).replace(/[^A-Za-z0-9-]+/g, '_').replace(/_+/g, '_') + '.pdf';
+  const msg = 'Purchase Bill - ' + sup + (bno ? ' (Bill ' + bno + ')' : '') + ', ' + (g.d || '') + ', ' + fmtINR(g.amt);
+  if (window.MWAndroid && MWAndroid.shareWa) { MWAndroid.shareWa(await waB64(blob), name, '', msg); return; }
+  const f = new File([blob], name, { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: msg }); } catch (e) {} return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); showToast(name + ' save ho gayi (Downloads)');
+}
 function openPurDetail(g) {
   const n2 = (v) => (Number(v) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
   const items = g.items.map((m, i) => `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:0 8px 8px">
@@ -5388,8 +5417,9 @@ ${m.sold ? `<div style="font-size:11px;color:#b45309;margin-top:3px">${m.sold} p
 <div style="background:#dbeafe;color:#1e40af;display:flex;justify-content:space-between;padding:6px 14px;margin-top:6px;font-size:12px;font-weight:700"><span>Billed Items</span><span style="font-weight:400">Purchase rate</span></div>
 <div style="padding-top:8px">${items}</div>
 <div style="background:#fff;padding:6px 14px 12px;margin-top:6px;font-size:14px">${bdRow('Total Qty', n2(g.q))}${bdRow('<b>Total Amount</b>', '<b>' + fmtINR(g.amt) + '</b>', 'font-size:15px')}</div>`;
-  const el = bdShell('pur', 'Purchase', `<button type="button" id="bd-print" style="border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:12px;border-radius:8px;padding:6px 9px">Print</button>`, body, true);
+  const el = bdShell('pur', 'Purchase', `<button type="button" id="bd-pshare" title="Share" aria-label="Share" style="border:1px solid #cbd5e1;background:#fff;color:#16a34a;border-radius:8px;padding:5px 8px;margin-right:6px;line-height:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg></button><button type="button" id="bd-print" style="border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:12px;border-radius:8px;padding:6px 9px">Print</button>`, body, true);
   el.querySelector('#bd-print').onclick = () => openPurPrint(g);
+  el.querySelector('#bd-pshare').onclick = () => purSharePdf(g);
   const d = el.querySelector('#bd-del');
   if (d) d.onclick = () => {
     if (g.sold) { showToast(`${g.sold} pc bik chuke / return hain. Pehle unka sale bill ya return hatao`, 'error'); return; }
@@ -9349,7 +9379,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612152345';
+window.MW_BUILD='202612211400';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
