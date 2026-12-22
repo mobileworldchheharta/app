@@ -410,7 +410,7 @@
       let lastSynced = null;
       try { lastSynced = JSON.parse(localStorage.getItem(STORAGE_KEY + '_base') || 'null'); } catch (e) {}
       // Dealer app: PIN sirf ek baar, phir isi phone par yaad (localStorage)
-      const PIN_STORE = location.pathname.indexOf('/dealer') > -1 ? localStorage : sessionStorage;
+      const PIN_STORE = localStorage;
       let shopPin = PIN_STORE.getItem('mwst_pin') || '';
       let ownerPin = location.pathname.indexOf('/dealer') > -1 ? (localStorage.getItem('mwst_opin') || '') : '';
       let syncing = false, syncAgain = false, syncTimer = null;
@@ -505,7 +505,7 @@
         return n;
       }
       function askShopPin() {
-        const p = (prompt(IS_DEALER ? 'Stock App ka 4 digit PIN daalo' : 'Apna 4 digit PIN daalo') || '').trim();
+        const p = (prompt(IS_DEALER ? 'Stock App ka 4 digit PIN daalo' : 'Shop ka 4 digit PIN daalo') || '').trim();
         if (p) { shopPin = p; PIN_STORE.setItem('mwst_pin', p); }
         if (p && !staffName()) { if (IS_DEALER) localStorage.setItem('mwst_name', 'Owner'); else askStaffName(); }
         return Boolean(p);
@@ -515,9 +515,13 @@
         shopPin = ''; try { PIN_STORE.removeItem('mwst_pin'); } catch (e) {}
         document.body.innerHTML = '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;background:#fff"><div style="width:96px;height:96px;border-radius:50%;background:#fee2e2;color:#dc2626;font-size:56px;font-weight:800;line-height:96px">!</div><h2 style="margin:20px 0 8px;font-size:22px;color:#0f172a">Aapka access band hai</h2><p style="color:#475569;font-size:15px;line-height:1.5">Owner se baat karo.<br>Stock dekhna ya entry karna abhi nahi ho sakta.</p><button onclick="location.reload()" style="margin-top:24px;padding:10px 22px;border-radius:12px;border:0;background:#0f172a;color:#fff;font-weight:700">Dobara try karo</button></div>';
       }
+      function getDev() { let d = localStorage.getItem('mwst_dev'); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('mwst_dev', d); } return d; }
+      function staffPending(msg) {
+        document.body.innerHTML = '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;background:#fff"><div style="width:96px;height:96px;border-radius:50%;background:#fef3c7;color:#b45309;font-size:52px;font-weight:800;line-height:96px">&#8987;</div><h2 style="margin:20px 0 8px;font-size:22px;color:#0f172a">Owner ke ON karne ka intezaar</h2><p style="color:#475569;font-size:15px;line-height:1.5">Yeh phone Owner ki list mein aa gaya hai (' + String(staffName() || 'Naya phone').replace(/[<>&"]/g, '') + ').<br>Owner ON karega tab app chalega.</p><button onclick="location.reload()" style="margin-top:24px;padding:10px 22px;border-radius:12px;border:0;background:#0f172a;color:#fff;font-weight:700">Dobara check karo</button></div>';
+      }
       function staffName() { return (localStorage.getItem('mwst_name') || '').trim(); }
       function askStaffName() {
-        const n = (prompt('Aapka naam likho (har entry par dikhega)', staffName()) || '').trim();
+        const n = (prompt('Aapka naam likho (jaise Sahil, Dev)', staffName()) || '').trim();
         if (n) localStorage.setItem('mwst_name', n.slice(0, 20));
       }
       function tagNewLogs() {
@@ -530,7 +534,7 @@
         });
       }
       async function apiCall(body) {
-        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: shopPin, app: IS_DEALER ? 'dealer' : 'staff' }, body)) });
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: shopPin, app: IS_DEALER ? 'dealer' : 'staff' }, IS_DEALER ? {} : { dev: getDev(), name: staffName() }, body)) });
         return res.json();
       }
       function canAutoRender() {
@@ -557,7 +561,7 @@
           const data = await apiCall(body);
           if (!data || !data.ok) {
             db.logs.forEach((l) => { delete l._sent; });
-            if (data && data.blocked && !IS_DEALER) { syncing = false; staffBlocked(); return; }
+            if (data && data.blocked && !IS_DEALER) { syncing = false; if (data.pending) staffPending(); else staffBlocked(); return; }
             if (data && data.pinError) {
               shopPin = ''; PIN_STORE.removeItem('mwst_pin');
               alert((data.error || 'Galat PIN') + ' Dobara PIN daalo.');
@@ -600,8 +604,7 @@
         syncTimer = setTimeout(syncNow, 300);
       }
       const LIVE_TOPIC = 'https://ntfy.sh/mwst-ee9ef818ca9e7149a441';
-      const DEVICE_ID = localStorage.getItem('mwst_dev') || (Math.random().toString(36).slice(2) + Date.now().toString(36));
-      localStorage.setItem('mwst_dev', DEVICE_ID);
+      const DEVICE_ID = getDev();
       function pingLive() { try { fetch(LIVE_TOPIC, { method: 'POST', body: DEVICE_ID }); } catch (e) {} }
       try {
         const es = new EventSource(LIVE_TOPIC + '/sse');
