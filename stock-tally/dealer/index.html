@@ -505,10 +505,15 @@
         return n;
       }
       function askShopPin() {
-        const p = (prompt('Stock App ka 4 digit PIN daalo') || '').trim();
+        const p = (prompt(IS_DEALER ? 'Stock App ka 4 digit PIN daalo' : 'Apna 4 digit PIN daalo') || '').trim();
         if (p) { shopPin = p; PIN_STORE.setItem('mwst_pin', p); }
         if (p && !staffName()) { if (IS_DEALER) localStorage.setItem('mwst_name', 'Owner'); else askStaffName(); }
         return Boolean(p);
+      }
+      function staffBlocked() {
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY + '_base'); localStorage.removeItem('mwst_name'); } catch (e) {}
+        shopPin = ''; try { PIN_STORE.removeItem('mwst_pin'); } catch (e) {}
+        document.body.innerHTML = '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;background:#fff"><div style="width:96px;height:96px;border-radius:50%;background:#fee2e2;color:#dc2626;font-size:56px;font-weight:800;line-height:96px">!</div><h2 style="margin:20px 0 8px;font-size:22px;color:#0f172a">Aapka access band hai</h2><p style="color:#475569;font-size:15px;line-height:1.5">Owner se baat karo.<br>Stock dekhna ya entry karna abhi nahi ho sakta.</p><button onclick="location.reload()" style="margin-top:24px;padding:10px 22px;border-radius:12px;border:0;background:#0f172a;color:#fff;font-weight:700">Dobara try karo</button></div>';
       }
       function staffName() { return (localStorage.getItem('mwst_name') || '').trim(); }
       function askStaffName() {
@@ -525,7 +530,7 @@
         });
       }
       async function apiCall(body) {
-        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: shopPin }, body)) });
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: shopPin, app: IS_DEALER ? 'dealer' : 'staff' }, body)) });
         return res.json();
       }
       function canAutoRender() {
@@ -552,6 +557,7 @@
           const data = await apiCall(body);
           if (!data || !data.ok) {
             db.logs.forEach((l) => { delete l._sent; });
+            if (data && data.blocked && !IS_DEALER) { syncing = false; staffBlocked(); return; }
             if (data && data.pinError) {
               shopPin = ''; PIN_STORE.removeItem('mwst_pin');
               alert((data.error || 'Galat PIN') + ' Dobara PIN daalo.');
@@ -568,6 +574,7 @@
             }
             setSyncBadge('Error');
           } else {
+            if (data.staffName && !IS_DEALER && data.staffName !== staffName()) localStorage.setItem('mwst_name', String(data.staffName).slice(0, 20));
             const pending = diffState(sentSnap, db);
             lastSynced = fromServer(data.state);
             adoptState(applyDelta(lastSynced, pending));
@@ -2870,6 +2877,20 @@
             </button>
           </div>
 
+          <!-- Staff Access (owner only) -->
+          <div id="staff-access-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Staff Access</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Har staff apne PIN se chalayega. OFF dabate hi uska access band (1 minute ke andar).</p>
+            </div>
+            <div id="staff-list" class="space-y-2"><p class="text-[11px] text-slate-400">Load ho raha...</p></div>
+            <form id="form-add-staff" class="flex gap-2">
+              <input id="new-staff-name" type="text" maxlength="20" required placeholder="Naam" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              <input id="new-staff-pin" type="password" inputmode="numeric" minlength="4" maxlength="4" required placeholder="PIN" class="w-20 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Jodo</button>
+            </form>
+          </div>
+
           <!-- 5. Change PIN & Reset Demo -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
@@ -3163,6 +3184,7 @@
           });
         });
 
+        setupStaffAccess();
         viewOwner.querySelector('#form-change-pin').addEventListener('submit', (e) => {
           e.preventDefault();
           const nextPin = viewOwner.querySelector('#new-pin-input').value.trim();
@@ -3188,6 +3210,70 @@
           }).catch(() => showToast('Net problem, dobara try karo', 'error'));
         });
 
+      }
+
+      function fmtT(t) { if (!t) return ''; try { const d = new Date(t); return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+      function setupStaffAccess() {
+        const box = viewOwner.querySelector('#staff-list');
+        const form = viewOwner.querySelector('#form-add-staff');
+        if (!box || !form) return;
+        const call = (b) => apiCall(Object.assign({ ownerPin: ownerPin }, b));
+        function draw(list) {
+          if (!list.length) { box.innerHTML = '<p class="text-[11px] text-slate-500">Abhi koi staff nahi joda. Niche naam aur PIN daal ke jodo.</p>'; return; }
+          box.innerHTML = list.map((s) => `
+            <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center">${escapeHtml(String(s.name || '?').charAt(0).toUpperCase())}</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(s.name)}</div>
+                <div class="text-[10px] text-slate-500">${s.on ? (s.seen ? 'Aakhri baar: ' + fmtT(s.seen) : 'Chalu') : ('Band kiya' + (s.at ? ': ' + fmtT(s.at) : ''))}</div>
+                <div class="flex gap-3 mt-1">
+                  <button type="button" data-pin="${escapeHtml(s.id)}" class="text-[10px] font-semibold text-indigo-600">PIN badlo</button>
+                  <button type="button" data-del="${escapeHtml(s.id)}" class="text-[10px] font-semibold text-rose-600">Hatao</button>
+                </div>
+              </div>
+              <button type="button" data-tog="${escapeHtml(s.id)}" data-on="${s.on ? '1' : ''}" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold ${s.on ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'}">${s.on ? 'ON' : 'OFF'}</button>
+            </div>`).join('');
+          box.querySelectorAll('[data-tog]').forEach((b) => b.addEventListener('click', () => {
+            const on = !b.dataset.on;
+            b.disabled = true; b.textContent = '...';
+            call({ action: 'staffSave', id: b.dataset.tog, on: on }).then((r) => {
+              if (r && r.ok) { draw(r.staff || []); showToast(on ? 'Access chalu' : 'Access band kar diya', on ? 'success' : 'info'); if (!on) { try { fetch(LIVE_TOPIC, { method: 'POST', body: 'SYNCREQ' }); } catch (e) {} } }
+              else { showToast((r && r.error) || 'Nahi hua', 'error'); load(); }
+            }).catch(() => { showToast('Net problem, dobara try karo', 'error'); load(); });
+          }));
+          box.querySelectorAll('[data-pin]').forEach((b) => b.addEventListener('click', () => {
+            const np = (prompt('Naya 4 digit PIN') || '').trim();
+            if (!np) return;
+            if (!/^\d{4}$/.test(np)) { showToast('PIN 4 digit ka rakho', 'error'); return; }
+            call({ action: 'staffSave', id: b.dataset.pin, newPin: np }).then((r) => {
+              if (r && r.ok) { draw(r.staff || []); showToast('PIN badal gaya', 'success'); } else showToast((r && r.error) || 'Nahi hua', 'error');
+            }).catch(() => showToast('Net problem, dobara try karo', 'error'));
+          }));
+          box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+            const s = list.find((x) => x.id === b.dataset.del);
+            if (!s || !confirm(`${s.name} ko list se hatana hai? Uska PIN kaam nahi karega.`)) return;
+            call({ action: 'staffDel', id: s.id }).then((r) => {
+              if (r && r.ok) { draw(r.staff || []); showToast(`${s.name} hata diya`, 'info'); } else showToast((r && r.error) || 'Nahi hua', 'error');
+            }).catch(() => showToast('Net problem, dobara try karo', 'error'));
+          }));
+        }
+        function load() {
+          if (!ownerPin) { box.innerHTML = '<p class="text-[11px] text-slate-500">Owner PIN se unlock karo.</p>'; return; }
+          call({ action: 'staffList' }).then((r) => {
+            if (r && r.ok) draw(r.staff || []);
+            else box.innerHTML = `<p class="text-[11px] text-rose-600">${escapeHtml((r && r.error) || 'Load nahi hua')}</p>`;
+          }).catch(() => { box.innerHTML = '<p class="text-[11px] text-rose-600">Net problem</p>'; });
+        }
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = form.querySelector('#new-staff-name').value.trim(), pin = form.querySelector('#new-staff-pin').value.trim();
+          if (!name) return;
+          if (!/^\d{4}$/.test(pin)) { showToast('PIN 4 digit ka rakho', 'error'); return; }
+          call({ action: 'staffSave', name: name, newPin: pin, on: true }).then((r) => {
+            if (r && r.ok) { form.reset(); draw(r.staff || []); showToast(`${name} jud gaya`, 'success'); } else showToast((r && r.error) || 'Nahi hua', 'error');
+          }).catch(() => showToast('Net problem, dobara try karo', 'error'));
+        });
+        load();
       }
 
       // Global Event Listeners
