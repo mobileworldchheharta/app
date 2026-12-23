@@ -5600,7 +5600,8 @@ ${STAFF_MODE ? '' : `<div style="display:flex;border-top:1px solid #e2e8f0"><but
   const e2 = el.querySelector('#bd-edit'); if (e2) e2.onclick = () => { close(); editingInvoiceId = inv.id; draft = JSON.parse(JSON.stringify(inv)); switchTab('billing'); };
 }
 function vhRender() {
-  const ql = [['file-plus-2', 'Add Sale', 'billing'], ['shopping-bag', 'Purchase', 'imei'], ['undo-2', 'Return', 'returns'], ['layout-grid', 'Show All', 'menu']];
+  const ql = [['file-plus-2', 'Add Sale', 'billing'], ['shopping-bag', 'Purchase', 'imei'], ['undo-2', 'Return', 'returns']].concat(STAFF_MODE ? [] : [['receipt-indian-rupee', 'Kharid Rate', 'krate']]).concat([['layout-grid', 'Show All', 'menu']]);
+  document.getElementById('vh-ql').style.gridTemplateColumns = 'repeat(' + ql.length + ',minmax(0,1fr))';
   document.getElementById('vh-ql').innerHTML = ql.map(([ic, t, tab]) => `<button type="button" data-go="${tab}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0" class="text-xs text-slate-700"><span style="width:40px;height:40px;display:flex;align-items:center;justify-content:center" class="rounded-xl bg-rose-50 text-rose-600"><i data-lucide="${ic}" class="w-5 h-5"></i></span>${t}</button>`).join('');
   const td = todayStr(); let tS = 0, tN = 0, due = 0;
   const E = (state.invoices || []).map((inv) => ({ inv, t: calcInvoiceTotals(inv) }));
@@ -5624,7 +5625,7 @@ function vhRender() {
   document.querySelectorAll('#vh-list [data-vhpur]').forEach((c) => c.onclick = (e) => { if (e.target.closest('button,a')) return; const g = vhPurGroups()[c.dataset.vhpur]; if (g) openPurDetail(g); });
   document.querySelectorAll('#vh-list [data-vhretp]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const r = (state.returns || []).find((x) => String(x.id) === b.dataset.vhretp); if (r) openReturnNotePreview(r); });
   document.querySelectorAll('#vh-list [data-vhret]').forEach((c) => c.onclick = (e) => { if (e.target.closest('button,a')) return; const r = (state.returns || []).find((x) => String(x.id) === c.dataset.vhret); if (r) openRetDetail(r); });
-  document.querySelectorAll('#tab-home [data-go]').forEach((b) => b.onclick = () => switchTab(b.dataset.go));
+  document.querySelectorAll('#tab-home [data-go]').forEach((b) => b.onclick = () => (b.dataset.go === 'krate' ? krOpen() : switchTab(b.dataset.go)));
   document.querySelectorAll('#vh-list [data-vhpdf]').forEach((b) => b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.vhpdf); if (inv) waPdfShare(inv); });
   document.querySelectorAll('#vh-list [data-vhwa]').forEach((b) => b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.vhwa); if (inv) waSend(inv, true); });
   document.querySelectorAll('#vh-list [data-prev]').forEach((b) => b.onclick = () => { const inv = state.invoices.find((x) => String(x.id) === b.dataset.prev); if (inv) openInvoicePreview(inv); });
@@ -5942,13 +5943,13 @@ ${FL.map((x) => `<tr style="border-top:1px solid #f1f5f9"><td style="padding:3px
 function vmRender() {
   const G = [
     ['Sale', [['file-plus-2', 'Naya Bill (Sale Invoice)', 'billing'], ['receipt', 'Sale History / Invoices', 'invoices'], ['undo-2', 'Sale Return / Purchase Return', 'returns']]],
-    ['Purchase & Stock', [['shopping-bag', 'Purchase / IMEI Stock', 'imei'], ['box', 'Items / Stock Summary', 'stock']]],
+    ['Purchase & Stock', [['shopping-bag', 'Purchase / IMEI Stock', 'imei'], ['box', 'Items / Stock Summary', 'stock']].concat(STAFF_MODE ? [] : [['receipt-indian-rupee', 'Kharid Rate (phone kitne ka aaya)', 'krate']])],
     ['Customers', [['users', 'Customers & Loyalty', 'customers']]],
     ['Dukaan ke Apps', [['star', 'Loyalty Points', 'loyalty'], ['file-text', 'Cash Memo', '../cash-memo/'], ['smartphone', 'Second Hand Devices', '../second-hand-devices/'], ['clipboard-check', 'Stock Tally', STAFF_MODE ? '../stock-tally/' : '../stock-tally/dealer/']].concat(STAFF_MODE ? [] : [['repeat', 'Upgrade List', 'upgrade'], ['indian-rupee', 'EMI Reminder', 'emi'], ['wrench', 'Service Reminder', 'svc']])],
     ['Others', [['settings', 'Settings / Backup', 'settings']]],
   ];
   document.getElementById('vm-body').innerHTML = G.map(([h, L]) => `<div class="bg-white border border-slate-200 rounded-2xl shadow-sm"><div class="px-4 pt-3 pb-1 text-xs font-bold text-slate-500 uppercase tracking-wide">${h}</div>${L.map(([ic, t, go]) => go.startsWith('../') ? `<a href="${go}" style="text-decoration:none" class="flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></a>` : `<button type="button" data-go="${go}" class="w-full text-left flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm text-slate-800"><i data-lucide="${ic}" class="w-5 h-5 text-rose-600"></i><span class="flex-1">${t}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></button>`).join('')}</div>`).join('');
-  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => (b.dataset.go === 'upgrade' ? upOpen() : b.dataset.go === 'emi' ? emiOpen() : b.dataset.go === 'svc' ? svcOpen() : switchTab(b.dataset.go)));
+  document.querySelectorAll('#vm-body [data-go]').forEach((b) => b.onclick = () => (b.dataset.go === 'krate' ? krOpen() : b.dataset.go === 'upgrade' ? upOpen() : b.dataset.go === 'emi' ? emiOpen() : b.dataset.go === 'svc' ? svcOpen() : switchTab(b.dataset.go)));
   try { lucide.createIcons(); } catch (e) {}
 }
 function bnSync(tab) {
@@ -8421,6 +8422,85 @@ ${r.imei ? `<div style="font-family:monospace;font-size:13px;color:#334155;margi
   };
 })();
 
+
+// ---------------- KHARID RATE (owner only) — Rohit 2026-12-23: ek click pe har model / IMEI kitne ka aaya ----------------
+const KR = { q: '', f: 'all', lim: 60, open: {} };
+function krSupSplit(sup) { const m = String(sup || '').match(/^(.*)\s\(([^()]*)\)$/); return m ? { s: m[1], bn: m[2] } : { s: String(sup || ''), bn: '' }; }
+function krData() {
+  const M = {};
+  const get = (name) => { const k = stkKey(name); if (!k) return null; return M[k] || (M[k] = { k, name: String(name).trim(), rows: [], stock: 0 }); };
+  (state.imeiStock || []).forEach((x) => {
+    if (x.noPur) return; const r = get(x.productName); if (!r) return;
+    const sp = krSupSplit(x.supplier);
+    r.rows.push({ d: x.purchaseDate || '', s: sp.s, bn: sp.bn, rate: Number(x.purchasePrice) || 0, q: 1, imei: x.imei || '', st: x.status || '', sale: Number(x.salePrice) || 0, cust: x.customerName || '', inv: x.invoiceNumber || '' });
+    if (x.status === 'In Stock') r.stock++;
+  });
+  (state.products || []).forEach((p) => {
+    const r = get(p.name); if (!r) return;
+    (p.stockIn || []).forEach((e) => { if (!(e.t === 'in' || e.t === 'open') || !(Number(e.c) > 0)) return; const sp = krSupSplit(e.s || e.sup); r.rows.push({ d: e.d || '', s: e.t === 'open' ? 'Opening stock' : sp.s, bn: sp.bn || e.bn || '', rate: Number(e.c) || 0, q: Number(e.q) || 0, imei: '', st: '' }); });
+    if (stkTracked(p)) r.stock += Math.max(0, stkOf(p));
+  });
+  return Object.values(M).filter((r) => r.rows.length).map((r) => {
+    r.rows.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+    const R = r.rows.filter((x) => x.rate > 0); r.last = R[0] || r.rows[0];
+    r.min = R.length ? Math.min(...R.map((x) => x.rate)) : 0; r.max = R.length ? Math.max(...R.map((x) => x.rate)) : 0;
+    // stock ke pieces ka average rate (Rohit 2026-12-23): IMEI = jo In Stock hain; piece items = sabse nayi kharid se stock jitne pcs (FIFO)
+    let tq = 0, tv = 0;
+    r.rows.filter((x) => x.imei && x.st === 'In Stock' && x.rate > 0).forEach((x) => { tq++; tv += x.rate; });
+    let need = Math.max(0, r.stock - tq);
+    r.rows.filter((x) => !x.imei && x.rate > 0).forEach((x) => { if (need <= 0) return; const t = Math.min(need, x.q || 0); tq += t; tv += t * x.rate; need -= t; });
+    r.avgStock = tq ? tv / tq : 0;
+    return r;
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+function krRender() {
+  const ov = document.getElementById('kr-ov'); if (!ov) return;
+  const q = KR.q.trim().toLowerCase(), dig = q.replace(/\D/g, '');
+  const isImei = dig.length >= 4 && dig === q.replace(/\s/g, '');
+  const D = krData();
+  let h = `<div style="max-width:720px;margin:0 auto;padding:14px 14px 90px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><button type="button" id="kr-back" style="font-size:24px;font-weight:800;background:none;border:0;color:#0f172a">←</button><div class="font-bold text-slate-900" style="font-size:19px">Kharid Rate</div></div>
+<div class="text-xs text-slate-500 mb-2">Model ka naam ya IMEI ke 4+ number likho. Sirf aapko dikhta hai, staff ko nahi.</div>
+<input id="kr-q" value="${esc(KR.q)}" placeholder="Model ya IMEI search karo" inputmode="text" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-base bg-white" autocomplete="off">
+<div style="display:flex;gap:8px;margin:10px 0">${[['all', 'Sab models'], ['stock', 'Sirf stock wale']].map(([v, t]) => `<button type="button" data-krf="${v}" style="border:2px solid #e11d48;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;background:${KR.f === v ? '#e11d48' : '#fff'};color:${KR.f === v ? '#fff' : '#e11d48'}">${t}</button>`).join('')}</div>`;
+  if (isImei) {
+    const hits = [];
+    D.forEach((r) => r.rows.forEach((x) => { if (x.imei && x.imei.includes(dig)) hits.push({ r, x }); }));
+    h += `<div class="text-xs text-slate-500 mb-1">${hits.length} IMEI mile</div>` + hits.slice(0, 50).map(({ r, x }) => {
+      const sold = x.st === 'Sold' && x.sale > 0, mg = sold ? x.sale - x.rate : 0;
+      return `<div style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:8px;background:#fff">
+<div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-xs text-slate-500" style="font-family:monospace">IMEI ${esc(x.imei)}</div>
+<div style="font-size:24px;font-weight:800;color:#e11d48;margin-top:4px">${fmtINR(x.rate)}</div>
+<div class="text-sm text-slate-600">${vxD(x.d)} · ${esc(x.s || '-')}${x.bn ? ' · Bill ' + esc(x.bn) : ''}</div>
+<div class="text-xs font-bold mt-1" style="color:${x.st === 'In Stock' ? '#15803d' : '#64748b'}">${esc(x.st || '')}${sold ? ` · ${fmtINR(x.sale)} mein bika${x.cust ? ' (' + esc(x.cust) + ')' : ''} · Margin <span style="color:${mg >= 0 ? '#15803d' : '#e11d48'}">${fmtINR(mg)}</span>` : ''}</div></div>`;
+    }).join('') + (hits.length ? '' : '<div class="text-sm text-slate-500 py-6 text-center">Ye IMEI kisi purchase mein nahi mila</div>');
+  } else {
+    let L = D.filter((r) => (KR.f !== 'stock' || r.stock > 0) && (!q || r.name.toLowerCase().includes(q)));
+    h += `<div class="text-xs text-slate-500 mb-1">${L.length} models</div>` + L.slice(0, KR.lim).map((r) => {
+      const op = !!KR.open[r.k], rg = r.min && r.max && r.min !== r.max ? `${fmtINR(r.min)} – ${fmtINR(r.max)}` : '';
+      return `<div style="border-top:1px solid #e2e8f0;padding:10px 0"><button type="button" data-kro="${esc(r.k)}" style="display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;text-align:left;padding:0">
+<div style="min-width:0"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-sm font-bold" style="color:${r.stock > 0 ? '#15803d' : '#94a3b8'}">${r.stock > 0 ? r.stock + ' pc pade hai' : 'Stock nahi'}</div><div class="text-xs text-slate-500">Aakhri kharid ${fmtINR(r.last.rate)} · ${vxD(r.last.d)} · ${esc(r.last.s || '-')}${rg ? ' · Range ' + rg : ''}</div></div>
+<div style="text-align:right;flex-shrink:0"><div style="font-size:18px;font-weight:800;color:#e11d48">${fmtINR(Math.round(r.stock > 0 && r.avgStock ? r.avgStock : r.last.rate))}</div><div class="text-[11px] text-slate-400">${r.stock > 0 && r.avgStock ? (r.stock > 1 ? 'average rate' : 'rate') : 'aakhri kharid'} ${op ? '▴' : '▾'}</div></div></button>
+${op ? `<div style="background:#f8fafc;border-radius:10px;margin-top:8px;padding:4px 10px">${r.rows.slice(0, 100).map((x) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f7"><div style="min-width:0"><div class="text-xs font-semibold text-slate-700">${vxD(x.d)} · ${esc(x.s || '-')}${x.bn ? ' · Bill ' + esc(x.bn) : ''}</div><div class="text-[11px] text-slate-500" style="font-family:monospace">${x.imei ? 'IMEI ' + esc(x.imei) + ' · ' + esc(x.st) : x.q + ' pcs'}</div></div><div class="text-sm font-bold text-slate-900" style="white-space:nowrap">${fmtINR(x.rate)}</div></div>`).join('')}</div>` : ''}</div>`;
+    }).join('');
+    if (L.length > KR.lim) h += `<button type="button" id="kr-more" style="width:100%;margin-top:10px;color:#2563eb;font-weight:700;background:none;border:0">Aur dikhao (${L.length - KR.lim}) ▾</button>`;
+    if (!L.length) h += '<div class="text-sm text-slate-500 py-6 text-center">Koi model nahi mila</div>';
+  }
+  ov.innerHTML = h + '</div>';
+  ov.querySelector('#kr-back').onclick = krClose;
+  const inp = ov.querySelector('#kr-q');
+  inp.oninput = () => { KR.q = inp.value; KR.lim = 60; const pos = inp.selectionStart; krRender(); const n = document.getElementById('kr-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
+  ov.querySelectorAll('[data-krf]').forEach((b) => { b.onclick = () => { KR.f = b.dataset.krf; KR.lim = 60; krRender(); }; });
+  ov.querySelectorAll('[data-kro]').forEach((b) => { b.onclick = () => { const k = b.dataset.kro; KR.open[k] = !KR.open[k]; krRender(); }; });
+  const mb = ov.querySelector('#kr-more'); if (mb) mb.onclick = () => { KR.lim += 80; krRender(); };
+}
+function krOpen() {
+  if (STAFF_MODE) return;
+  let ov = document.getElementById('kr-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'kr-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#fff;overflow-y:auto'; document.body.appendChild(ov); }
+  ov.style.display = 'block'; document.body.style.overflow = 'hidden'; KR.lim = 60; krRender();
+}
+function krClose() { const ov = document.getElementById('kr-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; }
+
 // ---------------- UPGRADE LIST (owner only, Menu > Dukaan ke Apps) — Rohit 2026-12-11 ----------------
 const UP = { m: 18, lim: 40, pts: {} };
 const UP_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -9385,7 +9465,7 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612212106';
+window.MW_BUILD='202612231810';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
