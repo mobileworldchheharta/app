@@ -9683,10 +9683,162 @@ Niyam:
     window.mwBillScanApply = apply; // test hook
   } catch (e) { console.error('mwBillScan', e); }
 })();
+// ---------------- STAMP CARD + CUSTOMER BROADCAST (owner, Menu > Dukaan ke Apps) — Rohit 2026-12-25 ----------------
+(function mwStampBc() {
+  try {
+    const ST_API = 'https://script.google.com/macros/s/AKfycbzkeMvUZGm6JKeSKI4qzC1gs38wuYG2SFpuoGRiTrIM9xoXBGQ3Vu0bOc9cxlW4gfZ2/exec';
+    const SP = { tab: 'req', list: [], cust: [], offers: { o5: '', o10: '' }, err: '', busy: false, timer: null };
+    const stCall = async (b) => { const r = await fetch(ST_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: loyPin() }, b)) }); return r.json(); };
+    const ov = (id) => { let o = document.getElementById(id); if (!o) { o = document.createElement('div'); o.id = id; o.className = 'no-print'; o.style.cssText = 'position:fixed;inset:0;z-index:60;background:#f8fafc;overflow-y:auto'; document.body.appendChild(o); } document.body.style.overflow = 'hidden'; return o; };
+    const close = (id) => { const o = document.getElementById(id); if (o) o.remove(); document.body.style.overflow = ''; };
+    const head = (t, id) => `<div style="position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;padding:12px 14px"><button type="button" data-close="${id}" style="font-size:24px;font-weight:800;background:none;border:0;color:#0f172a">←</button><div style="font-size:19px;font-weight:800;color:#0f172a;flex:1">${t}</div></div>`;
+    const fmtT = (t) => { const m = String(t || '').match(/(\d{4})-(\d{2})-(\d{2})\s*(\d{2}):(\d{2})/); if (!m) return esc(t || ''); const h = +m[4]; return `${m[3]}/${m[2]} ${((h + 11) % 12) + 1}:${m[5]} ${h < 12 ? 'AM' : 'PM'}`; };
+    const noPin = () => `<div style="margin:16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px;font-size:14px;color:#9a3412">Settings mein Loyalty PIN daalo, tabhi Stamp Card chalega.</div>`;
+
+    // ===== Stamp Card overlay =====
+    async function spLoad(quiet) {
+      if (!loyPin()) { SP.err = 'pin'; spRender(); return; }
+      if (!quiet) { SP.busy = true; spRender(); }
+      try {
+        const [a, c] = await Promise.all([stCall({ action: 'pending' }), SP.tab === 'req' && SP.cust.length ? Promise.resolve(null) : stCall({ action: 'customers' })]);
+        if (!a.ok) SP.err = a.pinError ? 'Loyalty PIN galat hai (Settings)' : (a.error || 'Error'); else { SP.err = ''; SP.list = a.list || []; SP.offers = a.offers || SP.offers; }
+        if (c && c.ok) SP.cust = c.list || [];
+      } catch (e) { SP.err = 'Internet check karo'; }
+      SP.busy = false; spRender(); spBadge();
+    }
+    function spRender() {
+      const o = document.getElementById('sp-ov'); if (!o) return;
+      const tb = (k, t) => `<button type="button" data-spt="${k}" style="flex:1;padding:9px;border-radius:10px;font-weight:700;font-size:14px;border:0;background:${SP.tab === k ? '#e8590c' : '#fff'};color:${SP.tab === k ? '#fff' : '#475569'}">${t}</button>`;
+      let h = head('🎟️ Stamp Card', 'sp-ov') + `<div style="max-width:720px;margin:0 auto;padding:12px 14px 90px"><div style="display:flex;gap:6px;background:#e2e8f0;padding:4px;border-radius:12px;margin-bottom:12px">${tb('req', 'Requests' + (SP.list.length ? ' (' + SP.list.length + ')' : ''))}${tb('cust', 'Customers')}${tb('off', 'Offers')}</div>`;
+      if (SP.err === 'pin') h += noPin();
+      else if (SP.err) h += `<div style="background:#fef2f2;color:#b91c1c;border-radius:12px;padding:10px;font-size:14px;margin-bottom:10px">${esc(SP.err)}</div>`;
+      if (SP.busy) h += `<div style="text-align:center;color:#64748b;padding:20px">Loading…</div>`;
+      else if (SP.tab === 'req') {
+        h += SP.list.length ? SP.list.map((r) => `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:10px"><div style="width:42px;height:42px;border-radius:50%;background:${r.type === 'stamp' ? '#ffe8d6' : '#fef3c7'};display:flex;align-items:center;justify-content:center;font-size:20px">${r.type === 'stamp' ? '🎟️' : '🎁'}</div><div style="flex:1;min-width:0"><div style="font-weight:800;color:#0f172a">${esc(r.name || 'Customer')}</div><div style="font-size:12px;color:#64748b">${r.mobile} · ${fmtT(r.time)}</div><div style="font-size:12px;font-weight:700;color:${r.type === 'stamp' ? '#c2410c' : '#b45309'}">${r.type === 'stamp' ? 'Stamp maangi · abhi ' + r.stamps + '/10' : r.level + ' wala inaam: ' + esc(r.level === 5 ? SP.offers.o5 : SP.offers.o10)}</div></div><button type="button" data-spd="${esc(r.id)}" data-ok="0" style="width:42px;height:42px;border-radius:10px;border:2px solid #fecdd3;background:#fff;color:#e11d48;font-size:18px;font-weight:800">✕</button><button type="button" data-spd="${esc(r.id)}" data-ok="1" style="min-width:52px;height:42px;border-radius:10px;border:0;background:#16a34a;color:#fff;font-size:${r.type === 'stamp' ? 18 : 13}px;font-weight:800;padding:0 8px">${r.type === 'stamp' ? '✓' : 'Diya ✓'}</button></div>`).join('') : `<div style="text-align:center;color:#64748b;padding:30px 10px">Abhi koi nayi request nahi.<br><span style="font-size:12px">Customer app mein Stamp Card pe tap karega toh yahan aayegi.</span></div>`;
+        h += `<button type="button" id="sp-ref" style="width:100%;margin-top:6px;background:none;border:0;color:#2563eb;font-weight:700">↻ Refresh</button>`;
+      } else if (SP.tab === 'cust') {
+        const C = SP.cust.slice().sort((a, b) => String(b.lastVisit || b.firstVisit).localeCompare(String(a.lastVisit || a.firstVisit)));
+        h += `<div style="font-size:13px;color:#64748b;margin-bottom:8px">${C.length} customer · inaam diye: ${C.reduce((s, c) => s + c.rewards, 0)}</div>` + C.map((c) => `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div style="font-weight:700">${esc(c.name)}</div><div style="font-size:12px;color:#64748b">${c.mobile} · aakhri: ${fmtT(c.lastVisit || c.firstVisit)}</div></div><div style="text-align:right"><div style="font-weight:800;color:#e8590c">${c.stamps}/10</div><div style="font-size:11px;color:#64748b">kul ${c.total}${c.rewards ? ' · 🎁' + c.rewards : ''}</div></div></div>`).join('');
+      } else {
+        h += `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px"><div style="font-size:12px;color:#64748b;margin-bottom:4px">5 stamp pe inaam</div><input id="sp-o5" value="${esc(SP.offers.o5)}" maxlength="60" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin-bottom:12px"><div style="font-size:12px;color:#64748b;margin-bottom:4px">10 stamp pe inaam</div><input id="sp-o10" value="${esc(SP.offers.o10)}" maxlength="60" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin-bottom:12px"><button type="button" id="sp-osave" style="width:100%;padding:12px;border-radius:12px;border:0;background:#e8590c;color:#fff;font-weight:800">Save</button><div style="font-size:12px;color:#64748b;margin-top:8px">Customer app mein turant badal jayega.</div></div>`;
+      }
+      o.innerHTML = h + '</div>';
+      o.querySelector('[data-close]').onclick = () => { clearInterval(SP.timer); close('sp-ov'); };
+      o.querySelectorAll('[data-spt]').forEach((b) => b.onclick = () => { SP.tab = b.dataset.spt; if (SP.tab === 'cust') spLoad(); else spRender(); });
+      const rf = o.querySelector('#sp-ref'); if (rf) rf.onclick = () => spLoad();
+      o.querySelectorAll('[data-spd]').forEach((b) => b.onclick = async () => {
+        const ok = b.dataset.ok === '1'; if (!ok && !confirm('Request mana karni hai?')) return;
+        o.querySelectorAll('[data-spd="' + b.dataset.spd + '"]').forEach((x) => { x.disabled = true; x.style.opacity = '.5'; });
+        try { const r = await stCall({ action: 'decide', id: b.dataset.spd, ok }); if (!r.ok) showToast(r.error || 'Error', 'error'); else showToast(ok ? (r.approved ? 'Ho gaya ✓ ab ' + r.stamps + '/10' : 'Approve nahi hua (card full / stamp kam)') : 'Mana kar diya'); } catch (e) { showToast('Internet check karo', 'error'); }
+        SP.cust = []; spLoad(true);
+      });
+      const os = o.querySelector('#sp-osave'); if (os) os.onclick = async () => { os.disabled = true; os.textContent = '…'; try { const r = await stCall({ action: 'setoffers', o5: document.getElementById('sp-o5').value, o10: document.getElementById('sp-o10').value }); if (r.ok) { SP.offers = r.offers; showToast('Offers save ho gaye'); } else showToast(r.error || 'Error', 'error'); } catch (e) { showToast('Internet check karo', 'error'); } spRender(); };
+    }
+    function spOpen() { if (STAFF_MODE) return; ov('sp-ov'); SP.tab = 'req'; spLoad(); clearInterval(SP.timer); SP.timer = setInterval(() => { if (!document.getElementById('sp-ov')) { clearInterval(SP.timer); return; } if (SP.tab === 'req') spLoad(true); }, 20000); }
+
+    // ===== badge: nayi request aaye toh upar chip =====
+    let lastN = 0;
+    function spBadge() {
+      let b = document.getElementById('sp-badge'); const n = SP.list.length;
+      if (!n || document.getElementById('sp-ov')) { if (b) b.remove(); lastN = n; return; }
+      if (!b) { b = document.createElement('button'); b.id = 'sp-badge'; b.type = 'button'; b.className = 'no-print'; b.style.cssText = 'position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:58;background:#e8590c;color:#fff;border:0;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)'; b.onclick = () => { b.remove(); spOpen(); }; document.body.appendChild(b); }
+      b.textContent = `🎟️ ${n} stamp request · dekho`;
+      if (n > lastN) { try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
+      lastN = n;
+    }
+    async function spPoll() { if (STAFF_MODE || !loyPin() || document.hidden || document.getElementById('sp-ov')) return; try { const r = await stCall({ action: 'pending' }); if (r.ok) { SP.list = r.list || []; SP.offers = r.offers || SP.offers; spBadge(); } } catch (e) {} }
+    if (!STAFF_MODE) { setTimeout(spPoll, 4000); setInterval(spPoll, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) spPoll(); }); }
+
+    // ===== Customer Broadcast =====
+    const BC = { msg: localStorage.getItem('mw_bc_msg') || '🎉 Namaste {naam} ji!\n\nMobile World, Chheharta mein naya offer:\n\n\n📞 73473 42219', img: null, imgName: '', f: 'all', list: null, err: '', q: '', lim: 60 };
+    const bcKey = () => 'mw_bc_sent_' + (BC.msg.length + ':' + BC.msg.slice(0, 40) + (BC.img ? ':img' + BC.img.length : '')).replace(/\s+/g, ' ');
+    const bcSent = () => { try { return JSON.parse(localStorage.getItem(bcKey()) || '{}'); } catch (e) { return {}; } };
+    const daysAgo = (d) => { const m = String(d || '').match(/(\d{4})-(\d{2})-(\d{2})/); if (!m) return 9999; return Math.floor((Date.now() - new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T00:00:00').getTime()) / 864e5); };
+    async function bcLoad() {
+      BC.list = null; BC.err = ''; bcRender();
+      if (!loyPin()) { BC.err = 'pin'; BC.list = []; bcRender(); return; }
+      const M = {};
+      const add = (mob, name, src, last, extra) => { mob = loyMob(mob); if (!/^[6-9]\d{9}$/.test(mob)) return; const c = M[mob] || (M[mob] = { mob, name: '', src: {}, last: '', pts: null, stamps: null }); if (!c.name && name) c.name = String(name).trim(); c.src[src] = 1; if (last && String(last) > c.last) c.last = String(last).slice(0, 10); Object.assign(c, extra || {}); };
+      const errs = [];
+      await Promise.all([
+        loyCall({ action: 'broadcast' }).then((r) => { if (r.ok) (r.list || []).forEach((x) => add(x.mobile, x.fullName || x.name, 'L', x.lastVisit, { pts: Math.floor(Number(x.balance) || 0) })); else errs.push('Loyalty: ' + (r.error || 'error')); }).catch(() => errs.push('Loyalty: internet')),
+        stCall({ action: 'customers' }).then((r) => { if (r.ok) (r.list || []).forEach((x) => add(x.mobile, x.name, 'S', x.lastVisit || x.firstVisit, { stamps: x.stamps })); else errs.push('Stamp: ' + (r.error || 'error')); }).catch(() => errs.push('Stamp: internet')),
+      ]);
+      BC.list = Object.values(M).sort((a, b) => String(b.last).localeCompare(String(a.last)));
+      BC.err = errs.join(' · '); bcRender();
+    }
+    function bcFiltered() {
+      const q = BC.q.trim().toLowerCase();
+      return (BC.list || []).filter((c) => (BC.f === 'all' || (BC.f === 'L' && c.src.L) || (BC.f === 'S' && c.src.S) || (BC.f === 'old' && daysAgo(c.last) >= 30)) && (!q || c.mob.includes(q) || c.name.toLowerCase().includes(q)));
+    }
+    function bcText(c) { const nm = (c.name || '').split(/\s+/)[0] || ''; return BC.msg.replace(/\{naam\}/g, nm).replace(/\{points\}/g, c.pts == null ? '' : String(c.pts)).replace(/ +ji!/, nm ? ' ji!' : '!').replace(/Namaste\s+ji!/, 'Namaste!'); }
+    function bcSend(c) {
+      const text = bcText(c), ph = '91' + c.mob;
+      if (BC.img && window.MWAndroid && window.MWAndroid.shareWaFile) { window.MWAndroid.shareWaFile(BC.img.split(',')[1], BC.imgName || 'offer.jpg', 'image/jpeg', ph, text); }
+      else if (window.MWAndroid) { if (BC.img) showToast('Photo ke liye naya MW Billing APK chahiye, abhi sirf text gaya', 'error'); window.location.href = `intent://send?phone=${ph}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`; }
+      else window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      const S = bcSent(); S[c.mob] = Date.now(); try { localStorage.setItem(bcKey(), JSON.stringify(S)); } catch (e) {}
+      setTimeout(bcRender, 300);
+    }
+    function bcRender() {
+      const o = document.getElementById('cb-ov'); if (!o) return;
+      const keepQ = document.activeElement && document.activeElement.id === 'cb-q';
+      const L = bcFiltered(), S = bcSent(), sent = L.filter((c) => S[c.mob]).length, all = BC.list || [];
+      const chip = (k, t, n) => `<button type="button" data-cbf="${k}" style="border:1px solid ${BC.f === k ? '#16a34a' : '#cbd5e1'};border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;background:${BC.f === k ? '#16a34a' : '#fff'};color:${BC.f === k ? '#fff' : '#334155'};white-space:nowrap">${t} (${n})</button>`;
+      let h = head('📣 Customer Broadcast', 'cb-ov') + `<div style="max-width:720px;margin:0 auto;padding:12px 14px 90px">`;
+      if (BC.err === 'pin') h += noPin();
+      h += `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px"><div style="font-size:12px;color:#64748b;margin-bottom:4px">Offer ka message · <b>{naam}</b> = customer ka naam, <b>{points}</b> = loyalty points</div><textarea id="cb-msg" rows="6" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px">${esc(BC.msg)}</textarea>
+<div style="display:flex;align-items:center;gap:10px;margin-top:8px">${BC.img ? `<img src="${BC.img}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #e2e8f0"><button type="button" id="cb-imgx" style="background:none;border:0;color:#e11d48;font-weight:700">Photo hatao</button>` : `<label style="flex:1;border:1px dashed #94a3b8;border-radius:10px;padding:10px;text-align:center;font-weight:700;color:#2563eb;cursor:pointer">🖼 Offer ki photo lagao (optional)<input id="cb-img" type="file" accept="image/*" style="display:none"></label>`}</div></div>`;
+      if (BC.list == null) h += `<div style="text-align:center;color:#64748b;padding:20px">Customers aa rahe hain…</div>`;
+      else {
+        if (BC.err && BC.err !== 'pin') h += `<div style="background:#fef2f2;color:#b91c1c;border-radius:12px;padding:8px 10px;font-size:13px;margin-bottom:8px">${esc(BC.err)}</div>`;
+        h += `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px">${chip('all', 'Sab', all.length)}${chip('L', 'Loyalty', all.filter((c) => c.src.L).length)}${chip('S', 'Stamp', all.filter((c) => c.src.S).length)}${chip('old', '30 din se nahi aaye', all.filter((c) => daysAgo(c.last) >= 30).length)}</div>
+<input id="cb-q" value="${esc(BC.q)}" placeholder="Naam ya number search" style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;margin:4px 0 8px">
+<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Bheje: ${sent} / ${L.length}</span><button type="button" id="cb-reset" style="background:none;border:0;color:#64748b;font-size:12px;text-decoration:underline">✓ hatao</button></div><div style="height:6px;border-radius:9px;background:#e2e8f0;overflow:hidden;margin:6px 0 4px"><i style="display:block;height:100%;width:${L.length ? Math.round(sent * 100 / L.length) : 0}%;background:#16a34a"></i></div>`
+          + L.slice(0, BC.lim).map((c) => { const done = S[c.mob]; return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f1f5f9;${done ? 'opacity:.6' : ''}"><div style="flex:1;min-width:0"><div style="font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name || 'Customer')} ${c.src.L ? '<span style="font-size:10px;background:#fef3c7;color:#92400e;border-radius:4px;padding:1px 5px">Loyalty' + (c.pts ? ' ' + c.pts : '') + '</span>' : ''} ${c.src.S ? '<span style="font-size:10px;background:#ffedd5;color:#c2410c;border-radius:4px;padding:1px 5px">Stamp ' + c.stamps + '/10</span>' : ''}</div><div style="font-size:12px;color:#64748b">${c.mob}${c.last ? ' · ' + esc(c.last) : ''}</div></div><button type="button" data-cbs="${c.mob}" style="border:0;border-radius:10px;padding:9px 12px;font-weight:800;font-size:13px;background:${done ? '#f1f5f9' : '#22c55e'};color:${done ? '#16a34a' : '#fff'};white-space:nowrap">${done ? 'Bheja ✓' : 'WhatsApp ➜'}</button></div>`; }).join('')
+          + (L.length > BC.lim ? `<button type="button" id="cb-more" style="width:100%;padding:10px;background:none;border:0;color:#2563eb;font-weight:700">Aur dikhao (${L.length - BC.lim})</button>` : '') + (!L.length ? '<div style="text-align:center;color:#64748b;padding:16px">Koi customer nahi</div>' : '') + `</div>`;
+      }
+      o.innerHTML = h + '</div>';
+      const $ = (i) => document.getElementById(i);
+      o.querySelector('[data-close]').onclick = () => close('cb-ov');
+      $('cb-msg').oninput = (e) => { BC.msg = e.target.value; try { localStorage.setItem('mw_bc_msg', BC.msg); } catch (x) {} };
+      $('cb-msg').onchange = () => bcRender();
+      const fi = $('cb-img'); if (fi) fi.onchange = () => { const f = fi.files && fi.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, 1280 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); BC.img = c.toDataURL('image/jpeg', 0.85); BC.imgName = 'MobileWorld_offer.jpg'; bcRender(); }; im.src = rd.result; }; rd.readAsDataURL(f); };
+      const ix = $('cb-imgx'); if (ix) ix.onclick = () => { BC.img = null; bcRender(); };
+      o.querySelectorAll('[data-cbf]').forEach((b) => b.onclick = () => { BC.f = b.dataset.cbf; BC.lim = 60; bcRender(); });
+      const q = $('cb-q'); if (q) { q.oninput = () => { BC.q = q.value; BC.lim = 60; bcRender(); }; if (keepQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+      const rs = $('cb-reset'); if (rs) rs.onclick = () => { if (confirm('Sab ke ✓ hata dein? (naya round)')) { localStorage.removeItem(bcKey()); bcRender(); } };
+      const mo = $('cb-more'); if (mo) mo.onclick = () => { BC.lim += 100; bcRender(); };
+      const M = {}; (BC.list || []).forEach((c) => { M[c.mob] = c; });
+      o.querySelectorAll('[data-cbs]').forEach((b) => b.onclick = () => { if (!BC.msg.trim()) { showToast('Pehle message likho', 'error'); return; } bcSend(M[b.dataset.cbs]); });
+    }
+    function bcOpen() { if (STAFF_MODE) return; ov('cb-ov'); BC.q = ''; BC.lim = 60; bcLoad(); }
+
+    // ===== Menu hook =====
+    const oVm = vmRender;
+    vmRender = function () {
+      const r = oVm.apply(this, arguments);
+      if (STAFF_MODE) return r;
+      try {
+        const body = document.getElementById('vm-body'); if (!body) return r;
+        const blocks = Array.from(body.children); const blk = blocks.find((b) => /Dukaan ke Apps/i.test(b.firstElementChild ? b.firstElementChild.textContent : ''));
+        if (!blk || blk.querySelector('[data-stb]')) return r;
+        const mk = (k, ic, t, extra) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.stb = k; b.className = 'w-full flex items-center gap-3 px-4 py-3 border-t border-slate-100 text-sm font-semibold text-slate-800 text-left'; b.style.background = 'none'; b.innerHTML = `<span style="font-size:18px;width:20px;text-align:center">${ic}</span><span style="flex:1">${t}</span>${extra || ''}<span style="color:#94a3b8">›</span>`; return b; };
+        const n = SP.list.length;
+        const b1 = mk('stamp', '🎟️', 'Stamp Card (requests)', n ? `<span style="background:#e8590c;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800">${n}</span>` : '');
+        const b2 = mk('bc', '📣', 'Customer Broadcast');
+        b1.onclick = spOpen; b2.onclick = bcOpen;
+        blk.appendChild(b1); blk.appendChild(b2);
+      } catch (e) { console.error('stamp menu', e); }
+      return r;
+    };
+    window.mwStampTest = { spOpen, bcOpen, SP, BC };
+  } catch (e) { console.error('mwStampBc', e); }
+})();
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612252030';
+window.MW_BUILD='202612252300';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));

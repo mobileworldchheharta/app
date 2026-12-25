@@ -259,6 +259,76 @@
         <p class="sub" id="notify-status" style="margin:10px 0 0"></p>
       </section>
 
+      <!-- ===== Stamp Card (2026-12-25) ===== -->
+      <section class="card" id="stamp-card">
+        <h2>🎟️ Stamp Card</h2>
+        <p class="sub" id="sc-sub" style="margin-bottom:10px">Har visit pe 1 stamp. Pehli stamp pe tap karo!</p>
+        <div id="sc-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:9px"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <div style="flex:1;background:#fff3e6;border-radius:12px;padding:9px;font-size:13px"><b style="color:#e8590c">5 stamp</b><br><span id="sc-o5">Screen guard free</span></div>
+          <div style="flex:1;background:#fff3e6;border-radius:12px;padding:9px;font-size:13px"><b style="color:#e8590c">10 stamp</b><br><span id="sc-o10">Headphone pe 20% off</span></div>
+        </div>
+        <div id="sc-msg"></div>
+      </section>
+      <div id="sc-modal" style="display:none;position:fixed;inset:0;background:rgba(32,17,4,.55);z-index:999;align-items:flex-end">
+        <div style="background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 18px 26px;color:#201104">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:19px;font-weight:800">🎟️ Stamp lo</div><button type="button" id="sc-x" style="background:none;border:none;font-size:24px;color:#8a7766">×</button></div>
+          <div style="font-size:13px;color:#8a7766;margin:4px 0 12px">Bas ek baar naam aur number. Agli baar seedha stamp.</div>
+          <input id="sc-name" placeholder="Aapka naam" autocomplete="name" style="width:100%;border:1px solid #ecd9c4;border-radius:12px;padding:13px;font-size:16px;margin-bottom:10px">
+          <input id="sc-mob" placeholder="10-digit mobile number" inputmode="numeric" maxlength="14" autocomplete="tel" style="width:100%;border:1px solid #ecd9c4;border-radius:12px;padding:13px;font-size:16px;margin-bottom:8px">
+          <div id="sc-err" style="color:#c92a2a;font-size:13px;min-height:18px;margin-bottom:6px"></div>
+          <button type="button" class="btn btn-orange" id="sc-go" style="width:100%">Stamp maango</button>
+        </div>
+      </div>
+      <script>
+      (function () {
+        var API = 'https://script.google.com/macros/s/AKfycbzkeMvUZGm6JKeSKI4qzC1gs38wuYG2SFpuoGRiTrIM9xoXBGQ3Vu0bOc9cxlW4gfZ2/exec', K = 'mw_stamp_me';
+        var me = null; try { me = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
+        var S = { stamps: 0, pending: [], o5: '', o10: '', busy: false };
+        function $(i) { return document.getElementById(i); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function call(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
+        function apply(r) { if (!r) return; if (r.offers) { S.o5 = r.offers.o5; S.o10 = r.offers.o10; $('sc-o5').textContent = S.o5; $('sc-o10').textContent = S.o10; } if (r.stamps != null) S.stamps = r.stamps; if (r.pending) S.pending = r.pending; if (r.name && me) { me.name = r.name; } render(); }
+        function render() {
+          var n = S.stamps, pend = S.pending.length ? S.pending[0] : null, h = '';
+          for (var i = 1; i <= 10; i++) {
+            var on = i <= n, wait = pend && pend.type === 'stamp' && i === n + 1, gift = i === 5 || i === 10;
+            h += '<button type="button" data-i="' + i + '" style="aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;position:relative;padding:0;' + (on ? 'background:#e8590c;color:#fff;border:2px solid #e8590c;font-size:20px' : wait ? 'border:2px solid #f59f00;background:#fff8e1;color:#f59f00;font-size:16px' : 'border:2px dashed #f0b98f;background:#fffaf4;color:#c9a283;font-size:14px') + '">' + (on ? '★' : wait ? '⏳' : i) + (gift ? '<span style="position:absolute;top:-9px;right:-7px;font-size:15px">🎁</span>' : '') + '</button>';
+          }
+          $('sc-grid').innerHTML = h;
+          var sub = !me ? 'Har visit pe 1 stamp. Pehli stamp pe tap karo!' : esc(me.name || '') + ' · ' + n + '/10 stamp' + (n < 5 ? ' · ' + (5 - n) + ' aur pe ' + S.o5 : n < 10 ? ' · ' + (10 - n) + ' aur pe ' + S.o10 : ' · Card full! Inaam lo');
+          $('sc-sub').innerHTML = sub;
+          var m = '';
+          if (pend) m = '<div style="margin-top:10px;background:#effaf3;border-radius:12px;padding:10px;font-size:13px;color:#128c4b;font-weight:700">⏳ ' + (pend.type === 'stamp' ? 'Stamp ki request dukaan pe gayi. Approve hote hi lag jayegi.' : pend.level + ' wala inaam maanga hai. Dukaan pe dikhao.') + '</div>';
+          else if (me && n >= 5) m = (n < 10 ? '<button type="button" class="btn btn-orange" data-claim="5" style="width:100%;margin-top:10px">🎁 5 wala inaam lo: ' + esc(S.o5) + '<br><small style="font-weight:600;opacity:.9">Card 0 se shuru hoga · ya 10 tak ruko</small></button>' : '<button type="button" class="btn btn-orange" data-claim="10" style="width:100%;margin-top:10px">🎁 10 wala inaam lo: ' + esc(S.o10) + '</button>');
+          if (me && !pend && n < 10) m += '<button type="button" class="btn" id="sc-ask" style="width:100%;margin-top:10px;background:#201104;color:#fff">🎟️ Aaj ki stamp maango</button>';
+          if (me) m += '<div style="text-align:center;margin-top:8px"><button type="button" id="sc-refresh" style="background:none;border:none;color:#8a7766;font-size:12px;text-decoration:underline">Refresh</button></div>';
+          $('sc-msg').innerHTML = m;
+          [].forEach.call(document.querySelectorAll('#sc-grid [data-i]'), function (b) { b.onclick = tap; });
+          var a = $('sc-ask'); if (a) a.onclick = tap;
+          var rf = $('sc-refresh'); if (rf) rf.onclick = load;
+          var c = document.querySelector('#sc-msg [data-claim]'); if (c) c.onclick = function () { claim(+c.getAttribute('data-claim')); };
+        }
+        function toast(t) { $('sc-msg').insertAdjacentHTML('afterbegin', '<div style="margin-top:10px;background:#fff4e6;border-radius:12px;padding:10px;font-size:13px;color:#c2410c;font-weight:700">' + esc(t) + '</div>'); }
+        function tap() { if (S.busy) return; if (S.pending.length) { toast('Request pehle se dukaan pe hai'); return; } if (!me) { $('sc-modal').style.display = 'flex'; setTimeout(function () { $('sc-name').focus(); }, 50); return; } send(me.name, me.mobile); }
+        function send(name, mob) {
+          S.busy = true; $('sc-go').textContent = 'Bhej rahe hain…';
+          call({ action: 'request', name: name, mobile: mob }).then(function (r) {
+            S.busy = false; $('sc-go').textContent = 'Stamp maango';
+            if (r.ok) { me = { name: r.name || name, mobile: String(mob).replace(/\D/g, '').slice(-10) }; localStorage.setItem(K, JSON.stringify(me)); $('sc-modal').style.display = 'none'; apply(r); }
+            else if (r.status) { if (!me) { me = { name: r.status.name || name, mobile: String(mob).replace(/\D/g, '').slice(-10) }; localStorage.setItem(K, JSON.stringify(me)); } $('sc-modal').style.display = 'none'; apply(r.status); toast(r.error); }
+            else if ($('sc-modal').style.display === 'flex') $('sc-err').textContent = r.error || 'Error'; else toast(r.error || 'Error');
+          }).catch(function () { S.busy = false; $('sc-go').textContent = 'Stamp maango'; $('sc-err').textContent = 'Internet check karo'; toast('Internet check karo'); });
+        }
+        function claim(lv) { if (!me || S.busy) return; if (!confirm(lv + ' wala inaam abhi lena hai? Card 0 se shuru hoga.')) return; S.busy = true; call({ action: 'claim', level: lv, mobile: me.mobile, name: me.name }).then(function (r) { S.busy = false; if (r.ok) apply(r); else { if (r.status) apply(r.status); toast(r.error || 'Error'); } }).catch(function () { S.busy = false; toast('Internet check karo'); }); }
+        function load() { if (!me) { call({ action: 'offers' }).then(apply).catch(function () {}); return; } call({ action: 'status', mobile: me.mobile }).then(apply).catch(function () {}); }
+        $('sc-x').onclick = function () { $('sc-modal').style.display = 'none'; };
+        $('sc-modal').onclick = function (e) { if (e.target === $('sc-modal')) $('sc-modal').style.display = 'none'; };
+        $('sc-go').onclick = function () { var n = $('sc-name').value.trim(), m = $('sc-mob').value.replace(/\D/g, '').slice(-10); if (n.length < 2) { $('sc-err').textContent = 'Apna naam dalo'; return; } if (!/^[6-9]\d{9}$/.test(m)) { $('sc-err').textContent = 'Sahi 10-digit number dalo'; return; } $('sc-err').textContent = ''; send(n, m); };
+        render(); load();
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+      })();
+      </script>
       <!-- ===== Community / Instagram ===== -->
       <section class="card">
         <h2>🤝 Hamse Jude Raho</h2>
