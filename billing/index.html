@@ -9740,7 +9740,7 @@ Niyam:
       o.querySelectorAll('[data-spdel]').forEach((b) => b.onclick = () => { const c = SP.cust.find((x) => x.mobile === b.dataset.spdel); if (!c) return; spConfirmDel(c); });
       const n1 = o.querySelector('#sp-nt1'); if (n1) n1.onclick = () => { const u = 'https://play.google.com/store/apps/details?id=io.heckel.ntfy'; if (window.MWAndroid) window.location.href = 'intent://details?id=io.heckel.ntfy#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent(u) + ';end'; else window.open(u, '_blank', 'noopener'); };
       const n2 = o.querySelector('#sp-nt2'); if (n2) n2.onclick = () => { const t = 'mwstamp-1f179e49ee7ad6323471'; if (window.MWAndroid) window.location.href = 'intent://ntfy.sh/' + t + '#Intent;scheme=ntfy;package=io.heckel.ntfy;S.browser_fallback_url=' + encodeURIComponent('https://ntfy.sh/' + t) + ';end'; else window.location.href = 'ntfy://ntfy.sh/' + t; };
-      const n3 = o.querySelector('#sp-nt3'); if (n3) n3.onclick = async () => { n3.disabled = true; n3.textContent = 'Bhej rahe…'; try { const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ topic: 'mwstamp-1f179e49ee7ad6323471', title: 'Stamp request', message: 'Test: notification theek chal rahi hai ✓', tags: ['ticket'], priority: 4, click: 'https://mobileworldchheharta.github.io/app/billing/' }) }); showToast(r.ok ? 'Bhej diya, phone pe notification dekho' : 'Nahi gaya (' + r.status + ')', r.ok ? undefined : 'error'); } catch (e) { showToast('Nahi gaya: ' + e.message, 'error'); } n3.disabled = false; n3.textContent = '🔔 Test notification bhejo'; };
+      const n3 = o.querySelector('#sp-nt3'); if (n3) n3.onclick = async () => { n3.disabled = true; n3.textContent = 'Bhej rahe…'; try { const r = await fetch('https://ntfy.sh/mwstamp-1f179e49ee7ad6323471?title=' + encodeURIComponent('Stamp request') + '&tags=ticket&priority=4&click=' + encodeURIComponent('https://mobileworldchheharta.github.io/app/billing/'), { method: 'POST', body: 'Test: notification theek chal rahi hai' }); alert(r.ok ? 'Bhej diya ✓ Ab phone pe notification dekho' : 'Nahi gaya (' + r.status + ')'); } catch (e) { alert('Nahi gaya: ' + e.message); } n3.disabled = false; n3.textContent = '🔔 Test notification bhejo'; };
       const os = o.querySelector('#sp-osave'); if (os) os.onclick = async () => { os.disabled = true; os.textContent = '…'; try { const r = await stCall({ action: 'setoffers', o5: document.getElementById('sp-o5').value, o10: document.getElementById('sp-o10').value, staffOk: document.getElementById('sp-staff').checked }); if (r.ok) { SP.offers = r.offers; showToast('Offers save ho gaye'); } else showToast(r.error || 'Error', 'error'); } catch (e) { showToast('Internet check karo', 'error'); } spRender(); };
     }
     function spConfirmDel(c) {
@@ -9856,7 +9856,7 @@ Niyam:
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612252355';
+window.MW_BUILD='202612260005';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
