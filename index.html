@@ -262,6 +262,7 @@
       <!-- ===== Stamp Card (2026-12-25) ===== -->
       <section class="card" id="stamp-card">
         <h2>🎟️ Stamp Card</h2>
+        <div id="sc-refban"></div>
         <p class="sub" id="sc-sub" style="margin-bottom:10px">Har visit pe 1 stamp. Pehli stamp pe tap karo!</p>
         <div id="sc-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:9px"></div>
         <div style="display:flex;gap:8px;margin-top:12px">
@@ -272,11 +273,14 @@
       </section>
       <div id="sc-modal" style="display:none;position:fixed;inset:0;background:rgba(32,17,4,.55);z-index:999;align-items:flex-end">
         <div style="background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 18px 26px;color:#201104">
-          <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:19px;font-weight:800">🎟️ Stamp lo</div><button type="button" id="sc-x" style="background:none;border:none;font-size:24px;color:#8a7766">×</button></div>
-          <div style="font-size:13px;color:#8a7766;margin:4px 0 12px">Bas ek baar naam aur number. Agli baar seedha stamp.</div>
-          <input id="sc-name" placeholder="Aapka naam" autocomplete="name" style="width:100%;border:1px solid #ecd9c4;border-radius:12px;padding:13px;font-size:16px;margin-bottom:10px">
-          <input id="sc-mob" placeholder="10-digit mobile number" inputmode="numeric" maxlength="14" autocomplete="tel" style="width:100%;border:1px solid #ecd9c4;border-radius:12px;padding:13px;font-size:16px;margin-bottom:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:19px;font-weight:800" id="sc-mt">🎟️ Stamp lo</div><button type="button" id="sc-x" style="background:none;border:none;font-size:24px;color:#8a7766">×</button></div>
+          <div id="sc-mhint" style="font-size:13px;color:#8a7766;margin:4px 0 12px">Bas ek baar naam aur number. Agli baar seedha stamp.</div>
+          <div id="sc-who"><input id="sc-name" placeholder="Aapka naam" autocomplete="name" style="width:100%;border:1px solid #ecd9c4;border-radius:12px;padding:13px;font-size:16px;margin-bottom:10px">
+          <input id="sc-mob" placeholder="10-digit mobile number" inputmode="numeric" maxlength="14" autocomplete="tel" style="width:100%;border:1px solid #ecd9c4;border-radius:12px;padding:13px;font-size:16px;margin-bottom:8px"></div>
+          <div style="font-size:13px;font-weight:700;margin:4px 0 6px">Aaj kya liya?</div>
+          <div id="sc-items" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px"></div>
           <div id="sc-err" style="color:#c92a2a;font-size:13px;min-height:18px;margin-bottom:6px"></div>
+          <div style="font-size:11px;color:#8a7766;margin-bottom:8px">📍 Stamp sirf dukaan pe milti hai, isliye location chahiye.</div>
           <button type="button" class="btn btn-orange" id="sc-go" style="width:100%">Stamp maango</button>
         </div>
       </div>
@@ -284,11 +288,14 @@
       (function () {
         var API = 'https://script.google.com/macros/s/AKfycbzkeMvUZGm6JKeSKI4qzC1gs38wuYG2SFpuoGRiTrIM9xoXBGQ3Vu0bOc9cxlW4gfZ2/exec', K = 'mw_stamp_me';
         var me = null; try { me = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
-        var S = { stamps: 0, pending: [], o5: '', o10: '', busy: false };
+        var S = { stamps: 0, pending: [], o5: '', o10: '', busy: false, items: ['Guard', 'Cable', 'Charger', 'Headphone', 'Cover', 'Other'], item: '', exp: '', refCount: 0 };
+        var IC = { Guard: '🛡', Cable: '🔌', Charger: '⚡', Headphone: '🎧', Cover: '📱', Other: '➕' };
+        var REF = ''; try { var u = new URLSearchParams(location.search).get('ref'); if (u && /^\d{10}$/.test(u)) localStorage.setItem('mw_stamp_ref', u); REF = localStorage.getItem('mw_stamp_ref') || ''; } catch (e) {}
+        if (me && REF === me.mobile) REF = '';
         function $(i) { return document.getElementById(i); }
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
         function call(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
-        function apply(r) { if (!r) return; if (r.offers) { S.o5 = r.offers.o5; S.o10 = r.offers.o10; $('sc-o5').textContent = S.o5; $('sc-o10').textContent = S.o10; } if (r.stamps != null) S.stamps = r.stamps; if (r.pending) S.pending = r.pending; if (r.name && me) { me.name = r.name; } render(); }
+        function apply(r) { if (!r) return; if (r.offers) { S.o5 = r.offers.o5; S.o10 = r.offers.o10; $('sc-o5').textContent = S.o5; $('sc-o10').textContent = S.o10; } if (r.items) S.items = r.items; if (r.stamps != null) { S.stamps = r.stamps; S.exp = r.expires || ''; S.refCount = r.refCount || 0; } if (r.pending) S.pending = r.pending; if (r.name && me) { me.name = r.name; } render(); }
         function render() {
           var n = S.stamps, pend = S.pending.length ? S.pending[0] : null, h = '';
           for (var i = 1; i <= 10; i++) {
@@ -297,34 +304,49 @@
           }
           $('sc-grid').innerHTML = h;
           var sub = !me ? 'Har visit pe 1 stamp. Pehli stamp pe tap karo!' : esc(me.name || '') + ' · ' + n + '/10 stamp' + (n < 5 ? ' · ' + (5 - n) + ' aur pe ' + S.o5 : n < 10 ? ' · ' + (10 - n) + ' aur pe ' + S.o10 : ' · Card full! Inaam lo');
+          if (me && S.exp) { var e = S.exp.split('-'); sub += '<br><span style="font-size:12px;color:#8a7766">Stamp ' + e[2] + '/' + e[1] + '/' + e[0] + ' tak valid (har nayi stamp pe 180 din aage)</span>'; }
           $('sc-sub').innerHTML = sub;
           var m = '';
           if (pend) m = '<div style="margin-top:10px;background:#effaf3;border-radius:12px;padding:10px;font-size:13px;color:#128c4b;font-weight:700">⏳ ' + (pend.type === 'stamp' ? 'Stamp ki request dukaan pe gayi. Approve hote hi lag jayegi.' : pend.level + ' wala inaam maanga hai. Dukaan pe dikhao.') + '</div>';
           else if (me && n >= 5) m = (n < 10 ? '<button type="button" class="btn btn-orange" data-claim="5" style="width:100%;margin-top:10px">🎁 5 wala inaam lo: ' + esc(S.o5) + '<br><small style="font-weight:600;opacity:.9">Card 0 se shuru hoga · ya 10 tak ruko</small></button>' : '<button type="button" class="btn btn-orange" data-claim="10" style="width:100%;margin-top:10px">🎁 10 wala inaam lo: ' + esc(S.o10) + '</button>');
           if (me && !pend && n < 10) m += '<button type="button" class="btn" id="sc-ask" style="width:100%;margin-top:10px;background:#201104;color:#fff">🎟️ Aaj ki stamp maango</button>';
+          if (me) m += '<button type="button" class="btn" id="sc-friend" style="width:100%;margin-top:10px;background:#25d366;color:#fff">👫 Dost ko bhejo, +1 stamp pao</button><div style="font-size:12px;color:#8a7766;text-align:center;margin-top:4px">Dost ki pehli stamp lagte hi aapko 1 stamp free' + (S.refCount ? ' · ' + S.refCount + ' dost aa chuke' : '') + '</div>';
           if (me) m += '<div style="text-align:center;margin-top:8px"><button type="button" id="sc-refresh" style="background:none;border:none;color:#8a7766;font-size:12px;text-decoration:underline">Refresh</button></div>';
           $('sc-msg').innerHTML = m;
           [].forEach.call(document.querySelectorAll('#sc-grid [data-i]'), function (b) { b.onclick = tap; });
           var a = $('sc-ask'); if (a) a.onclick = tap;
           var rf = $('sc-refresh'); if (rf) rf.onclick = load;
+          var fr = $('sc-friend'); if (fr) fr.onclick = friend;
           var c = document.querySelector('#sc-msg [data-claim]'); if (c) c.onclick = function () { claim(+c.getAttribute('data-claim')); };
         }
         function toast(t) { $('sc-msg').insertAdjacentHTML('afterbegin', '<div style="margin-top:10px;background:#fff4e6;border-radius:12px;padding:10px;font-size:13px;color:#c2410c;font-weight:700">' + esc(t) + '</div>'); }
-        function tap() { if (S.busy) return; if (S.pending.length) { toast('Request pehle se dukaan pe hai'); return; } if (!me) { $('sc-modal').style.display = 'flex'; setTimeout(function () { $('sc-name').focus(); }, 50); return; } send(me.name, me.mobile); }
+        function chips() { $('sc-items').innerHTML = S.items.map(function (it) { var on = S.item === it; return '<button type="button" data-it="' + it + '" style="border:1px solid ' + (on ? '#e8590c' : '#ecd9c4') + ';border-radius:999px;padding:8px 13px;font-size:14px;background:' + (on ? '#e8590c' : '#fff') + ';color:' + (on ? '#fff' : '#201104') + '">' + (IC[it] || '') + ' ' + it + '</button>'; }).join(''); [].forEach.call(document.querySelectorAll('#sc-items [data-it]'), function (b) { b.onclick = function () { S.item = b.getAttribute('data-it'); chips(); }; }); }
+        function tap() { if (S.busy) return; if (S.pending.length) { toast('Request pehle se dukaan pe hai'); return; } if (S.stamps >= 10) { toast('Card full! Pehle 10 wala inaam lo'); return; } S.item = ''; chips(); $('sc-err').textContent = ''; $('sc-who').style.display = me ? 'none' : ''; $('sc-mhint').textContent = me ? (me.name + ', aaj ki stamp') : 'Bas ek baar naam aur number. Agli baar seedha stamp.'; $('sc-modal').style.display = 'flex'; if (!me) setTimeout(function () { $('sc-name').focus(); }, 50); }
+        function getLoc() { return new Promise(function (ok) { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition(function (p) { ok({ lat: p.coords.latitude, lng: p.coords.longitude }); }, function () { ok(null); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); }); }
+        function friend() { if (!me) return; var link = 'https://mobileworldchheharta.github.io/app/?ref=' + me.mobile; var t = 'Mobile World Chheharta pe har khareed pe stamp milti hai 🎟️\n' + S.mid5() + '\n\nIs link se app kholo:\n' + link; window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); }
+        S.mid5 = function () { return '5 stamp pe ' + (S.o5 || 'inaam') + ', 10 pe ' + (S.o10 || 'bada inaam') + '!'; };
         function send(name, mob) {
-          S.busy = true; $('sc-go').textContent = 'Bhej rahe hain…';
-          call({ action: 'request', name: name, mobile: mob }).then(function (r) {
+          S.busy = true; $('sc-go').textContent = '📍 Location dekh rahe hain…';
+          getLoc().then(function (L) {
+          if (!L) { S.busy = false; $('sc-go').textContent = 'Stamp maango'; $('sc-err').textContent = 'Location ON karo aur Allow dabao, tabhi stamp milegi'; return; }
+          var d = dist(L.lat, L.lng); if (d > 100) { S.busy = false; $('sc-go').textContent = 'Stamp maango'; $('sc-err').textContent = 'Dukaan pe aa ke maango (aap ' + (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m') + ' door ho)'; return; }
+          $('sc-go').textContent = 'Bhej rahe hain…';
+          return call({ action: 'request', name: name, mobile: mob, item: S.item, lat: L.lat, lng: L.lng, ref: REF }).then(function (r) {
             S.busy = false; $('sc-go').textContent = 'Stamp maango';
-            if (r.ok) { me = { name: r.name || name, mobile: String(mob).replace(/\D/g, '').slice(-10) }; localStorage.setItem(K, JSON.stringify(me)); $('sc-modal').style.display = 'none'; apply(r); }
+            if (r.ok) { me = { name: r.name || name, mobile: String(mob).replace(/\D/g, '').slice(-10) }; localStorage.setItem(K, JSON.stringify(me)); $('sc-refban').innerHTML = ''; $('sc-modal').style.display = 'none'; apply(r); }
             else if (r.status) { if (!me) { me = { name: r.status.name || name, mobile: String(mob).replace(/\D/g, '').slice(-10) }; localStorage.setItem(K, JSON.stringify(me)); } $('sc-modal').style.display = 'none'; apply(r.status); toast(r.error); }
             else if ($('sc-modal').style.display === 'flex') $('sc-err').textContent = r.error || 'Error'; else toast(r.error || 'Error');
-          }).catch(function () { S.busy = false; $('sc-go').textContent = 'Stamp maango'; $('sc-err').textContent = 'Internet check karo'; toast('Internet check karo'); });
+          });
+          }).catch(function () { S.busy = false; $('sc-go').textContent = 'Stamp maango'; $('sc-err').textContent = 'Internet check karo'; });
         }
-        function claim(lv) { if (!me || S.busy) return; if (!confirm(lv + ' wala inaam abhi lena hai? Card 0 se shuru hoga.')) return; S.busy = true; call({ action: 'claim', level: lv, mobile: me.mobile, name: me.name }).then(function (r) { S.busy = false; if (r.ok) apply(r); else { if (r.status) apply(r.status); toast(r.error || 'Error'); } }).catch(function () { S.busy = false; toast('Internet check karo'); }); }
+        function dist(lat, lng) { var R = 6371000, t = Math.PI / 180, a = 31.625569, o = 74.7980976, x = Math.sin((lat - a) * t / 2), y = Math.sin((lng - o) * t / 2); return Math.round(2 * R * Math.asin(Math.sqrt(x * x + Math.cos(a * t) * Math.cos(lat * t) * y * y))); }
+        function claim(lv) { if (!me || S.busy) return; if (!confirm(lv + ' wala inaam abhi lena hai? Card 0 se shuru hoga.')) return; S.busy = true; getLoc().then(function (L) { if (!L) { S.busy = false; toast('Location ON karo, tabhi inaam milega'); return; } var d = dist(L.lat, L.lng); if (d > 100) { S.busy = false; toast('Inaam dukaan pe aa ke lo'); return; } return call({ action: 'claim', level: lv, mobile: me.mobile, name: me.name, lat: L.lat, lng: L.lng }).then(function (r) { S.busy = false; if (r.ok) apply(r); else { if (r.status) apply(r.status); toast(r.error || 'Error'); } }); }).catch(function () { S.busy = false; toast('Internet check karo'); }); }
         function load() { if (!me) { call({ action: 'offers' }).then(apply).catch(function () {}); return; } call({ action: 'status', mobile: me.mobile }).then(apply).catch(function () {}); }
         $('sc-x').onclick = function () { $('sc-modal').style.display = 'none'; };
         $('sc-modal').onclick = function (e) { if (e.target === $('sc-modal')) $('sc-modal').style.display = 'none'; };
-        $('sc-go').onclick = function () { var n = $('sc-name').value.trim(), m = $('sc-mob').value.replace(/\D/g, '').slice(-10); if (n.length < 2) { $('sc-err').textContent = 'Apna naam dalo'; return; } if (!/^[6-9]\d{9}$/.test(m)) { $('sc-err').textContent = 'Sahi 10-digit number dalo'; return; } $('sc-err').textContent = ''; send(n, m); };
+        $('sc-go').onclick = function () { if (S.busy) return; if (me) { if (!S.item) { $('sc-err').textContent = 'Kya liya, woh chuno'; return; } $('sc-err').textContent = ''; send(me.name, me.mobile); return; } var n = $('sc-name').value.trim(), m = $('sc-mob').value.replace(/\D/g, '').slice(-10); if (n.length < 2) { $('sc-err').textContent = 'Apna naam dalo'; return; } if (!/^[6-9]\d{9}$/.test(m)) { $('sc-err').textContent = 'Sahi 10-digit number dalo'; return; } if (!S.item) { $('sc-err').textContent = 'Kya liya, woh chuno'; return; } $('sc-err').textContent = ''; send(n, m); };
+        if (REF && !me) call({ action: 'refname', mobile: REF }).then(function (r) { if (r.ok && r.name && !me) $('sc-refban').innerHTML = '<div style="background:#effaf3;border-radius:12px;padding:10px;margin-bottom:10px;text-align:center;font-weight:700;color:#15803d">🎉 ' + esc(r.name) + ' ne aapko bulaya hai! Pehli stamp pe dono ko fayda.</div>'; }).catch(function () {});
+        if (REF && !me) setTimeout(function () { var c = $('stamp-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 1200);
         render(); load();
         document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
       })();
