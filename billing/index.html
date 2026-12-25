@@ -9462,10 +9462,231 @@ ZAROORI: KHULA BILL mein pehle se customer/item ho to "new_bill" KABHI mat do, j
     if (typeof renderSettings === 'function') { const o = renderSettings; renderSettings = function () { const r = o.apply(this, arguments); try { settingsCard(); } catch (e) {} return r; }; }
   } catch (e) { console.error('mwVoice', e); }
 })();
+/* MW Bill Photo -> Purchase auto-fill (Gemini vision), 2026-12-25 */
+(function mwBillScan() {
+  try {
+    const pages = []; // {mime, data(base64), thumb}
+    const low = (s) => String(s || '').toLowerCase();
+    const gKey = () => (localStorage.getItem('mw_gem_key') || '').trim();
+    const toks = (s) => low(s).replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').split(' ').filter((w) => w && !['gb', 'ram', 'rom', 'disc', 'the', 'and', 'with', 'mobile', 'phone', 'smartphone'].includes(w));
+    function matchProd(name) {
+      const P = (state.products || []).filter((p) => !p.inactive);
+      const ex = P.find((p) => low(p.name) === low(name)); if (ex) return ex;
+      const a = toks(name); if (!a.length) return null;
+      let best = null, bs = 0;
+      P.forEach((p) => { const b = toks(p.name); if (!b.length) return; const A = new Set(a), B = new Set(b); let c = 0; A.forEach((w) => { if (B.has(w)) c++; }); const s = c / Math.max(A.size, B.size); if (s > bs) { bs = s; best = p; } });
+      return bs >= 0.75 ? best : null;
+    }
+    function matchSup(name) {
+      const L = (typeof pbSuppliers === 'function' ? pbSuppliers() : []);
+      const n = low(name).replace(/[^a-z0-9]/g, '');
+      return L.find((s) => low(s).replace(/[^a-z0-9]/g, '') === n) || L.find((s) => { const k = low(s).replace(/[^a-z0-9]/g, ''); return k && n && (k.includes(n) || n.includes(k)); }) || String(name || '').trim();
+    }
+    function shrink(file) {
+      return new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onerror = () => rej(new Error('Photo padh nahi paye'));
+        fr.onload = () => {
+          if (file.type === 'application/pdf') { res({ mime: 'application/pdf', data: String(fr.result).split(',')[1], thumb: '' }); return; }
+          const img = new Image();
+          img.onload = () => res(fromImg(img));
+          img.onerror = () => rej(new Error('Photo khul nahi rahi'));
+          img.src = fr.result;
+        };
+        fr.readAsDataURL(file);
+      });
+    }
+    function fromImg(img) {
+      const W = img.naturalWidth || img.videoWidth || img.width, H = img.naturalHeight || img.videoHeight || img.height;
+      const s = Math.min(1, 2000 / Math.max(W, H));
+      const c = document.createElement('canvas'); c.width = Math.round(W * s); c.height = Math.round(H * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', 0.85);
+      const t = document.createElement('canvas'); const ts = 120 / Math.max(c.width, c.height); t.width = c.width * ts; t.height = c.height * ts; t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      return { mime: 'image/jpeg', data: url.split(',')[1], thumb: t.toDataURL('image/jpeg', 0.7) };
+    }
+
+    // ---------- camera ----------
+    function camera(onShot) {
+      const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column';
+      o.innerHTML = '<video playsinline autoplay muted style="flex:1;width:100%;object-fit:contain;background:#000"></video><div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:#000"><button type="button" data-c="x" style="color:#fff;background:none;font-size:15px;font-weight:600">Band karo</button><button type="button" data-c="s" style="width:68px;height:68px;border-radius:50%;background:#fff;border:5px solid #94a3b8"></button><span style="width:70px;color:#cbd5e1;font-size:11px;text-align:right">Poora bill frame mein</span></div>';
+      document.body.appendChild(o);
+      const v = o.querySelector('video'); let st = null;
+      const stop = () => { try { st && st.getTracks().forEach((t) => t.stop()); } catch (e) {} o.remove(); };
+      o.querySelector('[data-c=x]').onclick = stop;
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
+        .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }))
+        .then((s) => { st = s; v.srcObject = s; })
+        .catch(() => { stop(); showToast('Camera nahi khula. "Gallery se" chuno', 'error'); });
+      o.querySelector('[data-c=s]').onclick = () => { if (!v.videoWidth) return; const p = fromImg(v); stop(); onShot(p); };
+    }
+
+    // ---------- sheet ----------
+    function sheet() {
+      let o = document.getElementById('mwbs'); if (o) o.remove();
+      o = document.createElement('div'); o.id = 'mwbs'; o.className = 'no-print';
+      o.style.cssText = 'position:fixed;inset:0;z-index:60;background:#f1f5f9;display:flex;flex-direction:column';
+      document.body.appendChild(o); render(); return o;
+    }
+    function render(busy, msg) {
+      const o = document.getElementById('mwbs'); if (!o) return;
+      o.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid #e2e8f0"><button type="button" data-b="back" style="background:none;font-size:22px;line-height:1;padding:2px 6px">←</button><div style="font-size:18px;font-weight:700;color:#0f172a;flex:1">Bill photo se bharo</div></div>
+<div style="flex:1;overflow-y:auto;padding:14px">
+<div style="font-size:13px;color:#475569;margin-bottom:10px">Bill ke saare pages ki photo lo (ek ke baad ek). Phir "Padho aur bharo" dabao. Save aap khud check karke karna.</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px">${pages.map((p, i) => `<div style="position:relative;width:86px;height:110px;border-radius:10px;overflow:hidden;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#475569">${p.thumb ? `<img src="${p.thumb}" style="width:100%;height:100%;object-fit:cover">` : 'PDF'}<span style="position:absolute;left:4px;bottom:4px;background:rgba(15,23,42,.75);color:#fff;font-size:10px;border-radius:4px;padding:1px 5px">Page ${i + 1}</span>${busy ? '' : `<button type="button" data-x="${i}" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:#e11d48;color:#fff;font-size:14px;line-height:1">×</button>`}</div>`).join('') || '<div style="font-size:13px;color:#94a3b8;padding:20px 0">Abhi koi page nahi</div>'}</div>
+${busy ? '' : `<div style="display:flex;gap:8px"><button type="button" data-b="cam" style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:12px;color:#2563eb;font-weight:700">📷 ${pages.length ? '+ Agla page' : 'Photo kheecho'}</button><label style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:12px;color:#2563eb;font-weight:700;text-align:center;cursor:pointer">🖼 Gallery se<input type="file" accept="image/*" data-f="1" style="display:none"></label></div>
+<label style="display:block;margin-top:8px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;color:#475569;font-weight:600;font-size:13px;text-align:center;cursor:pointer">📄 PDF bill chuno<input type="file" accept="application/pdf" data-f="1" style="display:none"></label>`}
+${msg ? `<div style="margin-top:12px;font-size:13px;${busy ? 'color:#4f46e5' : 'color:#e11d48'};font-weight:600">${esc(msg)}</div>` : ''}
+${gKey() ? '' : '<div style="margin-top:12px;font-size:13px;color:#e11d48">Settings → Voice Command mein Gemini key daalo, tabhi bill padh paayega.</div>'}
+</div><button type="button" data-b="go" ${busy || !pages.length ? 'disabled' : ''} style="padding:16px;background:${busy || !pages.length ? '#94a3b8' : '#2563eb'};color:#fff;font-weight:700">${busy ? 'Padh raha hai…' : 'Padho aur bharo (' + pages.length + ' page)'}</button>`;
+      const q = (s) => o.querySelector(s);
+      q('[data-b=back]').onclick = () => { if (busy) return; o.remove(); };
+      o.querySelectorAll('[data-x]').forEach((b) => b.onclick = () => { pages.splice(+b.dataset.x, 1); render(); });
+      if (q('[data-b=cam]')) q('[data-b=cam]').onclick = () => camera((p) => { pages.push(p); render(); });
+      o.querySelectorAll('[data-f]').forEach((inp) => inp.onchange = async () => { const fs = Array.from(inp.files || []); for (const f of fs) { try { pages.push(await shrink(f)); } catch (e) { showToast(e.message, 'error'); } } render(); });
+      q('[data-b=go]').onclick = () => go();
+    }
+
+    const PROMPT = `Ye ek purchase bill (tax invoice) hai jo MOBILE WORLD (GSTIN 03ABPFM6027K1Z1, Chheharta Amritsar) ne khareeda hai. Saare pages ek hi bill ke hain. Sirf JSON do:
+{"supplier":"","supplier_gstin":"","bill_no":"","date":"YYYY-MM-DD","items":[{"name":"","hsn":"","qty":0,"rate_excl_tax":0,"gst_pct":0,"discount":0,"amount_incl_tax":0,"imeis":[]}],"charges":[{"name":"","amount_incl_tax":0}],"taxable_total":0,"grand_total":0,"pages_ok":true,"note":""}
+Niyam:
+- supplier = bechne wali company (upar header / seller). MOBILE WORLD kabhi supplier nahi hai.
+- date bill ki date; Indian format DD-MM-YYYY hota hai.
+- rate_excl_tax = EK piece ka GST se pehle ka rate. Kai bills mein "Unit Price" GST ke saath hota hai: tax summary / taxable amount se check karo, aur zarurat ho to GST hata ke do. qty x rate_excl_tax ka jod taxable total ke barabar aana chahiye.
+- IMEI / Serial / S.No. (14-17 digit) item ke saath ya neeche likhe hote hain; unhe us item ke imeis mein daalo.
+- Ek hi model ki alag alag lines (har line ek IMEI) ko EK item mein jodo: qty = kul pieces, imeis = saare.
+- Item ka naam bill jaisa hi likho (model, RAM+ROM, colour). "(DISC)" jaise tag hata do.
+- Convenience fee, freight, shipping, packing, handling jaise kharche items mein nahi, charges mein (GST ke saath amount).
+- Agar item agle page par chalta hai to dobara mat gino. Bill adhoora lage (page missing) to pages_ok false aur note mein likho.
+- Jo padh na sako use guess mat karo; khali chhodo aur note mein likho.`;
+
+    async function callGemini(parts) {
+      const k = gKey(); if (!k) throw new Error('Settings mein Gemini key daalo');
+      const PREF = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+      let avail = [];
+      try { const c = JSON.parse(localStorage.getItem('mw_gem_models') || 'null'); if (c && c.m) avail = c.m; } catch (e) {}
+      if (!avail.length) try { const lr = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k)); const lj = await lr.json(); avail = (lj.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => String(m.name).replace('models/', '')).filter((n) => /gemini/.test(n) && !/tts|image|live|audio|embed|banana|robotics|transcribe|omni|computer|deep-research|decision/.test(n)); } catch (e) {}
+      const score = (n) => { const i = PREF.indexOf(n); return i >= 0 ? i : (/pro/.test(n) ? 50 : /flash-lite/.test(n) ? 30 : /flash/.test(n) ? 20 : 60); };
+      let list = (avail.length ? avail : PREF).slice().sort((a, b) => score(a) - score(b));
+      const ok = localStorage.getItem('mw_bs_model'); if (ok && list.includes(ok)) list = [ok].concat(list.filter((m) => m !== ok));
+      list = list.slice(0, 4);
+      const body = { contents: [{ role: 'user', parts: parts.concat([{ text: PROMPT }]) }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } };
+      const errs = [];
+      for (const model of list) {
+        const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 90000);
+        let res; try { res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(k), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal }); }
+        catch (e) { if (!navigator.onLine) throw new Error('Internet nahi hai'); errs.push('der lagi'); continue; } finally { clearTimeout(tm); }
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.candidates) {
+          const raw = ((((j.candidates[0] || {}).content || {}).parts) || []).map((p) => p.text || '').join('');
+          try { const r = JSON.parse(raw.replace(/^```json|```$/g, '').trim()); localStorage.setItem('mw_bs_model', model); return r; } catch (e) { errs.push('jawab adhoora'); continue; }
+        }
+        const m = (j.error && j.error.message) || ('error ' + res.status);
+        if (/API key not valid|API_KEY_INVALID/i.test(m)) throw new Error('Gemini key galat hai');
+        errs.push(m.slice(0, 60));
+      }
+      if (errs.some((e) => /quota|exhausted|429/i.test(e))) throw new Error('Aaj ki free Gemini limit poori ho gayi');
+      throw new Error('Bill padh nahi paya: ' + (errs[0] || 'Gemini error'));
+    }
+
+    function num(v) { const n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
+    function toDate(s) { s = String(s || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); } return pbToday(); }
+
+    function apply(r) {
+      if (!PB.bill) pbOpenForm();
+      const B = PB.bill;
+      if (r.bill_no) B.bill = String(r.bill_no).trim();
+      B.date = toDate(r.date);
+      if (r.supplier) B.sup = matchSup(r.supplier);
+      const taxes = [0, 0.25, 3, 5, 12, 18, 28];
+      let nNew = 0;
+      (r.items || []).forEach((x) => {
+        const imeis = Array.from(new Set((x.imeis || []).map((s) => String(s).replace(/\D/g, '')).filter((s) => s.length >= 14 && s.length <= 17)));
+        const q = imeis.length || num(x.qty) || 1;
+        const p = matchProd(x.name);
+        const tax = taxes.includes(num(x.gst_pct)) ? num(x.gst_pct) : (p ? Number(p.gst) || 18 : 18);
+        let rate = num(x.rate_excl_tax);
+        if (!rate && num(x.amount_incl_tax)) rate = num(x.amount_incl_tax) / (1 + tax / 100) / q;
+        const nm = p ? p.name : String(x.name || '').replace(/\(\s*disc\s*\)/i, '').trim();
+        if (!p) nNew++;
+        const looksPhone = imeis.length || /^8517/.test(String(x.hsn || ''));
+        const cat = p ? p.category : ((state.categories || []).find((c) => looksPhone ? /mobile|phone/i.test(c) : /access|other/i.test(c)) || (state.categories || [])[0] || 'Mobile');
+        B.items.push({ name: nm, qty: String(imeis.length ? imeis.length : q), unit: 'Pcs', imeis, rate: String(Math.round(rate * 100) / 100), incl: false, discPct: '', discAmt: num(x.discount) ? String(num(x.discount)) : '', tax, cat, hsn: x.hsn || (p && p.hsn) || '', isNew: !p, aiName: x.name });
+      });
+      B.extra = Math.round(((r.charges || []).reduce((s, c) => s + num(c.amount_incl_tax), 0)) * 100) / 100;
+      B.extraLbl = (r.charges || []).map((c) => c.name).filter(Boolean).join(', ');
+      pbRenderForm(); pbShow('pb-form', true);
+      const t = pbBillTot(), gt = num(r.grand_total);
+      const W = [];
+      if (gt && Math.abs(t.total - gt) > 2) W.push(`Bill ka total ${fmtINR(gt)} hai, app mein ${fmtINR(t.total)} bana. Items check karo.`);
+      if (r.pages_ok === false) W.push('Bill adhoora lag raha hai, koi page reh gaya?');
+      if (r.note) W.push(String(r.note));
+      if (nNew) W.push(nNew + ' item list mein nahi mila, naya banega (naam check kar lo).');
+      if (!B.sup) W.push('Party ka naam nahi mila, khud daalo.');
+      bsNote(W, gt && Math.abs(t.total - gt) <= 2);
+      return W;
+    }
+    function bsNote(W, matched) {
+      const f = document.getElementById('pb-form'); if (!f) return;
+      const box = document.createElement('div'); box.id = 'pbf-ai';
+      box.style.cssText = 'background:' + (W.length ? '#fffbeb;border:1px solid #fcd34d' : '#ecfdf5;border:1px solid #6ee7b7') + ';border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#334155';
+      box.innerHTML = `<div style="font-weight:700;margin-bottom:3px">✨ Bill photo se bhara${matched ? ' · Total match ✓' : ''}</div>${W.map((w) => '<div>• ' + esc(w) + '</div>').join('')}<div style="color:#64748b;margin-top:3px">Ek baar check karke Save dabao.</div>`;
+      const sc = f.querySelector('div[style*="overflow-y:auto"]'); if (sc) sc.insertBefore(box, sc.firstChild);
+      PB.aiNote = { W, matched };
+    }
+
+    async function go() {
+      if (!pages.length) return;
+      render(true, 'Gemini bill padh raha hai… (10-40 sec)');
+      try {
+        const parts = pages.map((p) => ({ inline_data: { mime_type: p.mime, data: p.data } }));
+        const r = await callGemini(parts);
+        if (!r || !(r.items || []).length) throw new Error('Bill mein koi item nahi mila. Photo saaf lo.');
+        const o = document.getElementById('mwbs'); if (o) o.remove();
+        pages.length = 0;
+        apply(r);
+        showToast('Bill bhar diya: ' + r.items.length + ' item. Check karke Save karo');
+      } catch (e) { render(false, e.message || 'Error'); }
+    }
+
+    // ---------- hooks ----------
+    const oTot = pbBillTot;
+    pbBillTot = function () { const t = oTot.apply(this, arguments); const ex = Number(PB.bill && PB.bill.extra) || 0; if (ex) { const amt = t.amt + ex; const ro = PB.bill.round ? Math.round(amt) - amt : 0; Object.assign(t, { ro, total: amt + ro, extra: ex }); } return t; };
+    const oOpen = pbOpenForm;
+    pbOpenForm = function () { PB.aiNote = null; return oOpen.apply(this, arguments); };
+    const oForm = pbRenderForm;
+    pbRenderForm = function () {
+      const r = oForm.apply(this, arguments);
+      try {
+        const f = document.getElementById('pb-form'); const B = PB.bill;
+        const add = document.getElementById('pbf-add');
+        if (add && !document.getElementById('pbf-photo')) {
+          const b = document.createElement('button'); b.type = 'button'; b.id = 'pbf-photo';
+          b.title = 'Bill ki photo se bharo';
+          b.style.cssText = 'width:56px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;font-size:20px';
+          b.textContent = '📷';
+          b.onclick = () => { pages.length = 0; sheet(); };
+          add.parentElement.insertBefore(b, document.getElementById('pbf-scan'));
+        }
+        const ro = document.getElementById('pbf-round');
+        if (ro && Number(B.extra)) {
+          const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;font-size:14px;margin-bottom:6px;gap:8px';
+          row.innerHTML = `<span>${esc(B.extraLbl || 'Other charges')}</span><span style="display:flex;align-items:center;gap:6px"><input id="pbf-extra" type="number" inputmode="decimal" value="${B.extra}" style="width:90px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:8px;text-align:right"><button type="button" id="pbf-exx" style="background:none;color:#e11d48;font-size:18px">×</button></span>`;
+          ro.closest('label').parentElement.insertBefore(row, ro.closest('label'));
+          document.getElementById('pbf-extra').onchange = (e) => { B.extra = Number(e.target.value) || 0; pbRenderForm(); };
+          document.getElementById('pbf-exx').onclick = () => { B.extra = 0; pbRenderForm(); };
+        }
+        if (PB.aiNote && f && !document.getElementById('pbf-ai')) bsNote(PB.aiNote.W, PB.aiNote.matched);
+      } catch (e) { console.error('billscan form', e); }
+      return r;
+    };
+    window.mwBillScanApply = apply; // test hook
+  } catch (e) { console.error('mwBillScan', e); }
+})();
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612231810';
+window.MW_BUILD='202612252030';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
