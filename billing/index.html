@@ -9732,7 +9732,7 @@ Niyam:
       o.querySelectorAll('[data-spd]').forEach((b) => b.onclick = async () => {
         const ok = b.dataset.ok === '1'; if (!ok && !confirm('Request mana karni hai?')) return;
         o.querySelectorAll('[data-spd="' + b.dataset.spd + '"]').forEach((x) => { x.disabled = true; x.style.opacity = '.5'; });
-        try { const r = await stCall({ action: 'decide', id: b.dataset.spd, ok }); if (!r.ok) showToast(r.error || 'Error', 'error'); else showToast(ok ? (r.approved ? 'Ho gaya ✓ ab ' + r.stamps + '/10' + (r.note ? ' · ' + r.note : '') : 'Approve nahi hua (card full / stamp kam)') : 'Mana kar diya'); } catch (e) { showToast('Internet check karo', 'error'); }
+        try { const r = await stCall({ action: 'decide', id: b.dataset.spd, ok }); if (!r.ok) showToast(r.error || 'Error', 'error'); else showToast(ok ? (r.approved ? 'Ho gaya ✓ ab ' + r.stamps + '/10' + (r.note ? ' · ' + r.note : '') : ('Approve nahi hua: ' + (r.note || 'card full / stamp kam'))) : 'Mana kar diya'); } catch (e) { showToast('Internet check karo', 'error'); }
         SP.cust = []; spLoad(true);
       });
       const xl = o.querySelector('#sp-xl'); if (xl) xl.onclick = () => { try { const rows = SP.cust.map((c) => ({ Naam: c.name, Mobile: c.mobile, Stamps: c.stamps, 'Kul stamp': c.total, 'Inaam liye': c.rewards, 'Kya liya': String(c.items || '').replace(/:/g, ' x'), 'Dost laaye': c.refCount || 0, 'Kisne bulaya': c.ref || '', 'Pehli visit': c.firstVisit, 'Aakhri visit': c.lastVisit, 'Valid till': c.expires || '' })); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Stamp Customers'); const nm = 'MW_Stamp_Customers_' + todayStr() + '.xlsx'; if (window.MWAndroid && window.MWAndroid.save) { const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' }); window.MWAndroid.save(b64, nm, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } else XLSX.writeFile(wb, nm); } catch (e) { showToast('Excel nahi bana: ' + e.message, 'error'); } };
@@ -9845,7 +9845,7 @@ Niyam:
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612252330';
+window.MW_BUILD='202612252340';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
