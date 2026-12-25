@@ -260,6 +260,19 @@
       </section>
 
       <!-- ===== Stamp Card (2026-12-25) ===== -->
+      <style>
+        .sc-seal{position:absolute;inset:-3px;border-radius:50%;background:radial-gradient(circle,#e8590c 55%,#c2410c 56%,#c2410c 62%,#e8590c 63%);color:#fff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;letter-spacing:.3px;text-align:center;line-height:1.05;transform:rotate(-8deg)}
+        .sc-seal.sc-new{opacity:0;animation:scThump 1.1s .3s forwards cubic-bezier(.2,1.6,.4,1)}
+        @keyframes scThump{0%{transform:scale(3) rotate(-25deg);opacity:0}45%{transform:scale(.9) rotate(-8deg);opacity:1}60%{transform:scale(1.05) rotate(-8deg)}100%{transform:scale(1) rotate(-8deg);opacity:1}}
+        .sc-shake{animation:scShake .25s .75s 2}
+        @keyframes scShake{0%,100%{transform:translate(0)}25%{transform:translate(-3px,2px)}75%{transform:translate(3px,-2px)}}
+        .sc-ink{position:absolute;left:45%;top:45%;width:6px;height:6px;border-radius:50%;background:#e8590c;opacity:0;animation:scInk .6s .8s forwards}
+        @keyframes scInk{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+        .sc-toast{position:fixed;left:14px;right:14px;bottom:18px;z-index:1000;background:#201104;color:#fff;border-radius:14px;padding:13px;text-align:center;font-weight:800;font-size:15px;transform:translateY(140px);animation:scUp .5s 1.3s forwards,scDown .4s 4.6s forwards}
+        @keyframes scUp{to{transform:translateY(0)}} @keyframes scDown{from{transform:translateY(0)}to{transform:translateY(140px)}}
+        .sc-win{margin-top:10px;text-align:center;font-weight:800;color:#15803d;opacity:0;animation:scFade .5s 1.2s forwards}
+        @keyframes scFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+      </style>
       <section class="card" id="stamp-card">
         <h2>🎟️ Stamp Card</h2>
         <div id="sc-refban"></div>
@@ -295,20 +308,28 @@
         function $(i) { return document.getElementById(i); }
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
         function call(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
-        function apply(r) { if (!r) return; if (r.offers) { S.o5 = r.offers.o5; S.o10 = r.offers.o10; $('sc-o5').textContent = S.o5; $('sc-o10').textContent = S.o10; } if (r.items) S.items = r.items; if (r.stamps != null) { S.stamps = r.stamps; S.exp = r.expires || ''; S.refCount = r.refCount || 0; } if (r.pending) S.pending = r.pending; if (r.name && me) { me.name = r.name; } render(); }
+        function apply(r) { if (!r) return; if (r.offers) { S.o5 = r.offers.o5; S.o10 = r.offers.o10; $('sc-o5').textContent = S.o5; $('sc-o10').textContent = S.o10; } if (r.items) S.items = r.items; if (r.stamps != null) { var seen = Number(localStorage.getItem('mw_stamp_seen') || '-1'); S.seen = seen; S.anim = me && seen >= 0 && r.stamps > seen; try { localStorage.setItem('mw_stamp_seen', String(r.stamps)); } catch (e) {} S.stamps = r.stamps; S.exp = r.expires || ''; S.refCount = r.refCount || 0; } if (r.pending) S.pending = r.pending; if (r.name && me) { me.name = r.name; } render(); S.anim = false; }
         function render() {
           var n = S.stamps, pend = S.pending.length ? S.pending[0] : null, h = '';
           for (var i = 1; i <= 10; i++) {
-            var on = i <= n, wait = pend && pend.type === 'stamp' && i === n + 1, gift = i === 5 || i === 10;
-            h += '<button type="button" data-i="' + i + '" style="aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;position:relative;padding:0;' + (on ? 'background:#e8590c;color:#fff;border:2px solid #e8590c;font-size:20px' : wait ? 'border:2px solid #f59f00;background:#fff8e1;color:#f59f00;font-size:16px' : 'border:2px dashed #f0b98f;background:#fffaf4;color:#c9a283;font-size:14px') + '">' + (on ? '★' : wait ? '⏳' : i) + (gift ? '<span style="position:absolute;top:-9px;right:-7px;font-size:15px">🎁</span>' : '') + '</button>';
+            var on = i <= n, wait = pend && pend.type === 'stamp' && i === n + 1, gift = i === 5 || i === 10, isNew = on && S.anim && i > S.seen;
+            h += '<button type="button" data-i="' + i + '" style="aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;position:relative;padding:0;' + (on ? 'background:transparent;border:2px dashed #f0b98f;color:#fff' : wait ? 'border:2px solid #f59f00;background:#fff8e1;color:#f59f00;font-size:16px' : 'border:2px dashed #f0b98f;background:#fffaf4;color:#c9a283;font-size:14px') + '">' + (on ? '<span class="sc-seal' + (isNew ? ' sc-new' : '') + '">MOBILE<br>WORLD<br>★</span>' + (isNew ? [[-30, -25], [35, -20], [-28, 30], [30, 32], [0, -40]].map(function (q) { return '<i class="sc-ink" style="--x:' + q[0] + 'px;--y:' + q[1] + 'px"></i>'; }).join('') : '') : wait ? '⏳' : i) + (gift ? '<span style="position:absolute;top:-9px;right:-7px;font-size:15px;z-index:2">🎁</span>' : '') + '</button>';
           }
           $('sc-grid').innerHTML = h;
+          var card = $('stamp-card');
+          if (S.anim) {
+            card.classList.remove('sc-shake'); void card.offsetWidth; card.classList.add('sc-shake');
+            try { navigator.vibrate && setTimeout(function () { navigator.vibrate([60, 40, 120]); }, 750); } catch (e) {}
+            var tt = document.createElement('div'); tt.className = 'sc-toast'; tt.textContent = '🔔 Mobile World ne stamp di! ' + n + '/10'; document.body.appendChild(tt); setTimeout(function () { tt.remove(); }, 5200);
+            if (card.getBoundingClientRect().top > innerHeight || card.getBoundingClientRect().bottom < 0) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
           var sub = !me ? 'Har visit pe 1 stamp. Pehli stamp pe tap karo!' : esc(me.name || '') + ' · ' + n + '/10 stamp' + (n < 5 ? ' · ' + (5 - n) + ' aur pe ' + S.o5 : n < 10 ? ' · ' + (10 - n) + ' aur pe ' + S.o10 : ' · Card full! Inaam lo');
           if (me && S.exp) { var e = S.exp.split('-'); sub += '<br><span style="font-size:12px;color:#8a7766">Stamp ' + e[2] + '/' + e[1] + '/' + e[0] + ' tak valid (har nayi stamp pe 180 din aage)</span>'; }
           $('sc-sub').innerHTML = sub;
           var m = '';
-          if (pend) m = '<div style="margin-top:10px;background:#effaf3;border-radius:12px;padding:10px;font-size:13px;color:#128c4b;font-weight:700">⏳ ' + (pend.type === 'stamp' ? 'Stamp ki request dukaan pe gayi. Approve hote hi lag jayegi.' : pend.level + ' wala inaam maanga hai. Dukaan pe dikhao.') + '</div>';
-          else if (me && n >= 5) m = (n < 10 ? '<button type="button" class="btn btn-orange" data-claim="5" style="width:100%;margin-top:10px">🎁 5 wala inaam lo: ' + esc(S.o5) + '<br><small style="font-weight:600;opacity:.9">Card 0 se shuru hoga · ya 10 tak ruko</small></button>' : '<button type="button" class="btn btn-orange" data-claim="10" style="width:100%;margin-top:10px">🎁 10 wala inaam lo: ' + esc(S.o10) + '</button>');
+          if (S.anim && !pend) m = '<div class="sc-win">🎉 Stamp mil gayi! ' + (n < 5 ? 'Bas ' + (5 - n) + ' aur, phir ' + esc(S.o5) : n < 10 ? 'Bas ' + (10 - n) + ' aur, phir ' + esc(S.o10) : 'Card full! Inaam lo') + '</div>';
+          if (pend) m += '<div style="margin-top:10px;background:#effaf3;border-radius:12px;padding:10px;font-size:13px;color:#128c4b;font-weight:700">⏳ ' + (pend.type === 'stamp' ? 'Stamp ki request dukaan pe gayi. Approve hote hi lag jayegi.' : pend.level + ' wala inaam maanga hai. Dukaan pe dikhao.') + '</div>';
+          else if (me && n >= 5) m += (n < 10 ? '<button type="button" class="btn btn-orange" data-claim="5" style="width:100%;margin-top:10px">🎁 5 wala inaam lo: ' + esc(S.o5) + '<br><small style="font-weight:600;opacity:.9">Card 0 se shuru hoga · ya 10 tak ruko</small></button>' : '<button type="button" class="btn btn-orange" data-claim="10" style="width:100%;margin-top:10px">🎁 10 wala inaam lo: ' + esc(S.o10) + '</button>');
           if (me && !pend && n < 10) m += '<button type="button" class="btn" id="sc-ask" style="width:100%;margin-top:10px;background:#201104;color:#fff">🎟️ Aaj ki stamp maango</button>';
           if (me) m += '<button type="button" class="btn" id="sc-friend" style="width:100%;margin-top:10px;background:#25d366;color:#fff">👫 Dost ko bhejo, +1 stamp pao</button><div style="font-size:12px;color:#8a7766;text-align:center;margin-top:4px">Dost ki pehli stamp lagte hi aapko 1 stamp free' + (S.refCount ? ' · ' + S.refCount + ' dost aa chuke' : '') + '</div>';
           if (me) m += '<div style="text-align:center;margin-top:8px"><button type="button" id="sc-refresh" style="background:none;border:none;color:#8a7766;font-size:12px;text-decoration:underline">Refresh</button></div>';
