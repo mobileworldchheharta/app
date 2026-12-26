@@ -9853,10 +9853,60 @@ Niyam:
     window.mwStampTest = { spOpen, bcOpen, SP, BC };
   } catch (e) { console.error('mwStampBc', e); }
 })();
+/* ===== Digital Warranty Card toggle (per bill) ===== */
+(function mwWarrantyToggle() {
+  try {
+    const ensure = () => {
+      if (document.getElementById('wc-row')) return document.getElementById('wc-tg');
+      const pm = document.getElementById('vsl-pm'); const box = pm && pm.closest('.vc'); if (!box) return null;
+      if (!document.getElementById('wc-css')) { const st = document.createElement('style'); st.id = 'wc-css'; st.textContent = '.wc-sw{position:relative;width:46px;height:26px;flex:none}.wc-sw input{opacity:0;width:0;height:0}.wc-sw span{position:absolute;inset:0;background:#cbd5e1;border-radius:26px;transition:.2s}.wc-sw span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}.wc-sw input:checked+span{background:#2563eb}.wc-sw input:checked+span:before{transform:translateX(20px)}'; document.head.appendChild(st); }
+      const row = document.createElement('div'); row.className = 'rw'; row.id = 'wc-row'; row.style.cssText = 'align-items:center;gap:10px';
+      row.innerHTML = '<span style="display:flex;flex-direction:column"><span class="lbl" style="display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Digital Warranty Card</span><span style="font-size:11px;color:#64748b">Customer app mein warranty + Bill PDF</span></span><label class="wc-sw"><input type="checkbox" id="wc-tg"><span></span></label>';
+      const ds = document.getElementById('vsl-ds'); box.insertBefore(row, ds || null);
+      const tg = row.querySelector('#wc-tg');
+      tg.addEventListener('change', () => {
+        draft.wcard = tg.checked;
+        if (tg.checked) { const ph = String((draft.customer && draft.customer.phone) || '').replace(/\D/g, '').slice(-10); if (ph.length !== 10) { try { showToast('Customer ka 10 digit mobile number zaroori hai'); } catch (e) {} } }
+      });
+      return tg;
+    };
+    const orig = renderBilling;
+    renderBilling = function () { const r = orig.apply(this, arguments); try { const tg = ensure(); if (tg) tg.checked = !!draft.wcard; } catch (e) { console.error('wc', e); } return r; };
+    setTimeout(() => { try { const tg = ensure(); if (tg) tg.checked = !!draft.wcard; } catch (e) {} }, 1500);
+    // WhatsApp message mein customer ka warranty link
+    const wcMob = (inv) => String((inv.customer && inv.customer.phone) || '').replace(/\D/g, '').slice(-10);
+    const og = waGreeting;
+    waGreeting = function (inv) { let t = og.apply(this, arguments); try { const m = wcMob(inv); if (inv.wcard && m.length === 10) t += '\n\n🛡️ Aapka Digital Warranty Card aur Bill PDF:\nhttps://mobileworldchheharta.github.io/app/?w=' + m; } catch (e) {} return t; };
+    // Bill PDF Drive pe (sirf toggle ON wale bill), background mein
+    const UPK = 'mw_wc_up';
+    const upDone = () => { try { return JSON.parse(localStorage.getItem(UPK) || '{}'); } catch (e) { return {}; } };
+    const sig = (inv) => String(inv.number) + '|' + String(inv.updatedAt || '') + '|' + JSON.stringify(inv.items || []).length;
+    let wcBusy = false;
+    async function wcUpload(inv) {
+      const blob = await waMakePdf(inv);
+      const body = Object.assign(STAFF_MODE ? (stfCreds() || {}) : { pin: shopPin }, { action: 'billpdf', name: waFileName(inv), pdf: await waB64(blob) });
+      const r = await (await fetch(SYNC_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })).json();
+      if (r && r.ok) { const d = upDone(); d[inv.id] = sig(inv); localStorage.setItem(UPK, JSON.stringify(d)); return true; }
+      return false;
+    }
+    async function wcSweep() {
+      if (wcBusy) return; wcBusy = true;
+      try {
+        const d = upDone(), lim = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
+        const list = (state.invoices || []).filter((i) => i && i.wcard && wcMob(i).length === 10 && !/^(inv|tmp)/i.test(String(i.number || '')) && String(i.date || '') >= lim && d[i.id] !== sig(i));
+        for (const inv of list.slice(0, 5)) { try { await wcUpload(inv); } catch (e) { console.error('wc upload', e); break; } }
+      } finally { wcBusy = false; }
+    }
+    window.mwWcSweep = wcSweep;
+    const osp = spAfterSave;
+    spAfterSave = function () { const r = osp.apply(this, arguments); setTimeout(() => { wcSweep(); }, 6000); return r; };
+    setTimeout(() => { wcSweep(); }, 15000);
+  } catch (e) { console.error('mwWarrantyToggle', e); }
+})();
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612260030';
+window.MW_BUILD='202612262030';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
