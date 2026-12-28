@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile World TV</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0c1a3c;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:none}
+#top{position:absolute;left:0;right:0;top:0;height:7.5vh;background:#0b1630;display:flex;align-items:center;padding:0 3vw;gap:2vw;z-index:3}
+#top b{font-size:3.6vh;letter-spacing:.05em}#top span{font-size:2.4vh;color:#aab4cc}#clock{margin-left:auto;font-size:2.6vh;color:#dfe6f5}
+#stage{position:absolute;left:0;right:0;top:7.5vh;bottom:7.5vh;background:linear-gradient(#0f1f48,#1e3160)}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .9s;display:flex;align-items:center;padding:0 5vw;gap:5vw}
+.slide.on{opacity:1}
+.ph{flex:0 0 34vw;height:76vh;display:flex;align-items:center;justify-content:center}
+.ph img{max-width:100%;max-height:100%;object-fit:contain;border-radius:2vh;filter:drop-shadow(0 2vh 4vh rgba(0,0,0,.5))}
+.tx{flex:1;min-width:0;padding-right:20vw}
+.tag{display:inline-block;background:#ffb400;color:#111;font-weight:800;font-size:2.6vh;padding:1vh 2.2vh;border-radius:4vh;margin-bottom:3vh}
+.tt{font-size:9vh;font-weight:800;line-height:1.05}
+.sub{font-size:3.8vh;color:#c9d4ee;margin-top:1.6vh}
+.pr{margin-top:4vh;display:flex;align-items:baseline;gap:3vh}
+.pr b{font-size:12vh;color:#ffd34d;font-weight:800}
+.pr s{font-size:4.4vh;color:#8f9bb8}
+.pts{margin-top:4vh;list-style:none}.pts li{font-size:3.8vh;margin:1.4vh 0;padding-left:5vh;position:relative}
+.pts li:before{content:"";position:absolute;left:0;top:1vh;width:2.6vh;height:2.6vh;border-radius:50%;background:#36c37a}
+.full{padding:0;justify-content:center}.full img{width:100%;height:100%;object-fit:contain}
+.full .cap{position:absolute;left:0;right:0;bottom:0;padding:3vh 4vw;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:6vh;font-weight:800}
+#qr{position:absolute;right:3vw;bottom:10vh;width:18vh;background:#fff;border-radius:2vh;padding:1.4vh;text-align:center;color:#111;font-weight:700;font-size:1.7vh;z-index:3}
+#qr img{width:100%;display:block}
+#dots{position:absolute;bottom:9.5vh;left:0;right:0;text-align:center;z-index:3}#dots i{display:inline-block;width:1.4vh;height:1.4vh;border-radius:50%;background:#55627e;margin:0 .8vh}#dots i.on{background:#ffd34d}
+#tick{position:absolute;left:0;right:0;bottom:0;height:7.5vh;background:#ffb400;color:#111;overflow:hidden;white-space:nowrap;z-index:3;display:flex;align-items:center}
+#tick div{display:inline-block;padding-left:100%;font-size:3.4vh;font-weight:800;animation:mv 30s linear infinite}
+@keyframes mv{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5vh;color:#aab4cc;text-align:center}
+</style></head><body>
+<div id="top"><b>MOBILE WORLD</b><span>Pratap Bazaar, Chheharta</span><div id="clock"></div></div>
+<div id="stage"><div id="empty">Mobile World mein aapka swagat hai 🙏</div></div>
+<div id="dots"></div>
+<div id="qr"><img src="qr.png" alt=""><div>Scan karo, points pao</div></div>
+<div id="tick"><div id="tk">Har ₹5,000+ bill pe loyalty points  •  Call / WhatsApp 7347342219</div></div>
+<script>
+var API="https://script.google.com/macros/s/AKfycbzkeMvUZGm6JKeSKI4qzC1gs38wuYG2SFpuoGRiTrIM9xoXBGQ3Vu0bOc9cxlW4gfZ2/exec";
+var D={offers:[],sec:8,ticker:"",ver:"x"},cur=0,timer=null;
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function rupee(p){p=String(p||"").trim();if(!p)return"";return /^[\d,]+$/.test(p)?"₹"+Number(p.replace(/,/g,"")).toLocaleString("en-IN"):p}
+function clock(){var d=new Date();document.getElementById("clock").textContent=d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})+"  ·  "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
+setInterval(clock,10000);clock();
+function render(){
+  var st=document.getElementById("stage"),L=D.offers||[];
+  st.innerHTML=L.length?"":'<div id="empty">Mobile World mein aapka swagat hai 🙏</div>';
+  L.forEach(function(o,i){
+    var el=document.createElement("div"),only=o.photo&&!o.price&&!o.sub&&!(o.points||[]).length;
+    el.className="slide"+(only?" full":"");
+    if(only)el.innerHTML='<img src="'+esc(o.photo)+'" alt="">'+(o.title?'<div class="cap">'+esc(o.title)+'</div>':"");
+    else el.innerHTML=(o.photo?'<div class="ph"><img src="'+esc(o.photo)+'" alt=""></div>':"")+'<div class="tx">'+(o.tag?'<div class="tag">'+esc(o.tag)+'</div>':"")+'<div class="tt">'+esc(o.title)+'</div>'+(o.sub?'<div class="sub">'+esc(o.sub)+'</div>':"")+(o.price?'<div class="pr"><b>'+esc(rupee(o.price))+'</b>'+(o.mrp?'<s>'+esc(rupee(o.mrp))+'</s>':"")+'</div>':"")+((o.points||[]).length?'<ul class="pts">'+o.points.map(function(p){return"<li>"+esc(p)+"</li>"}).join("")+"</ul>":"")+"</div>";
+    st.appendChild(el);
+  });
+  document.getElementById("dots").innerHTML=L.length>1?L.map(function(){return"<i></i>"}).join(""):"";
+  if(D.ticker)document.getElementById("tk").textContent=D.ticker;
+  cur=-1;next();
+}
+function next(){
+  clearTimeout(timer);var s=document.querySelectorAll(".slide"),d=document.querySelectorAll("#dots i");if(!s.length)return;
+  cur=(cur+1)%s.length;for(var i=0;i<s.length;i++){s[i].classList.toggle("on",i===cur);if(d[i])d[i].classList.toggle("on",i===cur)}
+  timer=setTimeout(next,(D.sec||8)*1000);
+}
+function load(){
+  fetch(API+"?action=tvlist&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
+    if(!j||!j.ok)return;var sig=JSON.stringify([j.offers,j.ticker,j.sec]);
+    if(sig!==D.sig){j.sig=sig;D=j;try{localStorage.setItem("mw_tv",JSON.stringify(j))}catch(e){}render()}
+  }).catch(function(){});
+}
+try{var c=JSON.parse(localStorage.getItem("mw_tv")||"null");if(c){D=c;render()}}catch(e){}
+load();setInterval(load,30000);
+setInterval(function(){if(new Date().getHours()===4&&new Date().getMinutes()<1)location.reload()},55000);
+</script></body></html>

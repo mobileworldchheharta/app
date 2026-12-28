@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0b1630"><title>MW TV Offers</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Roboto,sans-serif;background:#eef1f6;color:#111}
+header{background:#0b1630;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header b{font-size:18px}header button{margin-left:auto;background:#ffb400;color:#111;border:0;border-radius:20px;padding:8px 14px;font-weight:700}
+.wrap{padding:12px;max-width:560px;margin:auto}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;font-size:13px;color:#555;margin:10px 0 4px}
+input,textarea{width:100%;font-size:16px;padding:11px;border:1px solid #ccd3df;border-radius:10px;font-family:inherit}
+textarea{min-height:78px}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;background:#1f5fbf;color:#fff;margin-top:14px}
+.btn.g{background:#1aa053}.btn.l{background:#e6ebf3;color:#111}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{padding:7px 12px;border-radius:18px;background:#e6ebf3;font-size:14px}.chips span.on{background:#ffb400;font-weight:700}
+#pv{width:100%;max-height:260px;object-fit:contain;border-radius:10px;display:none;margin-top:8px;background:#f4f6fa}
+.ph{border:2px dashed #9fb0cc;border-radius:12px;padding:18px;text-align:center;color:#456;font-weight:600}
+.o{display:flex;gap:10px;align-items:center;border-top:1px solid #eef1f5;padding:10px 0}.o:first-child{border-top:0}
+.o img,.o .ni{width:58px;height:58px;border-radius:8px;object-fit:cover;background:#e6ebf3;flex:0 0 58px}
+.o .t{flex:1;min-width:0}.o .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.o .t small{color:#666}
+.o.off{opacity:.45}
+.ic{border:0;background:#eef1f6;border-radius:8px;padding:8px 9px;font-size:15px;margin-left:3px}
+.msg{padding:10px;border-radius:10px;margin-top:10px;font-weight:600;display:none}.msg.ok{display:block;background:#e3f6ea;color:#11743c}.msg.bad{display:block;background:#fde8e8;color:#a11}
+#gate{max-width:380px;margin:60px auto;padding:0 16px}
+</style></head><body>
+<header><b>📺 MW TV Offers</b><button id="newb" hidden>+ Naya Offer</button></header>
+<div id="gate" hidden><div class="card"><b>Owner login</b><label>Loyalty PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6"><button class="btn" id="go">Kholo</button><div class="msg" id="gm"></div></div></div>
+<div class="wrap" id="main" hidden>
+  <div class="card" id="form" hidden>
+    <b id="fh">Naya Offer</b>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="ph" id="phb">📷 Photo lagao (camera ya gallery)</div><img id="pv" alt="">
+    <label>Upar ka label</label><div class="chips" id="tags"><span>Naya Launch</span><span>Sale</span><span>Offer</span><span>Combo</span><span>Limited Stock</span></div>
+    <label>Naam (jaise Vivo Y29 5G)</label><input id="title" maxlength="60">
+    <label>Detail (jaise 8 GB · 128 GB)</label><input id="sub" maxlength="50">
+    <div class="row2"><div><label>Price</label><input id="price" inputmode="numeric" maxlength="15" placeholder="13999"></div><div><label>MRP (kata hua)</label><input id="mrp" inputmode="numeric" maxlength="15"></div></div>
+    <label>Fayde (har line alag, max 4)</label><textarea id="points" placeholder="0 down payment EMI&#10;Purana phone exchange"></textarea>
+    <small style="color:#666">Sirf photo daaloge to TV pe poori photo badi dikhegi.</small>
+    <button class="btn g" id="save">TV pe chalao</button><button class="btn l" id="cancel">Wapas</button>
+    <div class="msg" id="fm"></div>
+  </div>
+  <div class="card" id="listc"><b>TV pe chal rahe offers</b><div id="list" style="margin-top:6px">Load ho raha hai...</div></div>
+  <div class="card"><b>Neeche chalti patti</b><label>Text</label><input id="ticker" maxlength="200" placeholder="Har ₹5,000+ bill pe loyalty points • Call 7347342219"><label>Har offer kitne second</label><input id="sec" inputmode="numeric" maxlength="2"><button class="btn" id="sset">Save</button><div class="msg" id="sm"></div></div>
+  <button class="btn l" id="out">Logout</button>
+</div>
+<script>
+var API="https://script.google.com/macros/s/AKfycbzkeMvUZGm6JKeSKI4qzC1gs38wuYG2SFpuoGRiTrIM9xoXBGQ3Vu0bOc9cxlW4gfZ2/exec",K="mw_tv_pin";
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function api(b){b.pin=localStorage.getItem(K)||"";return fetch(API,{method:"POST",body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function msg(id,t,ok){var m=$(id);m.className="msg "+(ok?"ok":"bad");m.textContent=t}
+function gate(t){$("gate").hidden=false;$("main").hidden=true;$("newb").hidden=true;if(t)msg("gm",t,false)}
+var L=[],edit=null,photo="",tag="";
+function load(){api({action:"tvall"}).then(function(d){
+  if(!d.ok){if(d.pinError){localStorage.removeItem(K);gate("PIN galat hai")}else $("list").textContent=d.error;return}
+  $("gate").hidden=true;$("main").hidden=false;$("newb").hidden=false;L=d.offers;$("ticker").value=d.ticker||"";$("sec").value=d.sec||8;
+  $("list").innerHTML=L.length?L.map(function(o,i){return'<div class="o'+(o.on?"":" off")+'">'+(o.photo?'<img src="'+esc(o.photo.replace("=w1600","=w200"))+'">':'<div class="ni"></div>')+'<div class="t"><b>'+esc(o.title||"(sirf photo)")+'</b><small>'+(o.price?"₹"+esc(o.price)+" · ":"")+(o.on?"TV pe ON":"OFF")+'</small></div><button class="ic" data-a="up" data-i="'+i+'">▲</button><button class="ic" data-a="on" data-i="'+i+'">'+(o.on?"⏸":"▶")+'</button><button class="ic" data-a="ed" data-i="'+i+'">✏️</button><button class="ic" data-a="del" data-i="'+i+'">🗑</button></div>'}).join(""):"Abhi koi offer nahi. Upar + Naya Offer dabao."
+}).catch(function(){$("list").textContent="Internet check karo"})}
+$("go").onclick=function(){var p=$("pin").value.trim();if(!/^\d{4,6}$/.test(p))return msg("gm","4-6 digit PIN daalo",false);localStorage.setItem(K,p);$("pin").value="";load()};
+$("out").onclick=function(){localStorage.removeItem(K);gate("")};
+$("list").onclick=function(e){var b=e.target.closest("button");if(!b)return;var o=L[+b.dataset.i],a=b.dataset.a;
+  if(a==="ed")return openForm(o);
+  if(a==="del"&&!confirm("'"+(o.title||"photo")+"' TV se hata dein?"))return;
+  b.disabled=true;api(a==="up"?{action:"tvmove",id:o.id,dir:-1}:a==="on"?{action:"tvon",id:o.id,on:!o.on}:{action:"tvdel",id:o.id}).then(load)};
+$("tags").onclick=function(e){if(e.target.tagName!=="SPAN")return;var t=e.target.textContent;tag=tag===t?"":t;[].forEach.call($("tags").children,function(s){s.classList.toggle("on",s.textContent===tag)})};
+function openForm(o){edit=o||null;photo="";tag=o?o.tag:"";$("fh").textContent=o?"Offer badlo":"Naya Offer";["title","sub","price","mrp"].forEach(function(k){$(k).value=o?o[k]||"":""});$("points").value=o?(o.points||[]).join("\n"):"";
+  $("pv").style.display=o&&o.photo?"block":"none";$("pv").src=o&&o.photo?o.photo:"";[].forEach.call($("tags").children,function(s){s.classList.toggle("on",s.textContent===tag)});
+  $("fm").className="msg";$("form").hidden=false;$("listc").hidden=true;scrollTo(0,0)}
+$("newb").onclick=function(){openForm(null)};
+$("cancel").onclick=function(){$("form").hidden=true;$("listc").hidden=false};
+$("phb").onclick=function(){$("file").click()};
+$("file").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var m=1400,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);var u=c.toDataURL("image/jpeg",0.8);photo=u.split(",")[1];$("pv").src=u;$("pv").style.display="block"};im.src=rd.result};rd.readAsDataURL(f)};
+$("save").onclick=function(){var b=$("save");if(!$("title").value.trim()&&!photo&&!(edit&&edit.photo))return msg("fm","Photo ya naam daalo",false);
+  b.disabled=true;b.textContent="Bhej rahe hain...";
+  api({action:"tvsave",id:edit?edit.id:"",tag:tag,title:$("title").value,sub:$("sub").value,price:$("price").value,mrp:$("mrp").value,points:$("points").value,photoBase64:photo,photoType:"image/jpeg"}).then(function(d){
+    b.disabled=false;b.textContent="TV pe chalao";
+    if(d.ok){msg("fm","✅ Ho gaya! TV pe 30 second mein dikhega",true);setTimeout(function(){$("cancel").onclick();load()},900)}else msg("fm",d.error||"Nahi hua",false)
+  }).catch(function(){b.disabled=false;b.textContent="TV pe chalao";msg("fm","Internet check karke dobara dabao",false)})};
+$("sset").onclick=function(){api({action:"tvsettings",ticker:$("ticker").value,sec:$("sec").value}).then(function(d){msg("sm",d.ok?"✅ Save ho gaya":(d.error||"Nahi hua"),d.ok)})};
+if(localStorage.getItem(K))load();else gate("");
+</script></body></html>
