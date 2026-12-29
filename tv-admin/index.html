@@ -35,13 +35,17 @@ textarea{min-height:78px}
     <label>Naam (jaise Vivo Y29 5G)</label><input id="title" maxlength="60">
     <label>Detail (jaise 8 GB · 128 GB)</label><input id="sub" maxlength="50">
     <div class="row2"><div><label>Price</label><input id="price" inputmode="numeric" maxlength="15" placeholder="13999"></div><div><label>MRP (kata hua)</label><input id="mrp" inputmode="numeric" maxlength="15"></div></div>
+    <label>YouTube video link (optional)</label><input id="video" placeholder="https://youtu.be/..." inputmode="url">
+    <small style="color:#666">Video daloge to TV pe video chalegi, neeche patti aur QR dikhte rahenge.</small>
     <label>Fayde (har line alag, max 4)</label><textarea id="points" placeholder="0 down payment EMI&#10;Purana phone exchange"></textarea>
     <small style="color:#666">Sirf photo daaloge to TV pe poori photo badi dikhegi.</small>
+    <div style="background:#fff7e0;border:2px solid #ffb400;border-radius:12px;padding:10px 12px;margin-top:14px"><b>Kis TV pe chalana hai?</b><div class="chips" id="tvc" style="margin-top:8px"></div><small style="color:#666">"Sab TV" chuno to har TV pe chalega</small></div>
     <button class="btn g" id="save">TV pe chalao</button><button class="btn l" id="cancel">Wapas</button>
     <div class="msg" id="fm"></div>
   </div>
   <div class="card" id="listc"><b>TV pe chal rahe offers</b><div id="list" style="margin-top:6px">Load ho raha hai...</div></div>
-  <div class="card"><b>Neeche chalti patti</b><label>Text</label><input id="ticker" maxlength="200" placeholder="Har ₹5,000+ bill pe loyalty points • Call 7347342219"><label>Har offer kitne second</label><input id="sec" inputmode="numeric" maxlength="2"><button class="btn" id="sset">Save</button><div class="msg" id="sm"></div></div>
+  <div class="card"><b>Neeche chalti patti</b><label>Text</label><input id="ticker" maxlength="200" placeholder="Har ₹5,000+ bill pe loyalty points • Call 7347342219"><label>TV ke naam (comma se alag)</label><input id="tvnames" maxlength="300">
+  <label>Har offer kitne second</label><input id="sec" inputmode="numeric" maxlength="2"><button class="btn" id="sset">Save</button><div class="msg" id="sm"></div></div>
   <button class="btn l" id="out">Logout</button>
 </div>
 <script>
@@ -53,10 +57,11 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 function api(b){b.pin=localStorage.getItem(K)||"";return fetch(API,{method:"POST",body:JSON.stringify(b)}).then(function(r){return r.json()})}
 function msg(id,t,ok){var m=$(id);m.className="msg "+(ok?"ok":"bad");m.textContent=t}
 function gate(t){$("gate").hidden=false;$("main").hidden=true;$("newb").hidden=true;if(t)msg("gm",t,false)}
-var L=[],edit=null,photo="",tag="";
+var L=[],edit=null,photo="",tag="",NAMES=[],SEL=[];
+function drawTv(){$("tvc").innerHTML=["Sab TV"].concat(NAMES).map(function(n){var on=n==="Sab TV"?!SEL.length:SEL.indexOf(n)>=0;return'<span class="'+(on?"on":"")+'">'+esc(n)+"</span>"}).join("")}
 function load(){api({action:"tvall"}).then(function(d){
   if(!d.ok){if(d.pinError){localStorage.removeItem(K);gate("PIN galat hai")}else $("list").textContent=d.error;return}
-  $("gate").hidden=true;$("main").hidden=false;$("newb").hidden=false;L=d.offers;$("ticker").value=d.ticker||"";$("sec").value=d.sec||8;
+  $("gate").hidden=true;$("main").hidden=false;$("newb").hidden=false;L=d.offers;NAMES=d.names||[];$("tvnames").value=NAMES.join(", ");$("ticker").value=d.ticker||"";$("sec").value=d.sec||8;
   $("list").innerHTML=L.length?L.map(function(o,i){return'<div class="o'+(o.on?"":" off")+'">'+(o.photo?imgTag(o.photo):'<div class="ni"></div>')+'<div class="t"><b>'+esc(o.title||"(sirf photo)")+'</b><small>'+(o.video?"🎬 Video · ":"")+(o.price?"₹"+esc(o.price)+" · ":"")+((o.tvs||[]).length?esc(o.tvs.join(", ")):"Sab TV")+" · "+(o.on?"ON":"OFF")+'</small></div><button class="ic" data-a="up" data-i="'+i+'">▲</button><button class="ic" data-a="on" data-i="'+i+'">'+(o.on?"⏸":"▶")+'</button><button class="ic" data-a="ed" data-i="'+i+'">✏️</button><button class="ic" data-a="del" data-i="'+i+'">🗑</button></div>'}).join(""):"Abhi koi offer nahi. Upar + Naya Offer dabao.";loadImgs($("list"))
 }).catch(function(){$("list").textContent="Internet check karo"})}
 $("go").onclick=function(){var p=$("pin").value.trim();if(!/^\d{4,6}$/.test(p))return msg("gm","4-6 digit PIN daalo",false);localStorage.setItem(K,p);$("pin").value="";load()};
@@ -65,6 +70,7 @@ $("list").onclick=function(e){var b=e.target.closest("button");if(!b)return;var 
   if(a==="ed")return openForm(o);
   if(a==="del"&&!confirm("'"+(o.title||"photo")+"' TV se hata dein?"))return;
   b.disabled=true;api(a==="up"?{action:"tvmove",id:o.id,dir:-1}:a==="on"?{action:"tvon",id:o.id,on:!o.on}:{action:"tvdel",id:o.id}).then(load)};
+$("tvc").onclick=function(e){if(e.target.tagName!=="SPAN")return;var n=e.target.textContent;if(n==="Sab TV")SEL=[];else{var i=SEL.indexOf(n);if(i>=0)SEL.splice(i,1);else SEL.push(n)}drawTv()};
 $("tags").onclick=function(e){if(e.target.tagName!=="SPAN")return;var t=e.target.textContent;tag=tag===t?"":t;[].forEach.call($("tags").children,function(s){s.classList.toggle("on",s.textContent===tag)})};
 function openForm(o){edit=o||null;photo="";tag=o?o.tag:"";$("fh").textContent=o?"Offer badlo":"Naya Offer";["title","sub","price","mrp"].forEach(function(k){$(k).value=o?o[k]||"":""});$("points").value=o?(o.points||[]).join("\n"):"";$("video").value=o&&o.video?"https://youtu.be/"+o.video:"";SEL=o?(o.tvs||[]).slice():[];drawTv();
   $("pv").style.display=o&&o.photo?"block":"none";$("pv").removeAttribute("data-img");$("pv").src="";if(o&&o.photo){if(/^img:/.test(o.photo)){$("pv").setAttribute("data-img",o.photo.slice(4));loadImgs($("form"))}else $("pv").src=o.photo}[].forEach.call($("tags").children,function(s){s.classList.toggle("on",s.textContent===tag)});
