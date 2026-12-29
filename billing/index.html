@@ -6185,7 +6185,7 @@ function vxProd(k, make) {
   return p || null;
 }
 function vxModal(title, html) { document.getElementById('form-modal-title').textContent = title; document.getElementById('form-modal-body').innerHTML = html; document.getElementById('form-modal').classList.remove('hidden'); try { lucide.createIcons(); } catch (e) {} }
-function vxClose() { document.getElementById('form-modal').classList.add('hidden'); }
+function vxClose() { const fm = document.getElementById('form-modal'); fm.classList.add('hidden'); fm.style.zIndex = ''; }
 const vxD = (d) => { const s = String(d || ''); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : s; };
 function vxHist(k) {
   const H = []; const p = vxProd(k);
@@ -8460,7 +8460,7 @@ function krRender() {
   const q = KR.q.trim().toLowerCase(), dig = q.replace(/\D/g, '');
   const isImei = dig.length >= 4 && dig === q.replace(/\s/g, '');
   const D = krData();
-  let h = `<div style="max-width:720px;margin:0 auto;padding:14px 14px 90px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><button type="button" id="kr-back" style="font-size:24px;font-weight:800;background:none;border:0;color:#0f172a">←</button><div class="font-bold text-slate-900" style="font-size:19px">Kharid Rate</div></div>
+  let h = `<div style="max-width:720px;margin:0 auto;padding:14px 14px 90px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><button type="button" id="kr-back" style="font-size:24px;font-weight:800;background:none;border:0;color:#0f172a">←</button><div class="font-bold text-slate-900" style="font-size:19px">Kharid Rate</div><button type="button" id="kr-xl" style="margin-left:auto;border:2px solid #e11d48;color:#e11d48;background:#fff1f2;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:700">PDF / Excel</button></div>
 <div class="text-xs text-slate-500 mb-2">Model ka naam ya IMEI ke 4+ number likho. Sirf aapko dikhta hai, staff ko nahi.</div>
 <input id="kr-q" value="${esc(KR.q)}" placeholder="Model ya IMEI search karo" inputmode="text" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-base bg-white" autocomplete="off">
 <div style="display:flex;gap:8px;margin:10px 0">${[['all', 'Sab models'], ['stock', 'Sirf stock wale']].map(([v, t]) => `<button type="button" data-krf="${v}" style="border:2px solid #e11d48;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;background:${KR.f === v ? '#e11d48' : '#fff'};color:${KR.f === v ? '#fff' : '#e11d48'}">${t}</button>`).join('')}</div>`;
@@ -8489,6 +8489,7 @@ ${op ? `<div style="background:#f8fafc;border-radius:10px;margin-top:8px;padding
   }
   ov.innerHTML = h + '</div>';
   ov.querySelector('#kr-back').onclick = krClose;
+  ov.querySelector('#kr-xl').onclick = () => { document.getElementById('form-modal').style.zIndex = '70'; mwExpAsk(MWX_KR); };
   const inp = ov.querySelector('#kr-q');
   inp.oninput = () => { KR.q = inp.value; KR.lim = 60; const pos = inp.selectionStart; krRender(); const n = document.getElementById('kr-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
   ov.querySelectorAll('[data-krf]').forEach((b) => { b.onclick = () => { KR.f = b.dataset.krf; KR.lim = 60; krRender(); }; });
@@ -8501,6 +8502,25 @@ function krOpen() {
   if (!ov) { ov = document.createElement('div'); ov.id = 'kr-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#fff;overflow-y:auto'; document.body.appendChild(ov); }
   ov.style.display = 'block'; document.body.style.overflow = 'hidden'; KR.lim = 60; krRender();
 }
+// Kharid Rate export (Rohit 2026-12-29): abhi ke search/filter wali list PDF/Excel mein
+function krList() {
+  const q = KR.q.trim().toLowerCase(), dig = q.replace(/\D/g, ''), isImei = dig.length >= 4 && dig === q.replace(/\s/g, '');
+  return krData().filter((r) => (KR.f !== 'stock' || r.stock > 0) && (isImei ? r.rows.some((x) => x.imei && x.imei.includes(dig)) : (!q || r.name.toLowerCase().includes(q))));
+}
+const MWX_KR = { id: 'kr', title: 'Kharid Rate', file: 'Kharid_Rate', count: () => krList().length,
+  opts: [['stock', 'Stock (pcs)', true], ['last', 'Aakhri kharid (Date, Supplier)', true], ['range', 'Range (Min – Max)', true], ['all', 'Har kharid alag line (IMEI / Bill)', false]],
+  build(C) {
+    const L = krList(); const rateOf = (r) => Math.round(r.stock > 0 && r.avgStock ? r.avgStock : (r.last.rate || 0));
+    if (C.all) {
+      const cols = [['Model', 40], ['Date', 18], ['Supplier', 26], ['Bill', 16], ['IMEI / Qty', 30], ['Status', 14], ['Rate', 16, 'r']];
+      const rows = []; L.forEach((r) => r.rows.forEach((x) => rows.push({ c: [r.name, vxD(x.d), x.s || '', x.bn || '', x.imei ? String(x.imei) : (x.q + ' pcs'), x.st || '', Math.round(x.rate)] })));
+      return { cols, rows, tot: ['TOTAL ' + L.length + ' models, ' + rows.length + ' kharid', '', '', '', '', '', ''] };
+    }
+    const cols = [['Model', 46]]; if (C.stock) cols.push(['Stock', 10, 'r']); cols.push(['Rate', 16, 'r']); if (C.last) cols.push(['Aakhri Date', 18], ['Supplier', 26]); if (C.range) cols.push(['Min', 14, 'r'], ['Max', 14, 'r']);
+    const rows = L.map((r) => { const c = [r.name]; if (C.stock) c.push(r.stock); c.push(rateOf(r)); if (C.last) c.push(vxD(r.last.d), r.last.s || ''); if (C.range) c.push(Math.round(r.min), Math.round(r.max)); return { c }; });
+    const tot = ['TOTAL ' + L.length + ' models']; if (C.stock) tot.push(L.reduce((a, r) => a + r.stock, 0)); tot.push(''); if (C.last) tot.push('', ''); if (C.range) tot.push('', '');
+    return { cols, rows, tot };
+  } };
 function krClose() { const ov = document.getElementById('kr-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; }
 
 // ---------------- UPGRADE LIST (owner only, Menu > Dukaan ke Apps) — Rohit 2026-12-11 ----------------
@@ -9906,7 +9926,7 @@ Niyam:
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612262030';
+window.MW_BUILD='202612292345';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
