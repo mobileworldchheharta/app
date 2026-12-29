@@ -71,6 +71,7 @@ function load(){
   }).catch(function(){});
 }
 try{var c=JSON.parse(localStorage.getItem("mw_tv")||"null");if(c){D=c;render()}}catch(e){}
+var BUILD="202612291705";setInterval(function(){fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==BUILD)location.replace(location.pathname+"?v="+v)}).catch(function(){})},120000);
 load();setInterval(load,30000);
 setInterval(function(){if(new Date().getHours()===4&&new Date().getMinutes()<1)location.reload()},55000);
 </script></body></html>
