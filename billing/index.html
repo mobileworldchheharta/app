@@ -1976,6 +1976,7 @@ address: payload.customer.address.trim()
 });
 }
 try { loyEnqueue('post', savedId); } catch (e) {}
+if (waNew) { try { tvThanksSend(payload); } catch (e) {} }
 if (waNew) setTimeout(() => { try { waAfterSave(savedId); } catch (e) {} }, 300);
 try { stkWarnBill(state.invoices.find((i) => i.id === savedId) || {}); } catch (e) {}
 saveState();
@@ -6129,6 +6130,7 @@ function lySet() {
   const fld = (lab, val, help, pre) => `<div style="margin:12px 0"><div style="font-size:12px;color:#64748b">${lab}</div><div style="display:flex;align-items:center;gap:6px;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#fff">${pre ? '<span>' + pre + '</span>' : ''}<input value="${val}" style="flex:1;border:0;outline:0;background:transparent"></div><div style="font-size:12px;color:#64748b;margin-top:4px">${help}</div></div>`;
   const pair = (a, b, help) => `<div style="margin:12px 0"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#fff">${a}</div>=<div style="flex:1;border-radius:8px;padding:10px;background:#f5ede4;color:#64748b">${b}</div></div><div style="font-size:12px;color:#64748b;margin-top:4px">${help}</div></div>`;
   p.innerHTML = lyHead('Loyalty Points Settings', 'window.lyList()') + `<div style="padding:0 12px 80px"><div onclick="window.lyToggle()" style="${LY_CARD};display:flex;justify-content:space-between;align-items:center;cursor:pointer"><div><b>Loyalty Points ${on ? 'chalu' : 'band'}</b><div style="font-size:12px;color:${on ? '#059669' : '#e11d48'}">${on ? 'Naye bill par points judenge' : 'Naye bill par points nahi judenge'}</div></div><span style="width:44px;height:24px;border-radius:12px;background:${on ? '#2563eb' : '#cbd5e1'};position:relative;display:inline-block"><span style="position:absolute;${on ? 'right' : 'left'}:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff"></span></span></div>
+<div onclick="window.tvtToggle()" style="${LY_CARD};display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin-top:10px"><div><b>📺 TV pe dhanyavaad ${tvThanksOn() ? 'chalu' : 'band'}</b><div style="font-size:12px;color:#64748b">Naya bill save hote hi shop TV pe customer ka pehla naam aur phone 10 second dikhega</div></div><span style="width:44px;height:24px;border-radius:12px;background:${tvThanksOn() ? '#2563eb' : '#cbd5e1'};position:relative;display:inline-block;flex-shrink:0"><span style="position:absolute;${tvThanksOn() ? 'right' : 'left'}:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff"></span></span></div>
 <div style="font-weight:700;margin-top:14px">Points kaise milenge *</div>${pair('₹ 100', '1 Point', 'Har ₹100 ki khareed par customer ko 1 point milega.')}${fld('Kam se kam bill (points milne ke liye)', '5000', 'Sirf ₹5,000 se upar ke bill par points milenge.', '₹')}
 <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" disabled> Points expiry</label><div style="font-size:12px;color:#64748b">Points kabhi expire nahi honge.</div>
 <div style="font-weight:700;margin-top:16px">Points use kaise honge *</div>${pair('1 Point', '₹ 1.00', 'Har 1 point = ₹1 ka discount.')}${fld('Kam se kam bill (points use karne ke liye)', '5000', 'Points sirf ₹5,000 ya usse bade bill par use honge.', '₹')}
@@ -6137,6 +6139,15 @@ function lySet() {
   window.scrollTo(0, 0);
 }
 window.lySet = lySet;
+// TV pe dhanyavaad (Rohit 2026-12-30): naya bill save hote hi shop TV pe customer ka pehla naam + model 10 sec. Default OFF.
+function tvThanksOn() { return localStorage.getItem('mw_tv_thanks') === '1'; }
+function tvThanksSend(pl) {
+  if (!tvThanksOn() || !loyPin() || !pl || !pl.customer) return;
+  const nm = String(pl.customer.name || '').trim(); if (nm.length < 2 || /^cash$/i.test(nm)) return;
+  const it = (pl.items || []).find((x) => x && x.imei) || (pl.items || [])[0] || {};
+  fetch('https://script.google.com/macros/s/AKfycbzkeMvUZGm6JKeSKI4qzC1gs38wuYG2SFpuoGRiTrIM9xoXBGQ3Vu0bOc9cxlW4gfZ2/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'tvthanks', pin: loyPin(), name: nm, model: String(it.name || '').slice(0, 30) }) }).catch(() => {});
+}
+window.tvtToggle = () => { localStorage.setItem('mw_tv_thanks', tvThanksOn() ? '0' : '1'); lySet(); };
 window.lyToggle = () => { const on = loyOn(); if (on && !confirm('Loyalty band karein? Naye bill par points nahi judenge.')) return; localStorage.setItem('mw_loy_on', on ? '0' : '1'); lySet(); };
 const LY_CARD = 'background:#fff;border-radius:10px;padding:10px 12px;margin:8px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)';
 const LY_G3 = 'display:grid;grid-template-columns:1fr 1fr 1fr;font-size:12px;color:#64748b;margin-top:6px';
@@ -9926,7 +9937,7 @@ Niyam:
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612292345';
+window.MW_BUILD='202612300020';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));

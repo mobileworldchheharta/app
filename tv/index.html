@@ -36,9 +36,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0c1a3c;color:#fff;f
 #pick button:focus,#pick button.f{background:#ffb400;color:#111;border-color:#fff;outline:none}
 #pick input{font:4vh system-ui;padding:2vh;border-radius:1.6vh;border:0;width:40vw;margin-top:4vh;display:none}
 #tvn{font-size:2vh;color:#7f8bab;margin-left:2vw}
+#thx{position:fixed;left:10vw;right:10vw;top:20vh;bottom:22vh;background:#1aa053;border-radius:5vh;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 3vh 8vh rgba(0,0,0,.5)}
+#thx b{font-size:10vh;font-weight:800}#thx span{font-size:5vh;margin-top:3vh}
+#fest{position:absolute;left:0;right:0;top:7.5vh;height:6vh;display:none;align-items:center;justify-content:center;font-size:3.4vh;font-weight:800;z-index:3}
+body.fest #stage{top:13.5vh}body.fest #fest{display:flex}
 #empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5vh;color:#aab4cc;text-align:center}
 </style></head><body>
 <div id="top"><b>MOBILE WORLD</b><span>Pratap Bazaar, Chheharta</span><span id="tvn"></span><div id="clock"></div></div>
+<div id="fest"></div><div id="thx"><b id="thxn"></b><span id="thxm"></span></div>
 <div id="pick"><h1>Is TV ka naam chuno</h1><p>Remote ke tir se chuno, OK dabao</p><div class="g" id="pg"></div><input id="pin2" placeholder="Naya naam likho, phir OK"></div>
 <div id="stage"><div id="empty">Mobile World mein aapka swagat hai 🙏</div></div>
 <div id="dots"></div>
@@ -78,6 +83,27 @@ document.addEventListener("keydown",function(e){var k=e.keyCode,pk=document.getE
     if(k===39)pf=Math.min(n-1,pf+1);else if(k===37)pf=Math.max(0,pf-1);else if(k===40)pf=Math.min(n-1,pf+cols);else if(k===38)pf=Math.max(0,pf-cols);else if(k===13||k===23){e.preventDefault();choosePick();return}else return;e.preventDefault();focusPick();return}
   if(k===13||k===23){e.preventDefault();var now=Date.now();okT=okT.filter(function(x){return now-x<4000});okT.push(now);if(okT.length>=5){okT=[];showPick()}else{D.sig="";load()}}
 });
+// Tyohar theme (date ke hisaab se, IST device date). Dates 2026-27 drikpanchang.
+var FEST=[["2026-12-29","2027-01-01","Happy New Year 2027","Naye saal ki dher saari shubhkamnayein!","#0b2a5a","#123a7a","#ffd34d","#111"],
+["2027-01-11","2027-01-14","Happy Lohri","Lohri di lakh lakh vadhaiyan!","#5a1a00","#8a2c00","#ff7a00","#fff"],
+["2027-01-24","2027-01-26","Happy Republic Day","Gantantra Diwas ki shubhkamnayein!","#0b3a2a","#ff9933","#138808","#fff"],
+["2027-03-19","2027-03-22","Happy Holi","Rang barse! Holi ki shubhkamnayein","#4a1060","#d6338a","#ffd400","#111"],
+["2027-04-11","2027-04-14","Happy Baisakhi","Baisakhi diyan lakh lakh vadhaiyan!","#5a3a00","#c77d00","#ffcc00","#111"],
+["2027-08-13","2027-08-15","Happy Independence Day","Swatantrata Diwas ki shubhkamnayein!","#0b3a2a","#ff9933","#138808","#fff"],
+["2027-08-16","2027-08-17","Happy Raksha Bandhan","Rakhi ki shubhkamnayein! Behna ke liye gift yahan","#5a0b3a","#b0306f","#ffb3d1","#111"],
+["2027-10-07","2027-10-09","Happy Dussehra","Dussehra ki shubhkamnayein!","#5a1a00","#a33a00","#ffb400","#111"],
+["2027-10-24","2027-10-30","Happy Diwali","Diwali ki jagmag shubhkamnayein! Dhamaka offers","#3a0b00","#7a2400","#ffc107","#111"],
+["2027-11-12","2027-11-14","Gurpurab di vadhaiyan","Guru Nanak Dev Ji de Prakash Purab diyan vadhaiyan","#0b2a5a","#e07b00","#ffb400","#111"],
+["2027-12-23","2027-12-25","Merry Christmas","Christmas ki shubhkamnayein!","#0b3a1a","#b01e2e","#ffffff","#111"]];
+function festNow(){var d=new Date(),s=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);for(var i=0;i<FEST.length;i++)if(s>=FEST[i][0]&&s<=FEST[i][1])return FEST[i];return null}
+var festCur="";function applyFest(){var f=festNow(),k=f?f[0]:"";if(k===festCur)return;festCur=k;var b=document.body,st=document.getElementById("stage"),fe=document.getElementById("fest"),tk=document.getElementById("tick");
+  if(!f){b.classList.remove("fest");st.style.background="";tk.style.background="";tk.style.color="";D.sig="";return}
+  b.classList.add("fest");fe.textContent=f[2];fe.style.background=f[5];fe.style.color="#fff";st.style.background="linear-gradient("+f[4]+","+f[5]+")";tk.style.background=f[6];tk.style.color=f[7]}
+function festTick(base){var f=festNow();return f?(f[3]+"  •  "+(base||"")):base}
+var thxLast=Number(localStorage.getItem("mw_tv_thx")||0),thxT=null;
+function showThanks(th){if(!th||!th.t||th.t<=thxLast||th.age>90)return;thxLast=th.t;localStorage.setItem("mw_tv_thx",String(th.t));
+  document.getElementById("thxn").textContent="Dhanyavaad "+th.n+" ji!";document.getElementById("thxm").textContent=th.m?("Naye "+th.m+" ki bahut bahut badhai"):"Mobile World pe aane ke liye shukriya";
+  var x=document.getElementById("thx");x.style.display="flex";clearTimeout(thxT);thxT=setTimeout(function(){x.style.display="none"},10000)}
 function render(){
   var st=document.getElementById("stage"),L=D.offers||[];
   st.innerHTML=L.length?"":'<div id="empty">Mobile World mein aapka swagat hai 🙏</div>';
@@ -91,7 +117,7 @@ function render(){
   });
   loadImgs(st);
   document.getElementById("dots").innerHTML=L.length>1?L.map(function(){return"<i></i>"}).join(""):"";
-  if(D.ticker)document.getElementById("tk").textContent=D.ticker;
+  applyFest();var bt=D.ticker||"Har ₹5,000+ bill pe loyalty points  •  Call / WhatsApp 7347342219";document.getElementById("tk").textContent=festTick(bt);
   cur=-1;next();
 }
 function next(){
@@ -104,12 +130,13 @@ function next(){
 function load(){
   fetch(API+"?action=tvlist&tv="+encodeURIComponent(TVN)+"&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
     if(!j||!j.ok)return;var sig=JSON.stringify([j.offers,j.ticker,j.sec]);
+    showThanks(j.thanks);
     if(!TVN&&document.getElementById("pick").style.display!=="flex"){D.names=j.names;showPick()}
     if(sig!==D.sig){(j.offers||[]).forEach(function(o){if(/^img:/.test(o.photo||""))loadImgs({querySelectorAll:function(){var x=document.createElement("img");x.setAttribute("data-img",o.photo.slice(4));return[x]}})});j.sig=sig;D=j;try{localStorage.setItem("mw_tv",JSON.stringify(j))}catch(e){}render()}
   }).catch(function(){});
 }
 try{var c=JSON.parse(localStorage.getItem("mw_tv")||"null");if(c){D=c;render()}}catch(e){}
-var BUILD="202612292315";setInterval(function(){fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==BUILD)location.replace(location.pathname+"?v="+v)}).catch(function(){})},120000);
-document.getElementById("tvn").textContent=TVN;load();setInterval(load,15000);
+var BUILD="202612300015";setInterval(function(){fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==BUILD)location.replace(location.pathname+"?v="+v)}).catch(function(){})},120000);
+document.getElementById("tvn").textContent=TVN;load();setInterval(load,15000);setInterval(function(){var k=festCur;applyFest();if(festCur!==k)render()},600000);
 setInterval(function(){if(new Date().getHours()===4&&new Date().getMinutes()<1)location.reload()},55000);
 </script></body></html>
