@@ -46,6 +46,8 @@ textarea{min-height:78px}
 </div>
 <script>
 var API="https://script.google.com/macros/s/AKfycbzkeMvUZGm6JKeSKI4qzC1gs38wuYG2SFpuoGRiTrIM9xoXBGQ3Vu0bOc9cxlW4gfZ2/exec",K="mw_tv_pin";
+var IMGC={};function loadImgs(root){[].forEach.call(root.querySelectorAll("img[data-img]"),function(el){var id=el.getAttribute("data-img");if(IMGC[id]){el.src=IMGC[id];return}var k="mw_tvimg_"+id;try{var c=localStorage.getItem(k);if(c){IMGC[id]=c;el.src=c;return}}catch(e){}fetch(API+"?action=tvimg&id="+encodeURIComponent(id)).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){IMGC[id]=j.data;try{localStorage.setItem(k,j.data)}catch(e){}[].forEach.call(document.querySelectorAll('img[data-img="'+id+'"]'),function(x){x.src=j.data})}}).catch(function(){})})}
+function imgTag(p,extra){p=String(p||"");return /^img:/.test(p)?'<img data-img="'+esc(p.slice(4))+'" '+(extra||"")+' alt="">':'<img src="'+esc(p)+'" '+(extra||"")+' alt="">'}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function api(b){b.pin=localStorage.getItem(K)||"";return fetch(API,{method:"POST",body:JSON.stringify(b)}).then(function(r){return r.json()})}
@@ -55,7 +57,7 @@ var L=[],edit=null,photo="",tag="";
 function load(){api({action:"tvall"}).then(function(d){
   if(!d.ok){if(d.pinError){localStorage.removeItem(K);gate("PIN galat hai")}else $("list").textContent=d.error;return}
   $("gate").hidden=true;$("main").hidden=false;$("newb").hidden=false;L=d.offers;$("ticker").value=d.ticker||"";$("sec").value=d.sec||8;
-  $("list").innerHTML=L.length?L.map(function(o,i){return'<div class="o'+(o.on?"":" off")+'">'+(o.photo?'<img src="'+esc(o.photo.replace("=w1600","=w200"))+'">':'<div class="ni"></div>')+'<div class="t"><b>'+esc(o.title||"(sirf photo)")+'</b><small>'+(o.price?"₹"+esc(o.price)+" · ":"")+(o.on?"TV pe ON":"OFF")+'</small></div><button class="ic" data-a="up" data-i="'+i+'">▲</button><button class="ic" data-a="on" data-i="'+i+'">'+(o.on?"⏸":"▶")+'</button><button class="ic" data-a="ed" data-i="'+i+'">✏️</button><button class="ic" data-a="del" data-i="'+i+'">🗑</button></div>'}).join(""):"Abhi koi offer nahi. Upar + Naya Offer dabao."
+  $("list").innerHTML=L.length?L.map(function(o,i){return'<div class="o'+(o.on?"":" off")+'">'+(o.photo?imgTag(o.photo):'<div class="ni"></div>')+'<div class="t"><b>'+esc(o.title||"(sirf photo)")+'</b><small>'+(o.price?"₹"+esc(o.price)+" · ":"")+(o.on?"TV pe ON":"OFF")+'</small></div><button class="ic" data-a="up" data-i="'+i+'">▲</button><button class="ic" data-a="on" data-i="'+i+'">'+(o.on?"⏸":"▶")+'</button><button class="ic" data-a="ed" data-i="'+i+'">✏️</button><button class="ic" data-a="del" data-i="'+i+'">🗑</button></div>'}).join(""):"Abhi koi offer nahi. Upar + Naya Offer dabao.";loadImgs($("list"))
 }).catch(function(){$("list").textContent="Internet check karo"})}
 $("go").onclick=function(){var p=$("pin").value.trim();if(!/^\d{4,6}$/.test(p))return msg("gm","4-6 digit PIN daalo",false);localStorage.setItem(K,p);$("pin").value="";load()};
 $("out").onclick=function(){localStorage.removeItem(K);gate("")};
@@ -65,12 +67,12 @@ $("list").onclick=function(e){var b=e.target.closest("button");if(!b)return;var 
   b.disabled=true;api(a==="up"?{action:"tvmove",id:o.id,dir:-1}:a==="on"?{action:"tvon",id:o.id,on:!o.on}:{action:"tvdel",id:o.id}).then(load)};
 $("tags").onclick=function(e){if(e.target.tagName!=="SPAN")return;var t=e.target.textContent;tag=tag===t?"":t;[].forEach.call($("tags").children,function(s){s.classList.toggle("on",s.textContent===tag)})};
 function openForm(o){edit=o||null;photo="";tag=o?o.tag:"";$("fh").textContent=o?"Offer badlo":"Naya Offer";["title","sub","price","mrp"].forEach(function(k){$(k).value=o?o[k]||"":""});$("points").value=o?(o.points||[]).join("\n"):"";
-  $("pv").style.display=o&&o.photo?"block":"none";$("pv").src=o&&o.photo?o.photo:"";[].forEach.call($("tags").children,function(s){s.classList.toggle("on",s.textContent===tag)});
+  $("pv").style.display=o&&o.photo?"block":"none";$("pv").removeAttribute("data-img");$("pv").src="";if(o&&o.photo){if(/^img:/.test(o.photo)){$("pv").setAttribute("data-img",o.photo.slice(4));loadImgs($("form"))}else $("pv").src=o.photo}[].forEach.call($("tags").children,function(s){s.classList.toggle("on",s.textContent===tag)});
   $("fm").className="msg";$("form").hidden=false;$("listc").hidden=true;scrollTo(0,0)}
 $("newb").onclick=function(){openForm(null)};
 $("cancel").onclick=function(){$("form").hidden=true;$("listc").hidden=false};
 $("phb").onclick=function(){$("file").click()};
-$("file").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var m=1400,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);var u=c.toDataURL("image/jpeg",0.8);photo=u.split(",")[1];$("pv").src=u;$("pv").style.display="block"};im.src=rd.result};rd.readAsDataURL(f)};
+$("file").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var m=1000,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);var u=c.toDataURL("image/jpeg",0.72);photo=u.split(",")[1];$("pv").removeAttribute("data-img");$("pv").src=u;$("pv").style.display="block"};im.src=rd.result};rd.readAsDataURL(f)};
 $("save").onclick=function(){var b=$("save");if(!$("title").value.trim()&&!photo&&!(edit&&edit.photo))return msg("fm","Photo ya naam daalo",false);
   b.disabled=true;b.textContent="Bhej rahe hain...";
   api({action:"tvsave",id:edit?edit.id:"",tag:tag,title:$("title").value,sub:$("sub").value,price:$("price").value,mrp:$("mrp").value,points:$("points").value,photoBase64:photo,photoType:"image/jpeg"}).then(function(d){

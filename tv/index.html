@@ -38,6 +38,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0c1a3c;color:#fff;f
 <script>
 var API="https://script.google.com/macros/s/AKfycbzkeMvUZGm6JKeSKI4qzC1gs38wuYG2SFpuoGRiTrIM9xoXBGQ3Vu0bOc9cxlW4gfZ2/exec";
 var D={offers:[],sec:8,ticker:"",ver:"x"},cur=0,timer=null;
+var IMGC={};function loadImgs(root){[].forEach.call(root.querySelectorAll("img[data-img]"),function(el){var id=el.getAttribute("data-img");if(IMGC[id]){el.src=IMGC[id];return}var k="mw_tvimg_"+id;try{var c=localStorage.getItem(k);if(c){IMGC[id]=c;el.src=c;return}}catch(e){}fetch(API+"?action=tvimg&id="+encodeURIComponent(id)).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){IMGC[id]=j.data;try{localStorage.setItem(k,j.data)}catch(e){}[].forEach.call(document.querySelectorAll('img[data-img="'+id+'"]'),function(x){x.src=j.data})}}).catch(function(){})})}
+function imgTag(p,extra){p=String(p||"");return /^img:/.test(p)?'<img data-img="'+esc(p.slice(4))+'" '+(extra||"")+' alt="">':'<img src="'+esc(p)+'" '+(extra||"")+' alt="">'}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function rupee(p){p=String(p||"").trim();if(!p)return"";return /^[\d,]+$/.test(p)?"₹"+Number(p.replace(/,/g,"")).toLocaleString("en-IN"):p}
 function clock(){var d=new Date();document.getElementById("clock").textContent=d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})+"  ·  "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
@@ -48,10 +50,11 @@ function render(){
   L.forEach(function(o,i){
     var el=document.createElement("div"),only=o.photo&&!o.price&&!o.sub&&!(o.points||[]).length;
     el.className="slide"+(only?" full":"");
-    if(only)el.innerHTML='<img src="'+esc(o.photo)+'" alt="">'+(o.title?'<div class="cap">'+esc(o.title)+'</div>':"");
-    else el.innerHTML=(o.photo?'<div class="ph"><img src="'+esc(o.photo)+'" alt=""></div>':"")+'<div class="tx">'+(o.tag?'<div class="tag">'+esc(o.tag)+'</div>':"")+'<div class="tt">'+esc(o.title)+'</div>'+(o.sub?'<div class="sub">'+esc(o.sub)+'</div>':"")+(o.price?'<div class="pr"><b>'+esc(rupee(o.price))+'</b>'+(o.mrp?'<s>'+esc(rupee(o.mrp))+'</s>':"")+'</div>':"")+((o.points||[]).length?'<ul class="pts">'+o.points.map(function(p){return"<li>"+esc(p)+"</li>"}).join("")+"</ul>":"")+"</div>";
+    if(only)el.innerHTML=imgTag(o.photo)+(o.title?'<div class="cap">'+esc(o.title)+'</div>':"");
+    else el.innerHTML=(o.photo?'<div class="ph">'+imgTag(o.photo)+'</div>':"")+'<div class="tx">'+(o.tag?'<div class="tag">'+esc(o.tag)+'</div>':"")+'<div class="tt">'+esc(o.title)+'</div>'+(o.sub?'<div class="sub">'+esc(o.sub)+'</div>':"")+(o.price?'<div class="pr"><b>'+esc(rupee(o.price))+'</b>'+(o.mrp?'<s>'+esc(rupee(o.mrp))+'</s>':"")+'</div>':"")+((o.points||[]).length?'<ul class="pts">'+o.points.map(function(p){return"<li>"+esc(p)+"</li>"}).join("")+"</ul>":"")+"</div>";
     st.appendChild(el);
   });
+  loadImgs(st);
   document.getElementById("dots").innerHTML=L.length>1?L.map(function(){return"<i></i>"}).join(""):"";
   if(D.ticker)document.getElementById("tk").textContent=D.ticker;
   cur=-1;next();
