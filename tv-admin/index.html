@@ -45,7 +45,8 @@ textarea{min-height:78px}
     <div class="msg" id="fm"></div>
   </div>
   <div class="card" id="listc"><b>TV pe chal rahe offers</b><div id="list" style="margin-top:6px">Load ho raha hai...</div></div>
-  <div class="card"><b>Neeche chalti patti</b><label>Text</label><input id="ticker" maxlength="200" placeholder="Har ₹5,000+ bill pe loyalty points • Call 7347342219"><label>TV ke naam (comma se alag)</label><input id="tvnames" maxlength="300">
+  <div class="card"><b>Neeche chalti patti</b><label>Text</label><input id="ticker" maxlength="200" placeholder="Har ₹5,000+ bill pe loyalty points • Call 7347342219"><label style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span>Instagram follow slide (har round mein ek baar)</span><input type="checkbox" id="igon" style="width:24px;height:24px"></label>
+  <label>TV ke naam (comma se alag)</label><input id="tvnames" maxlength="300">
   <label>Har offer kitne second</label><input id="sec" inputmode="numeric" maxlength="2"><button class="btn" id="sset">Save</button><div class="msg" id="sm"></div></div>
   <button class="btn l" id="out">Logout</button>
 </div>
@@ -62,7 +63,7 @@ var L=[],edit=null,photo="",tag="",NAMES=[],SEL=[];
 function drawTv(){$("tvc").innerHTML=["Sab TV"].concat(NAMES).map(function(n){var on=n==="Sab TV"?!SEL.length:SEL.indexOf(n)>=0;return'<span class="'+(on?"on":"")+'">'+esc(n)+"</span>"}).join("")}
 function load(){api({action:"tvall"}).then(function(d){
   if(!d.ok){if(d.pinError){localStorage.removeItem(K);gate("PIN galat hai")}else $("list").textContent=d.error;return}
-  $("gate").hidden=true;$("main").hidden=false;$("newb").hidden=false;L=d.offers;NAMES=d.names||[];$("tvnames").value=NAMES.join(", ");$("ticker").value=d.ticker||"";$("sec").value=d.sec||8;
+  $("gate").hidden=true;$("main").hidden=false;$("newb").hidden=false;L=d.offers;NAMES=d.names||[];$("tvnames").value=NAMES.join(", ");$("igon").checked=d.ig!==false;$("ticker").value=d.ticker||"";$("sec").value=d.sec||8;
   $("list").innerHTML=L.length?L.map(function(o,i){return'<div class="o'+(o.on?"":" off")+'">'+(o.photo?imgTag(o.photo):'<div class="ni"></div>')+'<div class="t"><b>'+esc(o.title||"(sirf photo)")+'</b><small>'+(o.video?"🎬 Video · ":"")+(o.price?"₹"+esc(o.price)+" · ":"")+(o.till?(o.expired?"<b style=\"color:#a11\">Khatam "+esc(o.till.slice(8,10)+"/"+o.till.slice(5,7))+"</b> · ":esc(o.till.slice(8,10)+"/"+o.till.slice(5,7))+" tak · "):"")+((o.tvs||[]).length?esc(o.tvs.join(", ")):"Sab TV")+" · "+(o.on?"ON":"OFF")+'</small></div><button class="ic" data-a="up" data-i="'+i+'">▲</button><button class="ic" data-a="on" data-i="'+i+'">'+(o.on?"⏸":"▶")+'</button><button class="ic" data-a="ed" data-i="'+i+'">✏️</button><button class="ic" data-a="del" data-i="'+i+'">🗑</button></div>'}).join(""):"Abhi koi offer nahi. Upar + Naya Offer dabao.";loadImgs($("list"))
 }).catch(function(){$("list").textContent="Internet check karo"})}
 $("go").onclick=function(){var p=$("pin").value.trim();if(!/^\d{4,6}$/.test(p))return msg("gm","4-6 digit PIN daalo",false);localStorage.setItem(K,p);$("pin").value="";load()};
@@ -87,6 +88,6 @@ $("save").onclick=function(){var b=$("save");if(!$("title").value.trim()&&!photo
     b.disabled=false;b.textContent="TV pe chalao";
     if(d.ok){msg("fm","✅ Ho gaya! TV pe 15-20 second mein dikhega",true);setTimeout(function(){$("cancel").onclick();load()},900)}else msg("fm",d.error||"Nahi hua",false)
   }).catch(function(){b.disabled=false;b.textContent="TV pe chalao";msg("fm","Internet check karke dobara dabao",false)})};
-$("sset").onclick=function(){api({action:"tvsettings",ticker:$("ticker").value,sec:$("sec").value,names:$("tvnames").value.split(",").map(function(x){return x.trim()}).filter(String).join(",")}).then(function(d){msg("sm",d.ok?"✅ Save ho gaya":(d.error||"Nahi hua"),d.ok);if(d.ok)load()})};
+$("sset").onclick=function(){api({action:"tvsettings",ig:$("igon").checked,ticker:$("ticker").value,sec:$("sec").value,names:$("tvnames").value.split(",").map(function(x){return x.trim()}).filter(String).join(",")}).then(function(d){msg("sm",d.ok?"✅ Save ho gaya":(d.error||"Nahi hua"),d.ok);if(d.ok)load()})};
 if(localStorage.getItem(K))load();else gate("");
 </script></body></html>

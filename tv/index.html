@@ -40,6 +40,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0c1a3c;color:#fff;f
 #thx b{font-size:10vh;font-weight:800}#thx span{font-size:5vh;margin-top:3vh}
 #fest{position:absolute;left:0;right:0;top:7.5vh;height:6vh;display:none;align-items:center;justify-content:center;font-size:3.4vh;font-weight:800;z-index:3}
 body.fest #stage{top:13.5vh}body.fest #fest{display:flex}
+.igs{background:linear-gradient(#833ab4,#c13584 55%,#fd1d1d);justify-content:space-between;padding:0 7vw}
+.igs .l{font-size:6vh}.igs .b{font-size:12vh;font-weight:800;line-height:1.05}.igs .h{font-size:6vh;font-weight:800;color:#ffe08a;margin-top:3vh}.igs .s{font-size:4vh;margin-top:2vh}
+.igs .q{background:#fff;border-radius:3vh;padding:2vh;text-align:center}.igs .q img{width:44vh;height:44vh;display:block}.igs .q div{color:#c13584;font-weight:800;font-size:3vh;margin-top:1vh}
 #empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5vh;color:#aab4cc;text-align:center}
 </style></head><body>
 <div id="top"><b>MOBILE WORLD</b><span>Pratap Bazaar, Chheharta</span><span id="tvn"></span><div id="clock"></div></div>
@@ -116,6 +119,7 @@ function render(){
     st.appendChild(el);
   });
   loadImgs(st);
+  if(D.ig!==false){var ig=document.createElement("div");ig.className="slide igs";ig.innerHTML='<div><div class="l">Instagram pe</div><div class="b">Follow karo!</div><div class="h">@mobileworldchheharta</div><div class="s">Naye phone, offers aur reels sabse pehle</div></div><div class="q"><img src="ig_qr.png" alt=""><div>Camera se scan karo</div></div>';var em=document.getElementById("empty");if(em)em.remove();st.appendChild(ig);L=L.concat([{}])}
   document.getElementById("dots").innerHTML=L.length>1?L.map(function(){return"<i></i>"}).join(""):"";
   applyFest();var bt=D.ticker||"Har ₹5,000+ bill pe loyalty points  •  Call / WhatsApp 7347342219";document.getElementById("tk").textContent=festTick(bt);
   cur=-1;next();
@@ -136,7 +140,7 @@ function load(){
   }).catch(function(){});
 }
 try{var c=JSON.parse(localStorage.getItem("mw_tv")||"null");if(c){D=c;render()}}catch(e){}
-var BUILD="202612300015";setInterval(function(){fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==BUILD)location.replace(location.pathname+"?v="+v)}).catch(function(){})},120000);
+var BUILD="202612300012";setInterval(function(){fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==BUILD)location.replace(location.pathname+"?v="+v)}).catch(function(){})},120000);
 document.getElementById("tvn").textContent=TVN;load();setInterval(load,15000);setInterval(function(){var k=festCur;applyFest();if(festCur!==k)render()},600000);
 setInterval(function(){if(new Date().getHours()===4&&new Date().getMinutes()<1)location.reload()},55000);
 </script></body></html>
