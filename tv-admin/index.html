@@ -35,7 +35,7 @@ textarea{min-height:78px}
     <label>Naam (jaise Vivo Y29 5G)</label><input id="title" maxlength="60">
     <label>Detail (jaise 8 GB · 128 GB)</label><input id="sub" maxlength="50">
     <div class="row2"><div><label>Price</label><input id="price" inputmode="numeric" maxlength="15" placeholder="13999"></div><div><label>MRP (kata hua)</label><input id="mrp" inputmode="numeric" maxlength="15"></div></div>
-    <label>Video file (optional, 20 MB tak)</label>
+    <label>Video file (optional, 300 MB tak)</label>
     <input type="file" id="vfile" accept="video/*" hidden>
     <div style="border:2px solid #10b981;background:#ecfdf5;border-radius:12px;padding:10px">
       <div style="display:flex;align-items:center;gap:10px"><button type="button" id="vbtn" style="background:#10b981;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:15px;white-space:nowrap">▶ Video chuno</button><div style="flex:1;min-width:0"><b id="vname" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Koi video nahi</b><small id="vinfo" style="color:#475569"></small></div><button type="button" id="vx" style="border:0;background:none;color:#e11d48;font-size:22px;display:none">✕</button></div>
@@ -95,12 +95,11 @@ function showV(v){var has=!!VF||(!VDEL&&!!v);$("vx").style.display=has?"inline":
   else if(!VDEL&&v){$("vname").textContent="Purana YouTube video";$("vinfo").textContent="✕ se hatao"}
   else{$("vname").textContent="Koi video nahi";$("vinfo").textContent=""}}
 $("vbtn").onclick=function(){$("vfile").click()};
-$("vfile").onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>20*1048576){this.value="";return msg("fm","Video "+mb(f.size)+" ki hai, 20 MB tak chalegi",false)}VF=f;VDEL=false;showV("")};
+$("vfile").onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>300*1048576){this.value="";return msg("fm","Video "+mb(f.size)+" ki hai, 300 MB tak chalegi",false)}VF=f;VDEL=false;showV("")};
 $("vx").onclick=function(){VF=null;VDEL=true;$("vfile").value="";showV("")};
-function upVid(f,done,fail){var CH=690000,n=Math.ceil(f.size/CH),vid="",i=0;$("vbar").style.display="block";
-  function step(){if(i>=n)return done("file:"+vid+":"+n+":"+f.size);var rd=new FileReader();rd.onload=function(){var u=rd.result,d=u.slice(u.indexOf(",")+1);
-    api({action:"tvvidup",vid:vid,part:i,data:d}).then(function(r){if(!r.ok)return fail(r.error||"Upload nahi hua");vid=r.vid;i++;var p=Math.round(i*100/n);$("vfill").style.width=p+"%";$("vmsg").textContent="Upload ho raha... "+p+"%";step()}).catch(function(){fail("Internet check karke dobara Save dabao")})};
-    rd.readAsDataURL(f.slice(i*CH,Math.min(f.size,(i+1)*CH)))}
+function upVid(f,done,fail){var CH=4194304,n=Math.ceil(f.size/CH),vid="",i=0,tries=0;$("vbar").style.display="block";$("vmsg").textContent="Upload shuru... (app band mat karna)";
+  function send(d){api({action:"tvvidup",vid:vid,part:i,data:d}).then(function(r){if(!r.ok)return fail(r.error||"Upload nahi hua");vid=r.vid;i++;tries=0;var p=Math.round(i*100/n);$("vfill").style.width=p+"%";$("vmsg").textContent="Upload ho raha... "+p+"% ("+mb(Math.min(f.size,i*CH))+" / "+mb(f.size)+")";step()}).catch(function(){if(++tries<5)return setTimeout(function(){send(d)},4000);fail("Internet check karke dobara Save dabao")})}
+  function step(){if(i>=n)return done("file:"+vid+":"+n+":"+f.size);var rd=new FileReader();rd.onload=function(){var u=rd.result;send(u.slice(u.indexOf(",")+1))};rd.readAsDataURL(f.slice(i*CH,Math.min(f.size,(i+1)*CH)))}
   if(!n)return fail("Video khaali hai");step()}
 $("save").onclick=function(){var b=$("save");if(!$("title").value.trim()&&!photo&&!(edit&&edit.photo)&&!VF&&!(edit&&edit.video&&!VDEL))return msg("fm","Photo, video ya naam daalo",false);
   b.disabled=true;b.textContent="Bhej rahe hain...";
