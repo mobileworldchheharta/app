@@ -4164,6 +4164,20 @@ function stfGate(st) {
   const r = document.getElementById('stf-gate-r'); if (r) r.onclick = () => { stfGate('chk'); syncNow(); };
 }
 if (STAFF_MODE && stfCreds()) { stfGate('chk'); setTimeout(() => stfGate(false), 5000); } // net slow ho to 5 sec baad khul jaye
+// 2026-12-30 (Rohit "wapis jod do"): 28 Dec ko purane Vyapar auto-import ne 11 Poco C85x IMEI hata diye the. Ek baar wapas, same id se.
+function mwFixC85x() {
+  try { if (localStorage.getItem('mw_fix_c85x_1230') === '1') return false; } catch (e) {}
+  const L = [['90_10','866080086194086'],['569_9','866080086146144'],['552_8','869045088646828'],['721_7','866080086166803'],['869_6','867478085945806'],['640_5','869045088614867'],['478_4','867478085947703'],['272_3','869045088636787'],['642_2','869045088664060'],['97_1','869045088670943'],['192_0','869045088667584']];
+  let n = 0;
+  L.forEach(([s, imei]) => {
+    if ((state.imeiStock || []).some((x) => x.imei === imei)) return;
+    state.imeiStock.push({ id: 'im_1796807214675_' + s, imei, productName: 'Poco c85x 5G 4/64', brand: 'Xiaomi / Redmi', category: 'Smartphone', hsn: '8517', gst: 18, purchaseDate: '2026-12-09', purchasePrice: 13750, supplier: 'Vyapar Opening Stock', status: 'In Stock', saleDate: '', salePrice: 0, customerName: '', invoiceNumber: '', invoiceId: '' });
+    n++;
+  });
+  try { localStorage.setItem('mw_fix_c85x_1230', '1'); } catch (e) {}
+  if (n) { syncAgainFlag = true; try { showToast(n + ' Poco C85x IMEI wapas stock mein jode'); } catch (e) {} }
+  return n > 0;
+}
 async function syncNow() {
   if (syncBusy) { syncAgainFlag = true; return; }
   if (STAFF_MODE ? !stfCreds() : (!shopPin && !askPin())) { syncBadge(STAFF_MODE ? 'Login karo' : 'PIN chahiye', '#fde68a'); return; }
@@ -4199,6 +4213,7 @@ async function syncNow() {
       if (applyRemote(data.records || [])) changed = true;
       if (STAFF_MODE) { try { if (stfAfterSync(data)) changed = true; } catch (e) { console.error(e); } }
       if (!STAFF_MODE) { try { loyStaffBills(); } catch (e) { console.error(e); } }
+      if (!STAFF_MODE && syncMeta.inited) { try { if (mwFixC85x()) changed = true; } catch (e) { console.error(e); } }
       syncMeta.since = data.since || syncMeta.since;
       if (!syncMeta.inited) { syncMeta.inited = true; syncAgainFlag = true; }
       recalcSeqs();
@@ -5113,13 +5128,15 @@ async function vyImport(auto) {
     b.addEventListener('click', () => vyImport(false));
   }
   let done = false; try { done = localStorage.getItem('mw_vy_import_v7') === '1'; } catch (e) {}
-  if (!done && !STAFF_MODE) setTimeout(() => vyImport(true), 6000);
+  // 2026-12-30: auto-run band. Naye phone pe ye purani 8 Dec list chal ke 11 Poco C85x IMEI hata deti thi (28 Dec). Button manual hi rahega.
+  try { if (!done) localStorage.setItem('mw_vy_import_v7', '1'); } catch (e) {}
 })();
 // ---- MW2 piece stock import (accessories, TV, geyser etc.) 2026-12-09, auto once ----
 async function mw2PcImport() {
   if (STAFF_MODE) return;
-  let done = false; try { done = localStorage.getItem('mw_mw2pc_v2') === '1'; } catch (e) {}
-  if (done) return;
+  // 2026-12-30: purana 9 Dec one-time import, naye phone pe dobara nahi chalega
+  try { localStorage.setItem('mw_mw2pc_v2', '1'); } catch (e) {}
+  return;
   let data; try { const r = await fetch('mw2pc_2026-12-09.json?v=2', { cache: 'no-store' }); data = await r.json(); } catch (e) { return; }
   let added = 0, upd = 0;
   data.items.forEach((it) => {
@@ -9937,7 +9954,7 @@ Niyam:
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612300020';
+window.MW_BUILD='202612301720';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
