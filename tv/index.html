@@ -28,6 +28,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0c1a3c;color:#fff;f
 #tick{position:absolute;left:0;right:0;bottom:0;height:7.5vh;background:#ffb400;color:#111;overflow:hidden;white-space:nowrap;z-index:3;display:flex;align-items:center}
 #tick div{display:inline-block;padding-left:100%;font-size:3.4vh;font-weight:800;animation:mv 30s linear infinite}
 @keyframes mv{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.fvs{justify-content:center;background:#000}.fvl{font-size:4vh;opacity:.7}
 .vid{padding:0;background:transparent;transition:none}html.pv,html.pv body,body.pv #stage{background:transparent!important}.vid>div,.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #pick{position:fixed;inset:0;background:#0c1a3c;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center}
 #pick h1{font-size:6vh}#pick p{color:#aab4cc;font-size:3vh;margin:1.5vh 0 5vh}
@@ -111,6 +112,7 @@ function render(){
   var st=document.getElementById("stage"),L=D.offers||[];
   st.innerHTML=L.length?"":'<div id="empty">Mobile World mein aapka swagat hai 🙏</div>';
   L.forEach(function(o,i){
+    if(/^file:/.test(o.video||"")){if(!window.MWTV)return;var fe=document.createElement("div");fe.className="slide fvs";fe.setAttribute("data-fv",o.video.slice(5));fe.innerHTML='<div class="fvl">▶ Video load ho rahi hai...</div>';st.appendChild(fe);return}
     if(o.video){var ve=document.createElement("div");ve.className="slide vid";ve.setAttribute("data-vid",o.video);st.appendChild(ve);return}
     var el=document.createElement("div"),only=o.photo&&!o.price&&!o.sub&&!(o.points||[]).length;
     el.className="slide"+(only?" full":"");
@@ -119,6 +121,7 @@ function render(){
     st.appendChild(el);
   });
   loadImgs(st);
+  try{if(window.MWTV){var keep=[];(D.offers||[]).forEach(function(o){var m=/^file:(V\d+):(\d+):(\d+)/.exec(o.video||"");if(m){keep.push(m[1]);MWTV.ready(m[1],Number(m[2]),Number(m[3]),API)}});MWTV.keep(keep.join(","))}}catch(e){}
   if(D.ig!==false){var ig=document.createElement("div");ig.className="slide igs";ig.innerHTML='<div><div class="l">Instagram pe</div><div class="b">Follow karo!</div><div class="h">@mobileworldchheharta</div><div class="s">Naye phone, offers aur reels sabse pehle</div></div><div class="q"><img src="ig_qr.png" alt=""><div>Camera se scan karo</div></div>';var em=document.getElementById("empty");if(em)em.remove();st.appendChild(ig);L=L.concat([{}])}
   document.getElementById("dots").innerHTML=L.length>1?L.map(function(){return"<i></i>"}).join(""):"";
   applyFest();var bt=D.ticker||"Har ₹5,000+ bill pe loyalty points  •  Call / WhatsApp 7347342219";document.getElementById("tk").textContent=festTick(bt);
@@ -129,6 +132,7 @@ function next(){
   stopVid();[].forEach.call(document.querySelectorAll(".vid"),function(v){v.innerHTML=""});
   cur=(cur+1)%s.length;for(var i=0;i<s.length;i++){s[i].classList.toggle("on",i===cur);if(d[i])d[i].classList.toggle("on",i===cur)}
   var vid=s[cur].getAttribute("data-vid");if(vid){playVid(s[cur],vid);return}
+  var fv=s[cur].getAttribute("data-fv");if(fv&&window.MWTV){var p=fv.split(":");try{if(MWTV.ready(p[0],Number(p[1]),Number(p[2]),API)==="1"){window.mwVidDone=function(){window.mwVidDone=null;next()};MWTV.play(p[0]);timer=setTimeout(function(){try{MWTV.stop()}catch(e){}next()},900000);return}}catch(e){}timer=setTimeout(next,2500);return}
   timer=setTimeout(next,(D.sec||8)*1000);
 }
 function load(){
@@ -140,7 +144,7 @@ function load(){
   }).catch(function(){});
 }
 try{var c=JSON.parse(localStorage.getItem("mw_tv")||"null");if(c){D=c;render()}}catch(e){}
-var BUILD="202612301745";setInterval(function(){fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==BUILD)location.replace(location.pathname+"?v="+v)}).catch(function(){})},120000);
+var BUILD="202612301830";setInterval(function(){fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==BUILD)location.replace(location.pathname+"?v="+v)}).catch(function(){})},120000);
 document.getElementById("tvn").textContent=TVN;load();setInterval(load,15000);setInterval(function(){var k=festCur;applyFest();if(festCur!==k)render()},600000);
 setInterval(function(){if(new Date().getHours()===4&&new Date().getMinutes()<1)location.reload()},55000);
 </script></body></html>
