@@ -536,7 +536,7 @@ class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-whi
 <p id="sum-words" class="w-full text-xs text-slate-600 italic bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 truncate" title="Amount in words">Zero Rupees Only</p>
 </div>
 </div>
-<div>
+<div style="display:none"><!-- 2026-12-31 Rohit: bill Description hataya -->
 <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Description</label>
 <textarea id="inv-notes" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-rose-500 outline-none" placeholder="Add Note (bill pe chhapega)"></textarea>
 </div>
@@ -7721,7 +7721,7 @@ body.vs-on #vy-bnav{display:none!important}`;
 <button type="button" id="vsl-txb" style="width:100%;text-align:left;background:none;color:#2563eb;font-size:13px;font-weight:600;padding:8px 0">Tax details ▾</button>
 <div id="vsl-tx" style="display:none;font-size:13px;color:#475569"><div class="rw"><span>Taxable Amount</span><span id="vsl-sub"></span></div><div class="rw" style="display:none"><span>Total Discount</span><span id="vsl-dis"></span></div><div id="vsl-tbr"></div><div id="vsl-wd" style="padding:6px 0"></div></div></div>
 <div class="vc"><div class="rw"><span class="lbl">Payment Type</span><span id="vsl-pm" style="min-width:45%"></span></div><div class="rw"><span class="lbl">State of Supply</span><span id="vsl-sos" style="min-width:55%"></span></div>
-<div class="fl" id="vsl-ds" style="margin-top:16px"><span>Description</span></div>
+<div class="fl" id="vsl-ds" style="margin-top:16px;display:none"><span>Description</span></div>
 <div style="margin-top:16px;font-weight:700;font-size:15px;color:#0f172a">Terms &amp; Conditions</div><div class="fl" id="vsl-tc" style="margin-top:10px"><span>Terms &amp; Conditions</span></div></div>
 <div id="vsl-old"></div>`;
   tab.prepend(w);
@@ -9976,7 +9976,7 @@ Niyam:
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612312215';
+window.MW_BUILD='202612312220';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
