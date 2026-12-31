@@ -5354,14 +5354,15 @@ function vhOthers(q, ty) {
   const tag = (t, bg, c) => `<span style="display:inline-block;margin-top:4px;font-size:10px;font-weight:700;border-radius:4px;padding:2px 8px;background:${bg};color:${c}">${t}</span>`;
   const card = (attr, name, tg, no, d, amt, extra) => `<div ${attr} style="cursor:pointer" class="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-slate-900 truncate">${esc(name)}</div>${tg}</div><div class="text-right text-xs text-slate-500"><div>${esc(no)}</div><div>${esc(d)}</div></div></div><div class="flex items-end justify-between mt-2"><div><div class="text-[11px] text-slate-500">Total</div><div class="text-sm font-semibold">${fmtINR(amt)}</div></div>${extra || ''}</div></div>`;
   const PRB = (a) => `<button type="button" ${a} title="Print" style="width:34px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>`;
+  const PN = new Set(); if (q && /\d{3,}/.test(q)) { (state.customers || []).forEach((c) => { if (String(c.phone || '').includes(q) && c.name) PN.add(String(c.name).trim().toLowerCase()); }); (state.invoices || []).forEach((i) => { const c = i.customer || {}; if (String(c.phone || '').includes(q) && c.name) PN.add(String(c.name).trim().toLowerCase()); }); }
   if (ty === 'all' || ty === 'pur') Object.values(vhPurGroups()).forEach((g) => {
-    if (q && !String(g.sup).toLowerCase().includes(q) && !g.items.some((m) => String(m.name).toLowerCase().includes(q) || m.im.some((i) => String(i).includes(q)))) return;
+    if (q && !String(g.sup).toLowerCase().includes(q) && !PN.has(String(g.sup).trim().toLowerCase()) && !g.items.some((m) => String(m.name).toLowerCase().includes(q) || m.im.some((i) => String(i).toLowerCase().includes(q)))) return;
     out.push({ d: g.d, html: card(`data-vhpur="${esc(g.key)}"`, g.sup, tag('PURCHASE', '#fee2e2', '#b91c1c'), g.q + ' pc', g.d, g.amt, PRB('data-vhpurp="' + esc(g.key) + '"')) });
   });
   (state.returns || []).forEach((r) => {
     const isS = r.type === 'sale_return';
     if (ty !== 'all' && ty !== (isS ? 'sr' : 'pr')) return;
-    if (q && ![r.party, r.noteNumber, r.model, r.imei].some((v) => String(v || '').toLowerCase().includes(q))) return;
+    if (q && ![r.party, r.noteNumber, r.model, r.imei].some((v) => String(v || '').toLowerCase().includes(q)) && !PN.has(String(r.party || '').trim().toLowerCase())) return;
     const pr = `<button type="button" data-vhretp="${esc(r.id)}" title="Print" style="width:34px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>`;
     out.push({ d: r.date || '', html: card(`data-vhret="${esc(r.id)}"`, r.party || (isS ? 'Customer' : 'Supplier'), isS ? tag('SALE RETURN', '#ffedd5', '#c2410c') : tag('PURCHASE RETURN', '#fef3c7', '#a16207'), '#' + (r.noteNumber || ''), r.date || '', Number(r.amount) || 0, pr) });
   });
@@ -5629,7 +5630,7 @@ function vhRender() {
   const k = (l, v, c) => `<div class="bg-white border border-slate-200 rounded-xl p-3"><div class="text-[11px] text-slate-500">${l}</div><div class="text-sm font-bold ${c}" style="word-break:break-all">${v}</div></div>`;
   document.getElementById('vh-kpi').innerHTML = k('Aaj ki Sale', fmtINR(tS), 'text-emerald-700') + k('Aaj ke Bill', tN, 'text-slate-900') + k('Total Baaki', fmtINR(due), 'text-rose-600');
   const q = (document.getElementById('vh-q').value || '').trim().toLowerCase();
-  const F = E.filter(({ inv }) => !q || String(inv.number || '').toLowerCase().includes(q) || String((inv.customer || {}).name || '').toLowerCase().includes(q) || String((inv.customer || {}).phone || '').includes(q)).sort((a, b) => String(b.inv.date || '').localeCompare(String(a.inv.date || '')));
+  const F = E.filter(({ inv }) => !q || String(inv.number || '').toLowerCase().includes(q) || String((inv.customer || {}).name || '').toLowerCase().includes(q) || String((inv.customer || {}).phone || '').includes(q) || (inv.items || []).some((it) => String(it.name || '').toLowerCase().includes(q) || String(it.imei || '').toLowerCase().includes(q))).sort((a, b) => String(b.inv.date || '').localeCompare(String(a.inv.date || '')));
   const TY = [['all', 'Sab'], ['sale', 'Sale'], ['pur', 'Purchase'], ['sr', 'Sale Return'], ['pr', 'Purchase Return']];
   const tyEl = document.getElementById('vh-ty');
   if (tyEl) { tyEl.innerHTML = TY.map(([v, l]) => `<button type="button" data-vhty="${v}" style="white-space:nowrap;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid ${VH.ty === v ? '#e11d48' : '#cbd5e1'};background:${VH.ty === v ? '#fff1f2' : '#fff'};color:${VH.ty === v ? '#e11d48' : '#334155'}">${l}</button>`).join(''); tyEl.querySelectorAll('[data-vhty]').forEach((b) => b.onclick = () => { VH.ty = b.dataset.vhty; VH.lim = 30; vhRender(); }); }
@@ -9954,7 +9955,7 @@ Niyam:
 })();
 </script>
 <script>/* MW auto-update: purana page cache mein ho to naya le aao */
-window.MW_BUILD='202612301720';
+window.MW_BUILD='202612311515';
 (function(){try{if(!navigator.onLine)return;var last=+sessionStorage.getItem('mw_upd_t')||0;if(Date.now()-last<60000)return;
 fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t&&t.match(/MW_BUILD='(\d+)'/);if(!m||m[1]===window.MW_BUILD)return;
 sessionStorage.setItem('mw_upd_t',Date.now());var p=[];if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
